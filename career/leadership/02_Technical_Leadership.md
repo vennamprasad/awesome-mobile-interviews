@@ -29,6 +29,7 @@
 **Answer:**
 - **The Shift:** 30-50% Coding, 50-70% Review/Design/Meetings.
 - **Coding:** Focus on "Critical Path" (Architecture skeleton, complex core logic) or "Janitorial Work" (Unblocking others). Avoid taking "Critical Feature Work" that blocks the release if you get pulled into meetings.
+- Treat coding percentages as examples, not targets. An incident-heavy platform team may spend more time on operations, while a delivery-focused team may spend more time on implementation.
 - **Leading:** RFC Reviews, Unblocking junior devs, Alignment with PM.
 
 ---
@@ -47,8 +48,8 @@
 
 ### Q4. What is a "One-Way Door" vs "Two-Way Door" decision?
 **Answer:**
-- **One-Way (Type 1):** Hard to reverse. High stakes. (e.g., Picking a database, Public API contract). **Requires slow, deep deliberation.**
-- **Two-Way (Type 2):** Easy to reverse. Low stakes. (e.g., Picking a UI library for an internal tool). **Decide fast and iterate.**
+- **One-Way (Type 1):** Hard to reverse. High stakes. (e.g., Choosing an app's persistence and synchronization model, public API contracts, or a store-distribution architecture.) **Requires slow, deep deliberation.**
+- **Two-Way (Type 2):** Easy to reverse. Low stakes. (e.g., Selecting an internal UI helper or a non-shipping logging library.) **Decide fast and iterate.**
 
 ### Q5. Explain the concept of RFC (Request for Comments) or Design Docs.
 **Answer:**
@@ -73,7 +74,7 @@
     - **Reckless Debt:** "We didn't write tests because we were lazy." -> Fix immediately.
 - **Strategy:**
     - **Boy Scout Rule:** Leave the code cleaner than you found it.
-    - **20% Time:** Dedicate 20% of sprint capacity to debt/refactoring.
+    - **20% Time:** Example only; dedicate capacity based on measured reliability and delivery risk rather than copying a fixed percentage.
     - **Refactoring Strategy:** Do not pause features for 6 months for a "Rewrite". Refactor gracefully in parallel (Strangler Fig Pattern).
 
 ### Q7. When should you do a Full Rewrite?
@@ -118,6 +119,7 @@
 3.  **Decision:**
     - If "Data Loss" or "Crash": **Abort Launch.** Reputation damage > Delay.
     - If "Visual Glitch": **Proceed**, fix immediately after.
+    - For mobile releases, consider staged rollout, feature flags, forced updates, rollback, and app-store review constraints before choosing a mitigation.
 4.  **Communication:** Inform stakeholders immediately with options and recommendation.
 
 ### Q12. Scenario: Your codebase compiles too slow (10+ mins). Developers are complaining.

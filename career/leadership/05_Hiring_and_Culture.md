@@ -79,18 +79,18 @@
 
 ### Q8. Scenario: A candidate does great in coding but is arrogant/rude. Do you hire?
 **Answer:**
-**No.** "No Asshole Rule".
-- **Reason:** One toxic person can destroy the productivity of the entire team. Technical skills can be taught; attitude is harder to change.
+**No**, if the evidence shows the candidate's behavior would violate role requirements or undermine respectful collaboration.
+- **Reason:** Assess conduct against documented criteria rather than personality labels or subjective "culture fit". Explain the concern, seek evidence, and give candidates fair interview conditions. Do not confuse confidence, accent, communication style, or cultural differences with toxicity.
 
 ### Q9. Scenario: You realize a new hire is struggling significantly in month 2.
 **Answer:**
 - **Intervene Early:** Don't wait for the 90-day review.
 - **Investigate:** Is it an onboarding failure? (Did we not document X?).
 - **Plan:** specific, smaller tasks to build confidence.
-- **Decision:** If no improvement despite support, "Hire fast, fire faster" (during probation) is better for both parties.
+- **Decision:** Use a fair probation process: document support, training, expectations, and consistent review checkpoints. Involve people operations and follow applicable employment law.
 
 ### Q10. Scenario: How do you improve the diversity of your team?
 **Answer:**
-- **Top of Funnel:** Source from diverse platforms/bootcamps.
+- **Top of Funnel:** Source from diverse professional networks, universities, bootcamps, and meetups while keeping requirements relevant to the role.
 - **Job Description:** Remove gender-coded language (e.g., "Ninja", "Rockstar"). Focus on "Growth mindset".
-- **Interview Loop:** ensure diverse representation in the panel.
+- **Interview Loop:** Ensure panel representation when practical, but also train interviewers, use consistent questions and rubrics, and collect structured evidence before discussion.

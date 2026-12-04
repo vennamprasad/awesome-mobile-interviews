@@ -22,11 +22,11 @@
 
 ## 1. The Mindset
 
-*   **Recruiters expect you to negotiate.** It is not rude; it is business.
+*   **Recruiters may expect negotiation.** It is professional to discuss compensation; individual policies and circumstances vary.
 *   **Your greatest leverage is:**
     1.  **Multiple Offers.**
     2.  **Willingness to walk away.**
-*   **Impact:** A 10-minute conversation can earn you $10k-$50k more per year.
+*   **Impact:** A thoughtful compensation conversation can improve the offer, benefits, role scope, or start terms. Outcomes vary by company and market.
 
 ---
 
@@ -39,7 +39,7 @@ Understanding tech compensation levels (FAANG/Big Tech standards):
 *   **L5 / E5 (Senior):** ~5-8 years. System design, mentoring.
 *   **L6 / E6 (Staff):** ~8+ years. Cross-team impact.
 
-*Resources:* levels.fyi, Blind.
+These levels and year ranges are examples, not universal standards. Compare them with public pay bands, recruiter ranges, company career ladders, location, role scope, and your evidence of impact. Different organizations may define the same title very differently.
 
 ---
 
@@ -53,7 +53,7 @@ Understanding tech compensation levels (FAANG/Big Tech standards):
     *   *Never accept immediately.*
 3.  **The Counter:**
     *   Research market rate.
-    *   Prepare your "Ask" (usually Offer + 10-20%).
+    * Prepare your "Ask" using market data and the role's scope. A counter is not a fixed percentage; 10–20% may be a starting reference, not a target.
     *   Communicate value.
 
 ---
@@ -68,9 +68,16 @@ Understanding tech compensation levels (FAANG/Big Tech standards):
 **Recruiter:** "We can offer $120k." (You know market is $150k).
 **You:** "I'm really excited about the team and the product. However, looking at the market data and the scope of responsibilities we discussed (leading the migration to Compose), I was expecting something closer to $160k. Is there flexibility there?"
 
+Compare the complete package rather than only base salary:
+*   **Base salary:** predictable cash compensation.
+*   **Bonus:** target amount, performance conditions, payout schedule, and recent payout history.
+*   **Equity:** grant size, valuation assumptions, vesting, refresh grants, and exercise costs.
+*   **Sign-on and relocation:** amount, conditions, clawbacks, and eligibility.
+*   **Benefits:** leave, insurance, retirement contributions, learning budget, and remote-work support.
+
 ### Scenario 3: Leveraging another offer
-**You:** "I have received an offer from Company X for $170k. I prefer your company because of the culture/product. If you can match $170k, I will sign immediately."
-*(Only say "sign immediately" if you mean it).*
+**You:** "I have received an offer from Company X for $170k. I prefer your company because of the culture and product. If you can match the $170k package or resolve the gaps through a combination of base salary and sign-on compensation, I would be in a stronger position to accept."
+Use another offer only if it is real and accurately described. Do not invent leverage or create artificial deadlines.
 
 ---
 

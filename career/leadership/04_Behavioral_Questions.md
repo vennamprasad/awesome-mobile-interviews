@@ -19,6 +19,8 @@
 ## 1. The STAR Method
 *Always answer behavioral questions using this structure.*
 
+Use an honest example from your experience. A structure is not a script to memorize or a reason to inflate numbers. Be ready to explain what you personally did, what you could not control, and what you would do differently.
+
 - **S - Situation:** Set the scene. Detail the background.
 - **T - Task:** Describe your responsibility. What was the goal?
 - **A - Action:** **(Most Important)** What specific steps did **YOU** take? (Not "We").
@@ -49,10 +51,10 @@
 ### Q3. Tell me about a time you failed or made a mistake.
 *Do not say "I work too hard". Be honest.*
 **Structure:**
-- **S:** I deployed a change on Friday that crashed the payment service.
+- **S:** I shipped a release that caused a crash in a checkout path for a subset of app users.
 - **T:** I needed to fix availability immediately.
 - **A:** I rolled back the change within 5 minutes. Then, I dug into the root cause: I hadn't tested a specific edge case.
-- **R:** I didn't just fix the bug; I wrote a regression test suite and added a "No Deploy Fridays" policy (or robust CI check) to prevent recurrence. I learned the value of automated safety nets.
+- **R:** I rolled out a fix through the existing staged-release process, added a checkout regression test and crash-metric guard, and shortened the release escalation path. I learned to validate both crash-free sessions and user impact before increasing rollout.
 
 ---
 

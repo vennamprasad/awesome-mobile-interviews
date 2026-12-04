@@ -2,7 +2,7 @@
 > **Targeted for Senior, Staff, and Lead iOS Engineers**  
 > **Core Focus:** Certificate vs Public Key Pinning via `URLSessionDelegate`, App Transport Security (ATS), OAuth2 Refresh Race Conditions with Swift Actors, and Secure Token Storage.
 
-![iOS](https://img.shields.io/badge/Platform-iOS_16%20--%2018+-000000?style=for-the-badge&logo=apple&logoColor=white)
+![iOS](https://img.shields.io/badge/Platform-iOS_Networking-000000?style=for-the-badge&logo=apple&logoColor=white)
 ![Security](https://img.shields.io/badge/Security-SSL_Pinning-red?style=for-the-badge&logo=apple&logoColor=white)
 ![Networking](https://img.shields.io/badge/Networking-URLSession-blue?style=for-the-badge)
 
@@ -10,7 +10,7 @@
 
 ## 📖 Table of Contents
 - [1. Threat Model & Man-In-The-Middle (MITM) Attacks](#1-threat-model--man-in-the-middle-mitm-attacks)
-- [2. Certificate Pinning vs. Public Key (HPKP) Pinning](#2-certificate-pinning-vs-public-key-hpkp-pinning)
+- [2. Certificate Pinning vs. Public Key Pinning](#2-certificate-pinning-vs-public-key-pinning)
 - [3. Complete Native SSL Pinning Implementation in `URLSessionDelegate`](#3-complete-native-ssl-pinning-implementation-in-urlsessiondelegate)
 - [4. App Transport Security (ATS) Deep Dive](#4-app-transport-security-ats-deep-dive)
 - [5. Concurrency Race Condition: OAuth2 Token Refresh with Swift Actors](#5-concurrency-race-condition-oauth2-token-refresh-with-swift-actors)
@@ -44,12 +44,14 @@ sequenceDiagram
 
 ---
 
-## 2. Certificate Pinning vs. Public Key (HPKP) Pinning
+## 2. Certificate Pinning vs. Public Key Pinning
 
-| Strategy | What is Pinned? | Expiration / Rotation Risk | Security Level |
-| :--- | :--- | :--- | :--- |
-| **Certificate Pinning** | The exact binary `.cer` certificate file | **High:** Certificates expire every 1–2 years. If the server renews the cert and the app is not updated, the app **completely breaks**. | Very High |
-| **Public Key Pinning** | The SHA-256 hash of the Subject Public Key Info (SPKI) | **Low:** When certificates are renewed, backend engineers can generate a Certificate Signing Request (CSR) with the **same private/public key pair**, requiring no mobile app update. | Maximum (Recommended) |
+| Strategy | What is pinned? | Rotation considerations |
+| :--- | :--- | :--- |
+| **Certificate pinning** | The exact certificate or its trusted representation. | A certificate change can break connections until the app's pins are updated; plan and test rotation before expiry. |
+| **Public-key pinning** | A hash of the Subject Public Key Info (SPKI). | Can tolerate certificate renewal when the public key stays the same, but key replacement still requires coordinated rotation and backup pins. |
+
+> App-level pinning is configured by the client and is distinct from HPKP, the deprecated HTTP Public Key Pinning response header. Pinning adds operational and lockout risk; validate whether it is appropriate for the app's threat model and maintain a tested recovery plan.
 
 ---
 

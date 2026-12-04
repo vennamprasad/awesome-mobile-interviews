@@ -10,6 +10,8 @@
 
 ![Platforms Overview](../assets/overview_platforms.png)
 
+**For:** Engineers building native or cross-platform mobile applications. **Start here:** Choose Android or iOS for platform-specific study, or the Rosetta Stone to compare concepts. **Outcome:** Navigate the platform curricula and understand where each technology fits.
+
 ## 🧭 Platforms Directory
 
 | Platform | Curriculum Hub | Description |

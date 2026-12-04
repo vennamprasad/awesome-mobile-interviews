@@ -2,6 +2,7 @@
 """Validate local links and relative images in repository Markdown files."""
 
 import argparse
+import os
 import re
 import sys
 import urllib.parse
@@ -47,6 +48,26 @@ def extract_targets(markdown: str):
             yield match.group(1) or match.group(2)
 
 
+def has_exact_path_case(root: Path, candidate: Path) -> bool:
+    candidate = Path(os.path.normpath(str(candidate)))
+    try:
+        relative = candidate.relative_to(root)
+    except ValueError:
+        return False
+
+    current = root
+    for part in relative.parts:
+        if part in ("", "."):
+            continue
+        try:
+            if not any(entry.name == part for entry in current.iterdir()):
+                return False
+        except OSError:
+            return False
+        current /= part
+    return current.exists()
+
+
 def validate(root: Path):
     root = root.resolve()
     broken = []
@@ -61,9 +82,11 @@ def validate(root: Path):
 
             path_part, fragment = target.partition("#")[::2]
             if not path_part:
+                candidate = source
                 destination = source
             else:
-                destination = (source.parent / path_part).resolve()
+                candidate = Path(os.path.normpath(str(source.parent / path_part)))
+                destination = candidate.resolve()
                 try:
                     destination.relative_to(root)
                 except ValueError:
@@ -74,6 +97,8 @@ def validate(root: Path):
             if not destination.exists():
                 broken.append((source, raw_target, "target does not exist"))
                 continue
+            if not has_exact_path_case(root, candidate):
+                broken.append((source, raw_target, "path casing does not match"))
 
     return checked, broken
 

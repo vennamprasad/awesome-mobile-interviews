@@ -29,7 +29,7 @@
 ### Q2. What is the difference between "Definition of Ready" (DoR) and "Definition of Done" (DoD)?
 **Answer:**
 - **DoR (Input):** Criteria for a story to enter the sprint. (e.g., UI Mockups ready, Acceptance Criteria defined, Dependencies identified).
-- **DoD (Output):** Criteria for a story to be marked complete. (e.g., Code reviewed, Unit Tests passed, Passed QA, Feature Flagged).
+- **DoD (Output):** Criteria for a story to be marked complete. (e.g., Code reviewed, unit tests passed, accessibility checks complete, QA passed, telemetry added, and release or feature-flag behavior verified.)
 
 ---
 
@@ -48,6 +48,8 @@
 2.  **Extend Time:** Push the deadline.
 3.  **Add Resources:** (Brooks's Law: Adding manpower to a late project makes it later). Be careful.
 4.  **Communicate:** The worst thing is to surprise stakeholders at the last minute. Raise the red flag early.
+
+For mobile work, include app-store review time, staged rollout, localization, accessibility, device testing, offline behavior, and release dependencies in the plan.
 
 ---
 
@@ -79,5 +81,5 @@
 ### Q8. Scenario: Managing technical vs product backlog.
 **Answer:**
 *The constant battle.*
-- **Strategy:** Allocate % capacity (e.g., 80% Feature, 20% Tech).
+- **Strategy:** Allocate capacity explicitly (for example, 80% feature work and 20% technical work), using the example only as a starting point.
 - **Pitching Tech Debt:** Translate debt into business terms. "Refactoring this module will reduce bug rate by 50% and speed up new feature dev by 2x."

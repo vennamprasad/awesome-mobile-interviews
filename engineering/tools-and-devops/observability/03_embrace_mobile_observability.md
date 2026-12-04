@@ -1,32 +1,32 @@
 # 🛡️ Embrace.io: Mobile-Native Observability & ANR Forensics
 
-> **A deep dive into mobile-first telemetry: 100% session capture, solving mystery ANRs, user journey timeline reconstruction, and NDK native crash unwinding.**
+> **A guide to mobile-focused telemetry, ANR investigation, session timelines, and native crash context.**
 
 ---
 
 ## 📌 Executive Summary
 
-While traditional APM tools (like Datadog, New Relic) were born on backend servers and adapted for mobile, **Embrace.io** was engineered from day one exclusively for iOS and Android. 
+Mobile observability products differ in instrumentation, sampling, platform support, and data retention. This guide discusses Embrace's mobile-focused capabilities; verify current collection behavior, SDK configuration, and privacy controls in the vendor documentation before relying on specific coverage claims.
 
-Rather than relying on sampling rates or only logging events when an uncaught exception occurs, Embrace records **100% of user sessions**. This provides complete contextual timelines (network calls, memory warnings, breadcrumbs, view lifecycles, and UI thread freezes) that explain *why* an issue occurred even if the OS abruptly killed the app (e.g., OOM or ANR).
+Session-oriented telemetry can provide context such as network events, memory warnings, breadcrumbs, view lifecycles, and UI responsiveness. The available detail depends on instrumentation, product settings, privacy filtering, and platform constraints; it should not be assumed to capture every event or session.
 
 ---
 
-## 🏗️ Core Architecture: 100% Session Capture vs. Sampling
+## 🏗️ Session Context vs. Event or Crash-Only Telemetry
 
 ```
-Traditional APM (Sampling / Crash-Only):
-[ User Session ] ──(Sample Rate 10%)──> [ Dropped ]
-[ User Session ] ──(No Crash)─────────> [ Dropped ]
-[ User Session ] ──(Crash!)───────────> [ Stack Trace Only (No Context) ]
+Example Event or Crash-Only Telemetry:
+[ User Session ] ──(Sampling / Filtering)──> [ Some Context Omitted ]
+[ User Session ] ──(No Captured Event)─────> [ No Event Record ]
+[ User Session ] ──(Crash!)────────────────> [ Crash Report ]
 
-Embrace.io (100% Deterministic Capture):
-[ User Session ] ──(Local Ring Buffer)──> [ Session Timeline Stored ]
+Session-Oriented Mobile Telemetry (When Configured):
+[ Instrumented Events ] ──(Local Buffer)──> [ Contextual Timeline ]
                                                  │
       ┌──────────────────────────────────────────┴─────────────────────────┐
       │ • View transitions (Compose / SwiftUI)                             │
       │ • Main thread blockages & unresponsiveness (>100ms)                │
-      │ • Every HTTP request, latency, status code, and payload size        │
+      │ • Instrumented request metadata, subject to filtering and privacy  │
       │ • Memory warnings & thermal state throttle events                   │
       │ • Custom breadcrumbs & user interaction taps                       │
       └────────────────────────────────────────────────────────────────────┘
@@ -36,10 +36,10 @@ Embrace.io (100% Deterministic Capture):
 
 | Dimension | Datadog / New Relic | Firebase Crashlytics | Embrace.io |
 | :--- | :--- | :--- | :--- |
-| **Session Model** | Sampled RUM sessions (cost control) | Crash & Non-fatal reports only | **100% session capture** with offline disk buffering |
-| **ANR Forensics** | Watchdog polling (captures stack) | Android ExitInfo / 5-second trace | **Continuous sampling of UI thread** (identifies what stalled the main thread prior to the ANR) |
-| **Out-of-Memory (OOM)** | Inferred from sudden session termination | Inferred | **Deterministic OOM detection** via memory telemetry before OS SIGKILL |
-| **Network Telemetry** | Interceptor spans | OkHttp / URLSession metrics | Automatic network body size, error rates, and connection stalls |
+| **Session Model** | Sampling and session settings vary by product and plan. | Crash and non-fatal reports; verify current feature scope. | Session context depends on SDK configuration, platform support, and retention settings. |
+| **ANR Forensics** | Capabilities depend on SDK and OS support. | Platform diagnostics and configured reports. | Review available thread and ANR context for the target platform and SDK version. |
+| **Out-of-Memory (OOM)** | May be inferred from session termination or platform signals. | Review available process-exit and crash data. | Memory and termination context depends on instrumentation and platform signals. |
+| **Network Telemetry** | Instrumentation, filtering, and capture policies vary. | Available through configured SDK integrations. | Verify network metadata coverage and privacy filtering in current vendor documentation. |
 
 ---
 
@@ -159,13 +159,13 @@ class ProductDetailViewController: UIViewController {
 
 ## 📊 Battery & Performance Footprint Optimization
 
-Capturing 100% of user sessions sounds computationally expensive. How does Embrace prevent draining battery or causing jank?
+Continuous or high-volume telemetry can affect performance and battery use. How should teams evaluate this trade-off?
 
-1. **In-Memory Ring Buffer**: Telemetry is written into a zero-allocation circular buffer in native memory (C/C++).
+1. **Local Buffering**: A ring buffer can keep recent telemetry locally; measure allocation and memory costs on supported devices.
 2. **Batch Compression & Upload**: Logs and metrics are compressed via Zstandard (`zstd`) and flushed to disk. They are uploaded:
    - When the app transitions to the background (`onStop` / `didEnterBackground`).
    - At the beginning of the subsequent app launch.
-3. **No Network Overhead on App Launch**: Launch-critical metrics are buffered locally and deferred until background network queues have settled.
+3. **Deferred Uploads**: Where the SDK supports it, defer non-critical uploads until network and app-start constraints allow.
 
 ---
 
@@ -181,4 +181,4 @@ Capturing 100% of user sessions sounds computationally expensive. How does Embra
 ### Q2: "Why choose Embrace over Datadog for an enterprise mobile application?"
 * **Trade-off Analysis**:
   - Choose **Datadog** if your organization already uses Datadog for backend Kubernetes/APM and demands unified W3C distributed trace correlation from the mobile screen all the way to backend PostgreSQL queries.
-  - Choose **Embrace** if your primary challenge is mobile-specific user experience bugs: mystery ANRs, cold-start bottlenecks, OOM crashes, and non-fatal session freezes that traditional APM sampling misses.
+  - Consider **Embrace** when mobile-specific context for ANRs, cold starts, memory pressure, and session freezes is a priority; compare collection behavior, SDK overhead, data controls, and pricing with alternatives.

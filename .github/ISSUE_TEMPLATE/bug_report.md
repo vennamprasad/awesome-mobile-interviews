@@ -7,7 +7,7 @@ assignees: []
 ---
 
 ### 📍 Location of the Issue
-- **File / Path:** (e.g. `platforms/android/01_kotlin/coroutines.md` or `interviews/product-based/Google.md`)
+- **File / Path:** (e.g. `platforms/android/01_kotlin/coroutines.md` or `interviews/company-banks/product-based/Google/Google.md`)
 - **Section Heading:** (e.g. `### Q: What is the difference between launch and async?`)
 
 ### 🔍 Description of the Problem

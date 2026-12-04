@@ -1,14 +1,14 @@
-# 🛡️ Banking-Grade Security Implementation Guide
+# 🛡️ Mobile Security Controls for Financial Apps
 
-> **The definitive production-grade security handbook for financial, fintech, health, and enterprise Android applications. Protecting against reverse engineering, runtime hook injection, data exfiltration, and MITM attacks.**
+> **A practical overview of mobile security controls and assessment patterns for financial Android applications. Examples should be adapted to the product threat model and reviewed against current platform and regulatory requirements.**
 
 ---
 
 ## 🏛️ Executive Summary
 
-Mobile banking and financial applications operate in a **Zero-Trust hostile environment**. The client device must be assumed compromised by default — rooted/jailbroken, running under emulators, attached to debuggers, or proxied through intercepting middleboxes.
+Mobile banking and financial applications should account for a range of client-side risks, including compromised devices, instrumentation, and hostile networks. Client-side checks can raise the cost of abuse, but cannot prove that a device is uncompromised.
 
-This 22-chapter handbook provides **production-tested defensive architectures, cryptographic blueprints, and penetration testing checklists** required to achieve compliance with **PCI-DSS v4.0**, **OWASP MASVS (L2 + Resilience)**, and **RBI/MAS mobile banking security guidelines**.
+This guide presents defensive architecture patterns, cryptographic examples, and penetration-testing checklists. Requirements under **PCI DSS**, **OWASP MASVS**, and regional financial regulations vary by product and jurisdiction; verify current standards and obtain appropriate compliance review rather than treating this guide as a certification checklist.
 
 ---
 
@@ -21,7 +21,7 @@ graph TD
     A --> D[Runtime Application Self-Protection - RASP]
     A --> E[Business Logic & Transaction Integrity]
 
-    B --> B1[Strict Certificate Pinning & HPKP]
+    B --> B1[App-Specific Certificate or Public-Key Pinning]
     B --> B2[TLS 1.3 & mTLS Device Attestation]
 
     C --> C1[Android KeyStore / StrongBox Keymaster]
@@ -34,6 +34,8 @@ graph TD
     E --> E1[Payload Signing & Nonce Replay Defense]
     E --> E2[Biometric Crypto Binding - CryptoObject]
 ```
+
+App pinning uses client-side platform trust configuration. HPKP was a deprecated HTTP response header and is not the mechanism used for mobile app pinning. Pinning also creates rotation and lockout risks, so plan and test backup-key rotation before deployment.
 
 ---
 

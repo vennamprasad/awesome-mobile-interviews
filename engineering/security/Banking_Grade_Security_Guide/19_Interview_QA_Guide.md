@@ -36,7 +36,7 @@ I never store tokens in plain SharedPreferences, logs, or database without encry
 3. **Check for root management apps** (Magisk, SuperSU)
 4. **Try executing SU commands**
 5. **Check for RW access** to system directories
-6. **SafetyNet Attestation API** for Google's device integrity check
+6. **Play Integrity API** as one app/device risk signal; do not treat a verdict as proof that a device is uncompromised.
 
 However, I know root detection can be bypassed, so I implement defense in depth:
 

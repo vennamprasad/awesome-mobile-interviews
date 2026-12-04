@@ -1,6 +1,6 @@
 # 🏛️ Android Mobile System Design
 
-> **Staff-level architectural frameworks and practical interview blueprints for designing large-scale, high-concurrency, offline-resilient Android apps.**
+> **Android-focused interview frameworks and design exercises for offline-first and large-scale mobile apps.**
 
 ![SystemDesign](https://img.shields.io/badge/Architecture-Mobile_System_Design-blue?style=for-the-badge&logo=android)
 ![Scalability](https://img.shields.io/badge/Scope-Large_Scale-orange?style=for-the-badge)
@@ -23,4 +23,4 @@ Explore our multi-level architectural blueprint located in **[System Design Guid
 ---
 
 > [!TIP]
-> For broader cross-platform and backend-to-mobile system design (load balancing, CDN, microservices, databases), see the repository-wide **[System Design for Mobile](../../../engineering/system-design/README.md)** guide.
+> This curriculum focuses on Android app-level architecture decisions, including local persistence, synchronization, and client libraries. For broader distributed-system and backend-to-client concepts such as load balancing, CDNs, microservices, and databases, see **[System Design for Mobile](../../../engineering/system-design/README.md)**.

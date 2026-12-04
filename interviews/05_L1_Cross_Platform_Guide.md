@@ -1,5 +1,5 @@
-# 🌐 The Ultimate L1 Cross-Platform Mobile Interview Guide (Flutter & React Native: 0–3 Years)
-> **The Definitive Handbook for Entry-Level Cross-Platform Mobile Engineers, Campus Hires, Career Switchers, and Technical Screening Panels**
+# 🌐 L1 Cross-Platform Mobile Interview Guide (Flutter & React Native: 0–3 Years)
+> **A practical handbook for entry-level cross-platform mobile engineers, campus hires, and career switchers**
 
 ![Level](https://img.shields.io/badge/Level-L1_Junior_&_Fresher-brightgreen?style=for-the-badge)
 ![Experience](https://img.shields.io/badge/Experience-0_to_3_Years-4285F4?style=for-the-badge)
@@ -41,16 +41,14 @@ In modern IT product and service companies, an **Entry-Level / Junior Cross-Plat
 ### Interview Timing Calibration (45–60 Mins)
 
 ```mermaid
-gantt
-    title Standard 60-Minute L1 Cross-Platform Interview
-    dateFormat mm
-    axisFormat %M min
-    Warmup & Portfolio Walkthrough :00, 05m
-    Core Language (Dart or TypeScript) :05, 12m
-    Platform Architecture (Impeller / JSI / Bridge) :17, 13m
-    State Management & Lifecycle :30, 15m
-    Live Coding Challenge :45, 10m
-    Candidate Q&A & Wrap-Up :55, 05m
+flowchart LR
+    A["0–5 min<br/>Warmup and portfolio"]
+    B["5–17 min<br/>Dart or TypeScript"]
+    C["17–30 min<br/>Architecture and interop"]
+    D["30–45 min<br/>State and lifecycle"]
+    E["45–55 min<br/>Live coding"]
+    F["55–60 min<br/>Candidate questions"]
+    A --> B --> C --> D --> E --> F
 ```
 
 ---
@@ -109,7 +107,7 @@ class CounterCubit extends Cubit<int> {
 
 #### Q5. What is Flutter's Impeller engine, and why was it introduced to replace Skia?
 - **Skia:** Legacy 2D rendering engine. Skia compiled graphics shaders just-in-time (JIT) at runtime. On first animation or draw, compiling shaders caused dropped frames known as **"Shader Compilation Jank"**.
-- **Impeller:** Flutter's modern graphics engine. Impeller pre-compiles all shaders ahead-of-time (AOT) during app build, eliminating shader jank and delivering guaranteed 60/120 FPS animations on iOS (Metal) and Android (Vulkan).
+- **Impeller:** Flutter's modern graphics engine. Impeller pre-compiles shader variants to reduce runtime shader compilation and can improve frame consistency on supported iOS and Android devices. Performance still depends on implementation, workload, and device capabilities.
 
 ---
 

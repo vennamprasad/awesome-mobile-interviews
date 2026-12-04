@@ -23,7 +23,7 @@ Reviewers look for **Production Readiness**, not just functionality.
 *   **No Readme:** Reviewer doesn't know how to run it.
 *   **Spaghetti Code:** Everything in `MainActivity` or massive ViewModels.
 *   **No Tests:** "I didn't have time" is a red flag. Write 2-3 essential tests.
-*   **Single Commit:** "Initial commit" containing all code. Shows poor development habits.
+*   **Single Large Commit:** A single commit containing all code makes review and recovery harder. Use small, coherent commits when possible.
 *   **Hardcoded Keys/Strings:** Lack of polish.
 
 ---
@@ -50,7 +50,7 @@ This is the **first thing** the reviewer sees. Make it impressive.
 1.  **Screenshots/GIFs:** Show the app running.
 2.  **Architecture:** "I used MVVM/Clean because..." (Explain your decisions).
 3.  **Libraries:** List libraries used and *why* (e.g., "Used Coil for image loading because it's lightweight").
-4.  **Trade-offs:** "Given more time, I would handle pagination and add better error retry logic." (This saves you points!).
+4.  **Trade-offs:** "Given more time, I would improve pagination and retry behavior." Explain why the trade-off was reasonable and what you would verify next.
 5.  **How to Run:** "Clone repo, add API Key in `local.properties`, build."
 
 ---
@@ -66,6 +66,14 @@ This is the **first thing** the reviewer sees. Make it impressive.
 - [ ] Handle **Error** State (Snackbar/Retry Button).
 - [ ] Handle **Empty** State.
 - [ ] Do not expose API Keys (use BuildConfig/xcconfig).
+- [ ] Honor offline, retry, timeout, cancellation, and stale-data behavior where relevant.
+
+### ✅ Scope & Submission
+- [ ] Respect the stated time limit and do not spend time on unrelated features.
+- [ ] Do not add a production backend, analytics SDK, or sensitive data unless the task requires it.
+- [ ] Document assumptions instead of silently inventing API contracts or product rules.
+- [ ] Follow copyright, licensing, and privacy requirements; do not submit another employer's code.
+- [ ] Include a clear run path and explain any deliberately out-of-scope items.
 
 ### ✅ Code Quality
 - [ ] No Magic Numbers/Strings.
@@ -78,5 +86,5 @@ This is the **first thing** the reviewer sees. Make it impressive.
 - [ ] (Bonus) 1 UI Test (Espresso/XCUITest).
 
 ### ✅ Git
-- [ ] At least 5-10 commits.
-- [ ] Message: "feat: Implement UserList ViewModel" (Conventional Commits).
+- [ ] Use coherent commits that make implementation history readable.
+- [ ] Prefer messages such as "feat: implement paginated feed" or "fix: cancel stale network requests".

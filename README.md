@@ -1,5 +1,5 @@
 # 📱 Awesome Mobile Interviews & Engineering Handbook
-> **The definitive open-source engineering handbook, distributed system design vault, and interview playbook for Android, iOS, Flutter, and React Native developers worldwide.**
+> **A community-maintained engineering handbook and interview playbook for Android, iOS, Flutter, and React Native developers.**
 
 ![Awesome Mobile Interviews Banner](./assets/banner.png)
 
@@ -7,7 +7,7 @@
 
 [![Awesome](https://awesome.re/badge.svg)](https://awesome.re)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![GitHub Stars](https://img.shields.io/github/stars/vennamprasad/awesome-mobile-interviews?style=social)](https://github.com/vennamprasad/awesome-mobile-interviews/stargazers)
+[![GitHub Stars](https://img.shields.io/github/stars/vennamprasad/awesome-mobile-interviews?style=social)](https://github.com/vennamprasad/awesome-mobile-interviews)
 [![GitHub Forks](https://img.shields.io/github/forks/vennamprasad/awesome-mobile-interviews?style=social)](https://github.com/vennamprasad/awesome-mobile-interviews/network/members)
 [![Sponsor on GitHub](https://img.shields.io/badge/Sponsor-EA4AAA?style=social&logo=github-sponsors)](https://github.com/sponsors/vennamprasad)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=social&logo=buy-me-a-coffee)](https://buymeacoffee.com/prasadvennam)
@@ -19,12 +19,24 @@
 **[🧪 Mobile QA & SDET](./engineering/testing/README.md)** • 
 **[🐍 Python Track](./engineering/python/README.md)** • 
 **[🌟 Curated Repos & Resources](./resources/README.md)** • 
-**[🏢 200+ Company Banks](./interviews/README.md)** • 
+**[🏢 Company Banks](./interviews/README.md)** •
 **[🧪 Hands-On Practice](./interviews/practice/README.md)** •
 **[💖 Sponsor](#-sponsoring--supporting-the-handbook)** • 
 **[🤝 Contribute](./CONTRIBUTING.md)**
 
 </div>
+
+---
+
+## ⚡ Start in 30 Seconds
+
+| Goal | Start here |
+| :--- | :--- |
+| Upcoming interview | [Interview vault](./interviews/README.md) and [hands-on practice](./interviews/practice/README.md) |
+| Learn a platform | [Android](./platforms/android/README.md), [iOS](./platforms/ios/README.md), or [cross-platform](./platforms/cross-platform/README.md) |
+| Master system design | [Mobile system design hub](./engineering/system-design/README.md) |
+| Plan a career move | [Career and leadership](./career/README.md) |
+| Search all guides | [Handbook search](./docs/search.html) |
 
 ---
 
@@ -34,15 +46,15 @@
 * **📐 Distributed Mobile System Design:** Master real-world client-server architectures with interactive Mermaid diagrams (Offline-First Sync, Live Telemetry, Feed Pagination, Video Streaming).
 * **🧪 Comprehensive Mobile QA & SDET Engineering:** Master mobile test pyramids, interruption matrices, Compose/XCUITest automation, and Maestro declarative testing.
 * **🐍 Full Python Engineering Track:** 5-phase learning curve from language mechanics & GIL to FastAPI microservices, on-device AI model export (CoreML/TFLite), and mobile automation.
-* **🌟 Curated Production Repos & Resources:** Comprehensive directory of the best open-source Android, iOS, and Cross-Platform repositories, podcasts, and engineering blogs.
-* **🏢 200+ Verified Company Question Banks:** Real interview questions asked at FAANG, global unicorns (Uber, Spotify, Stripe, OpenAI), and 60+ Indian product powerhouses.
-* **🧪 Hands-On Interview Practice:** Timed implementation exercises with acceptance criteria, deterministic test scenarios, and scoring rubrics.
+* **🌟 Curated Repositories & Resources:** Selected open-source Android, iOS, and cross-platform repositories, podcasts, and engineering blogs.
+* **🏢 Company Question-Bank Guides:** Community-sourced interview practice and broadly useful architecture exercises.
+* **🧪 Hands-On Interview Practice:** A timed implementation exercise with acceptance criteria, deterministic test scenarios, and a scoring rubric.
 
 ---
 
 ### ⚡ Quick Glance: The Repository in Numbers
 
-| 📱 4 Stacks | 🧪 SDET & QA | 🐍 Python Track | 🏢 200+ Companies | 📐 15+ System Designs | 💯 100% Free |
+| 📱 4 Stacks | 🧪 SDET & QA | 🐍 Python Track | 🏢 Company Banks | 📐 15+ System Designs | 💯 100% Free |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 | **Android • iOS • Flutter • React Native** | **Compose • XCUITest • Maestro** | **FastAPI • On-Device ML • Automation** | **FAANG, Unicorns & Consultancies** | **WhatsApp, Uber, Instagram, SDUI** | **Open Source & Community Driven** |
 
@@ -76,7 +88,7 @@ graph TD
 ```
 
 1. **🚀 "I have an upcoming technical interview in less than 2 weeks"**  
-   $\rightarrow$ Jump straight to the **[Interview Vault](./interviews/README.md)**, review the **[Company Question Banks](./interviews/product-based/README.md)** (Google, Apple, Meta, Uber, Swiggy, Flipkart), and read the **[Indian Product Companies Playbook](./interviews/product-based/Indian_Product_Companies_Guide.md)**.
+   $\rightarrow$ Jump straight to the **[Interview Vault](./interviews/README.md)**, review the **[Company Question Banks](./interviews/company-banks/product-based/README.md)** (Google, Apple, Meta, Uber, Swiggy, Flipkart), and read the **[Indian Product Companies Playbook](./interviews/company-banks/product-based/Indian_Product_Companies_Guide.md)**.
 2. **📐 "I need to master Mobile System Design & Architecture"**  
    $\rightarrow$ Deep dive into the **[15-Part Distributed Mobile System Design Hub](./engineering/system-design/README.md)** covering WhatsApp offline messaging, Uber live location, Instagram feeds, and Server-Driven UI (SDUI).
 3. **🔍 "I am actively job hunting and want more recruiter callbacks"**  
@@ -182,7 +194,7 @@ Find exactly what interviewers test at your career stage:
 [![Core Engineering Disciplines Overview](./assets/overview_engineering.png)](./engineering/README.md)
 
 - **[System Design for Mobile](./engineering/system-design/README.md)**: 15-part end-to-end distributed system design covering scalability, caching, load balancing, API design, CDNs, and real-world architectures (Ride-Sharing, Chat, Video Streaming, Food Delivery).
-- **[Security & Reverse Engineering](./engineering/security/README.md)**: OWASP Mobile Top 10, Frida/Xposed dynamic hook defense, root detection, Keystore/Keychain, screen recording defense (`FLAG_SECURE`), and Banking-Grade hardening.
+- **[Security & Reverse Engineering](./engineering/security/README.md)**: OWASP Mobile Top 10, Frida/Xposed dynamic hook defense, device-integrity risk signals, Keystore/Keychain, and screen-capture controls (`FLAG_SECURE`).
 - **[Design Patterns](./engineering/design-patterns/README.md)**: GoF Creational, Structural, Behavioral patterns + Mobile-specific Repository, UDF, and Coordinator patterns.
 - **[Algorithms & Data Structures](./engineering/algorithms/README.md)**: Mobile-focused algorithmic implementations: LRU Cache, Trie for autocomplete, QuadTree for geospatial maps, and Big-O memory profiling.
 - **[Testing Strategy](./engineering/testing/README.md)**: Comprehensive pyramid testing with JUnit, Mockito/MockK, Espresso, and UIAutomator.
@@ -202,6 +214,8 @@ Find exactly what interviewers test at your career stage:
   - **[Resume Guide](./career/career-growth/01_Resume_Guide.md)**: Metric-driven bullet points that pass automated ATS screens.
   - **[Take-Home Challenges](./career/career-growth/02_Take_Home_Challenges.md)**: Architecture, test coverage, and documentation rubrics.
   - **[Salary Negotiation](./career/career-growth/03_Salary_Negotiation.md)**: Scripts and strategy for equity, bonuses, and counter-offers.
+  - **[Job Search & Mobile Portfolio](./career/career-growth/04_Job_Search_and_Portfolio.md)**: Positioning, networking, referrals, open-source work, and portfolio projects.
+  - **[Career Development & Transitions](./career/career-growth/05_Career_Development_and_Transitions.md)**: Promotion evidence, platform changes, role transitions, and sustainable career growth.
 - **[Engineering Leadership](./career/leadership/README.md)**:
   - **[Engineering Management](./career/leadership/01_Engineering_Management.md)**: 1:1 frameworks, performance management, coaching.
   - **[Technical Leadership](./career/leadership/02_Technical_Leadership.md)**: Driving RFCs, ADRs, and cross-team tech roadmap execution.
@@ -211,20 +225,24 @@ Find exactly what interviewers test at your career stage:
 
 ---
 
-### 🎤 4. [The Interview Vault (200+ Companies)](./interviews/README.md)
+### 🎤 4. [The Interview Vault](./interviews/README.md)
+
+<!-- company-bank-counts:start -->
+**210 company-bank entries**: 161 product-based and 49 service-based. Each direct company-guide folder counts once; a guide listed in both categories would count as two entries.
+<!-- company-bank-counts:end -->
 
 [![The Interview Vault Overview](./assets/overview_interviews.png)](./interviews/README.md)
 
-A battle-tested vault of real-world mobile technical interviews, scoring rubrics, and company question banks:
+A community-curated collection of interview guides, practice questions, scoring rubrics, and company question banks:
 
 - **[Master Interview & Career Framework](./interviews/01_Interview_Master_Framework.md)**: Multi-platform technical roadmap, engineering lifecycle, and interview stages across Android, iOS, Flutter, and React Native.
 - **[Multi-Platform Job Search & Application Playbook](./interviews/02_Job_Search_Strategy.md)**: LinkedIn Boolean queries for all platforms, Google X-Ray searches, bypassing gatekeepers, and outreach scripts.
-- **[Indian Product-Based Companies Playbook](./interviews/product-based/Indian_Product_Companies_Guide.md)**: Machine coding blueprints, UPI architecture, and salary benchmarks for 60+ Indian unicorns.
+- **[Indian Product-Based Companies Playbook](./interviews/company-banks/product-based/Indian_Product_Companies_Guide.md)**: Machine coding blueprints, UPI architecture, and salary benchmarks for 60+ Indian unicorns.
 - **[L1 Android Developer Guide (0–3 Yrs)](./interviews/03_L1_Android_Developer_Guide.md)**: 50+ Q&A, lifecycles, Compose, Coroutines, MVVM, Room, and 5 live coding challenges.
 - **[L1 iOS Developer Guide (0–3 Yrs)](./interviews/04_L1_iOS_Developer_Guide.md)**: Swift 6, SwiftUI vs UIKit, ARC memory management, async/await, MVVM, SwiftData, and 5 live coding challenges.
 - **[L1 Cross-Platform Guide (0–3 Yrs)](./interviews/05_L1_Cross_Platform_Guide.md)**: Dart & TypeScript, Flutter BLoC/Riverpod, React Native New Architecture (JSI/Fabric/TurboModules), and 5 live coding challenges.
-- **[Product-Based Directory (160+ Companies)](./interviews/product-based/README.md)**: OpenAI, Google, Meta, Apple, Discord, Duolingo, Revolut, Uber, Spotify, Stripe, Airbnb, Flipkart, Swiggy, Zomato, etc.
-- **[Service-Based Directory (48+ Companies)](./interviews/service-based/README.md)**: Tata Elxsi, Nagarro, UST Global, Endava, Apexon, EPAM, Thoughtworks, Accenture, Cognizant, Infosys, TCS, Wipro, etc.
+- **[Product-Based Directory](./interviews/company-banks/product-based/README.md)**: OpenAI, Google, Meta, Apple, Discord, Duolingo, Revolut, Uber, Spotify, Stripe, Airbnb, Flipkart, Swiggy, Zomato, etc.
+- **[Service-Based Directory](./interviews/company-banks/service-based/README.md)**: Tata Elxsi, Nagarro, UST Global, Endava, Apexon, EPAM, Thoughtworks, Accenture, Cognizant, Infosys, TCS, Wipro, etc.
 
 ---
 
@@ -244,7 +262,7 @@ Hand-picked directories of world-class open-source repositories, developer tools
 
 ## 📈 Roadmap & Completed Modules
 We are constantly expanding **Awesome Mobile Interviews** to cover the highest levels of modern mobile engineering:
-- **[x] Observability & Mobile Vitals**: Datadog RUM, Sentry, Embrace.io (100% session capture), and Firebase Crashlytics & Perf.
+- **[x] Observability & Mobile Vitals**: Datadog RUM, Sentry, Embrace.io, and Firebase Crashlytics & Perf.
 - **[x] Developer Experience (DevEx) & Build Systems**: Bazel, Buck2, remote build caching, Tuist, and Develocity.
 - **[x] Feature Delivery & Experimentation**: LaunchDarkly (SSE streaming), Statsig (Pulse metrics), Split.io, and Eppo.
 - **[x] UI Automation & Testing**: Maestro declarative YAML flows and cloud physical device farms (Firebase Test Lab / BrowserStack).

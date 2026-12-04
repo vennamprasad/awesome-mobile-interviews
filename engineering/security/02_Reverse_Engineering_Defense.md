@@ -35,7 +35,7 @@
 1.  **File Checks:** Look for known binaries (`/system/bin/su`, `/Library/MobileSubstrate`).
 2.  **Directory Permissions:** Can the app write to system folders? (If yes -> Rooted).
 3.  **Package Methods:** Check for installed apps like "SuperSU", "Cydia", "Magisk".
-4.  **Google Play Integrity API (SafetyNet):** Google's server-side check. Returns a verdict signed by Google. *Recommended standard.*
+4.  **Play Integrity API:** Returns a signed app/device integrity verdict for server-side evaluation. Treat it as one risk signal, not proof that a device is uncompromised; SafetyNet Attestation has been retired.
 
 **Cat and Mouse Game:**
 *   Hackers use "Magisk Hide" to bypass detection.

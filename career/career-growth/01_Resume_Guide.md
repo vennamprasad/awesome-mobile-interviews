@@ -17,7 +17,7 @@
 
 ## 1. The Golden Rule: Impact > Activity
 
-Reviewers spend **6 seconds** on your resume. They don't care *what* you did, they care *what effect* it had.
+Recruiters and hiring managers often scan resumes quickly. They may care less about a long activity log than about the result of your work. Make the first few bullets of each role immediately understandable; do not rely on an exact scan-time claim.
 
 **Formula:** `[Action Verb] + [Task] + [Result/Metric]`
 
@@ -27,6 +27,8 @@ Reviewers spend **6 seconds** on your resume. They don't care *what* you did, th
 | "Fixed memory leaks using LeakCanary." | "Eliminated **50+** memory leaks in the checkout flow, reducing crash-free rate from **98% to 99.9%**." |
 | "Used Retrofit for API calls." | "Migrated network layer to Retrofit/Coroutines, reducing boilerplate code by **40%** and handling offline caching." |
 | "Managed a team of 3 juniors." | "Mentored 3 junior engineers to promotion within 12 months; introduced weekly code review cycles." |
+
+Use only metrics you can verify or explain in an interview. If exact numbers are unavailable, use a credible qualitative statement or a bounded estimate, for example "reduced startup-related crash reports" rather than inventing a percentage.
 
 ---
 
@@ -71,15 +73,22 @@ Make it easy for the ATS (Applicant Tracking System) to parse keywords.
 *   **Tools:** Xcode, Instruments, Fastlane, Cocoapods/SPM.
 *   **Testing:** XCTest, XCUITest.
 
+**Cross-Platform Example:**
+*   **Languages:** Dart, TypeScript, Kotlin, Swift.
+*   **Frameworks:** Flutter, Riverpod/BLoC, React Native.
+*   **Mobile Integration:** Platform Channels, JSI/TurboModules, KMP, native modules.
+*   **Tooling:** Fastlane, Gradle, Xcode Cloud, CI/CD, Maestro.
+
 ---
 
 ## 4. Common Mistakes
 
-1.  **Skill Bars:** (e.g., "Java: 80%"). This is subjective and meaningless. Don't use them.
-2.  **Too Long:** Keep it to **1 Page** (unless 10+ years exp, then 2 pages max).
+1.  **Skill Bars:** (e.g., "Java: 80%"). These are subjective and hard to interpret. Don't use them.
+2.  **Too Long:** For a recent graduate or engineer with less experience, aim for one page. Senior and Staff candidates may need two pages when they have meaningful scope and measurable impact to explain.
 3.  **Typos:** In "Attention to detail".
 4.  **Generic Objectives:** "Looking for a challenging role..." (Delete this).
-5.  **Broken Links:** Check your GitHub link!
+5.  **Broken Links:** Check your GitHub, portfolio, LinkedIn, and project links.
+6.  **ATS Keyword Stuffing:** Use relevant technologies naturally in project and role context. Keyword matching is useful, but technical evidence, impact, and clarity still matter.
 
 ---
 

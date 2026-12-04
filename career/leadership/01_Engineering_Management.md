@@ -29,7 +29,7 @@ An EM's primary goal is to **build high-performing teams** and **enable them to 
 
 ### Q2. Transitioning from IC (Individual Contributor) to Manager?
 **Answer:**
-- **Shift in Focus:** From "I wrote this code" to "My team delivered this features".
+- **Shift in Focus:** From "I wrote this code" to "My team delivered these features".
 - **Success Metric:** Team output > Individual output.
 - **Challenges:** Letting go of coding, trusting the team, dealing with ambiguity.
 - **Why:** Desire to have a multiplier effect on the organization.
@@ -47,7 +47,7 @@ An EM's primary goal is to **build high-performing teams** and **enable them to 
     2.  **Unblocking:** Any immediate blockers?
     3.  **Wins/Feedback:** Recent accomplishments or course corrections.
     4.  **Career Development:** (Once a month) Progress towards promotion/goals.
-- **Anti-Pattern:** Treating it as a status update meeeting.
+- **Anti-Pattern:** Treating it as only a status update meeting.
 
 ### Q4. A high-performer tells you they are bored. What do you do?
 **Answer:**
@@ -87,6 +87,8 @@ An EM's primary goal is to **build high-performing teams** and **enable them to 
 2.  **Clear Expectation:** explicitly state where they are missing the mark.
 3.  **Support Plan:** Pair programming, mentorship, smaller tasks to build momentum.
 4.  **Review:** Set a timeline (e.g., 4 weeks) to re-evaluate.
+
+Apply support consistently and document expectations in a way that is fair and reviewable. If formal action or a PIP is considered, involve HR or people operations early and follow company policy and local legal requirements.
 
 ### Q8. Walk me through a PIP (Performance Improvement Plan).
 **Answer:**
@@ -150,9 +152,11 @@ An EM's primary goal is to **build high-performing teams** and **enable them to 
 - **Business Impact:** Did we move the needle on user retention/revenue?
 - **Team Health:** Retention rate, eNPS (Employee Net Promoter Score).
 
+Use these measures as signals, not targets to optimize blindly. Review DORA metrics alongside user outcomes and team context, and protect against encouraging inflated deployments or hidden quality trade-offs.
+
 ### Q15. Scenario: Layoffs. You have to let go of 2 people.
 **Answer:**
 *The hardest part of the job.*
-1.  **Criteria:** Objective selection (Role redundancy, Performance, Tenure - depending on legal/company policy).
+1.  **Criteria:** Use documented and consistently applied selection criteria, such as role redundancy or objective performance evidence. Do not use tenure or protected characteristics as a shortcut; follow company policy and legal advice.
 2.  **The Meeting:** Be direct, compassionate, and brief. Do not promise things you can't deliver. "Today is your last day."
 3.  **The Survivors:** Address the remaining team immediately. Be honest (within legal limits). Reassure them about the future focus.

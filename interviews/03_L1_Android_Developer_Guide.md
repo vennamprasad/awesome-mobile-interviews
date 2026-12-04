@@ -1,5 +1,5 @@
-# 🎯 The Ultimate L1 Android Developer Interview Guide (Fresher / Junior / 0–3 Years)
-> **The Definitive Handbook for Entry-Level Mobile Engineers, Campus Hires, Career Switchers, and Technical Screening Panels**
+# 🎯 L1 Android Developer Interview Guide (Fresher / Junior / 0–3 Years)
+> **A practical handbook for entry-level mobile engineers, campus hires, and career switchers**
 
 ![Level](https://img.shields.io/badge/Level-L1_Junior_&_Fresher-brightgreen?style=for-the-badge)
 ![Experience](https://img.shields.io/badge/Experience-0_to_3_Years-4285F4?style=for-the-badge)
@@ -41,16 +41,14 @@ In top IT product and service companies, an **Entry-Level / Junior Android Devel
 ### Interview Structure & Timing (45–60 Mins)
 
 ```mermaid
-gantt
-    title Standard 60-Minute L1 Interview Timeline
-    dateFormat mm
-    axisFormat %M min
-    Warmup & Project Walkthrough  :00, 05m
-    Kotlin Essentials & Null Safety :05, 12m
-    Android Lifecycle & Core Components :17, 13m
-    Jetpack Compose / Coroutines :30, 15m
-    Live Coding Challenge (Strings/Collections) :45, 10m
-    Candidate Q&A & Wrap-Up :55, 05m
+flowchart LR
+    A["0–5 min<br/>Warmup and project walkthrough"]
+    B["5–17 min<br/>Kotlin essentials and null safety"]
+    C["17–30 min<br/>Lifecycle and core components"]
+    D["30–45 min<br/>Compose and coroutines"]
+    E["45–55 min<br/>Live coding"]
+    F["55–60 min<br/>Candidate questions"]
+    A --> B --> C --> D --> E --> F
 ```
 
 ---

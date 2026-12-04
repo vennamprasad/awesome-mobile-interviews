@@ -6,12 +6,21 @@ labels: ["interview-experience", "company-banks"]
 assignees: []
 ---
 
+### 🔒 Sharing & NDA Check
+
+> Please share only interview details you are authorized to publish. Do not reproduce confidential, NDA-covered, proprietary, or private assessment content.
+
+- [ ] I confirm that this submission contains no confidential or NDA-covered material.
+- [ ] I have removed exact proprietary prompts, private test cases, internal system details, or candidate-identifying information.
+- [ ] My contribution describes my own public/generalized experience and is clearly marked as candidate-reported where first-hand verification is not available.
+
 ### 🏢 Company & Role Details
 - **Company Name:** (e.g. Swiggy, Uber, OpenAI, PhonePe, Grab)
 - **Role & Level:** (e.g. Android SDE-2, Senior iOS Engineer, Mobile Tech Lead)
 - **Interview Date / Year:** (e.g. October 2026)
 - **Location / Mode:** (e.g. Bangalore, India / Remote / Hybrid)
 - **Outcome (Optional):** Offer / Rejected / In Progress
+- **Source:** First-hand candidate experience / Public discussion / General practice advice
 
 ---
 

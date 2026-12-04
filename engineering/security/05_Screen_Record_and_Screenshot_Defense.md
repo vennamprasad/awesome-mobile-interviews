@@ -1,7 +1,7 @@
 # Restrict Screenshot & Screen Recording — Complete Guide
 
 > [!NOTE]
-> **Production-ready implementations**, edge cases, Compose support, and interview talking points for banking-grade Android apps.
+> Implementation examples, edge cases, Compose support, and interview talking points for Android apps handling sensitive data.
 
 | Badge | Type |
 | :--- | :--- |
@@ -9,7 +9,7 @@
 | `Jetpack Compose` | UI Toolkit |
 | `PCI DSS` | Compliance |
 | `OWASP M2` | Security Standard |
-| `Banking-Grade` | Security Level |
+| `Sensitive Data` | Security Context |
 
 ---
 
@@ -17,9 +17,8 @@
 
 ### 🔒 FLAG_SECURE — The Core API
 *   A **WindowManager flag** that marks a window as containing sensitive content.
-*   When set, the system renders a **black/blank frame** instead of real content in screenshots.
-*   Also blocks content from appearing in the **Recent Apps** thumbnail.
-*   Prevents screen recording tools (built-in or third-party) from capturing the window.
+*   On supported standard capture paths, the system may omit the window's content from screenshots and Recent Apps thumbnails.
+*   Reduces capture by supported screen-recording paths; behavior varies by OS version and capture method.
 *   Applies at the **window level** — works for entire Activity or specific Compose screens.
 
 ### ⚠️ What It Does NOT Do
@@ -30,7 +29,7 @@
 *   Only covers **your app's windows**, not overlays from other apps.
 
 > [!TIP]
-> **Key mental model:** `FLAG_SECURE` tells the OS compositor to treat your surface as DRM-protected content — the same mechanism used by Netflix and banking apps globally.
+> **Key mental model:** `FLAG_SECURE` asks Android to restrict screenshots and display on non-secure outputs for that window. It is a useful layer, not a guarantee against every capture method.
 
 ---
 
@@ -39,7 +38,7 @@
 ### Method 1 — Entire Activity (Simplest)
 Apply in `onCreate()` before `setContentView()`. Secures all screens in this Activity.
 
-**Best for:** Banking apps where the ENTIRE app should be protected — payment screens, account details, transaction history.
+**Best for:** Activities whose screens consistently display sensitive content, such as payment, account, or transaction details.
 
 ```kotlin
 class MainActivity : AppCompatActivity() {
@@ -181,45 +180,45 @@ fun AccountScreen(viewModel: AccountViewModel = hiltViewModel()) {
 
 ---
 
-## 03 — Screen Recording Detection (Android 14+)
+## 03 — Screenshot and Screen-Recording Notifications
 
-> [!WARNING]
-> **New in Android 14 (API 34):** The system now notifies apps when screen recording starts. This is the first official API for detection.
+Android 14 (API 34) provides a screenshot callback. It notifies the app after a supported screenshot action; it does not detect screen recording or prevent capture. Android 15 (API 35) adds a screen-recording callback that reports whether content from the app's UID is visible in a recording. Neither callback stops recording, identifies the recorder, or covers every capture path.
 
-### WindowInfoTracker — Official Detection API
+### Android 15 Screen-Recording Callback
+
+Register and remove the callback with the owning window's lifecycle. Check current SDK documentation and guard calls on older OS versions.
 
 ```kotlin
-class ScreenRecordingDetector @Inject constructor(
-    private val activity: Activity
+import android.os.Build
+import android.view.WindowManager
+import androidx.annotation.RequiresApi
+import java.util.concurrent.Executor
+import java.util.function.Consumer
+
+@RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+class ScreenRecordingDetector(
+    private val windowManager: WindowManager,
+    private val executor: Executor,
+    private val onRecordingChanged: (Boolean) -> Unit
 ) {
-    private val _isBeingRecorded = MutableStateFlow(false)
-    val isBeingRecorded = _isBeingRecorded.asStateFlow()
-
-    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE) // API 34
-    fun startMonitoring(scope: CoroutineScope) {
-        scope.launch {
-            WindowInfoTracker
-                .getOrCreate(activity)
-                .windowLayoutInfo(activity)
-                .collect { layoutInfo ->
-                    // Check if screen content is being captured
-                    val isCapturing = activity
-                        .windowManager
-                        .currentWindowMetrics
-                        .windowInsetsController != null
-
-                    // Alternative: use ActivityLifecycleCallbacks
-                    _isBeingRecorded.value = isScreenBeingCaptured()
-                }
-        }
+    private val callback = Consumer<Int> { state ->
+        onRecordingChanged(
+            state == WindowManager.SCREEN_RECORDING_STATE_VISIBLE
+        )
     }
 
-    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    private fun isScreenBeingCaptured(): Boolean {
-        return activity.isScreenCaptureEnabled
+    fun start() {
+        val initialState = windowManager.addScreenRecordingCallback(executor, callback)
+        callback.accept(initialState)
+    }
+
+    fun stop() {
+        windowManager.removeScreenRecordingCallback(callback)
     }
 }
 ```
+
+The Android 14 `Activity.ScreenCaptureCallback` is for screenshot notifications, not the Android 15 screen-recording state callback. Treat both as awareness signals; use `FLAG_SECURE` where appropriate to reduce capture through standard system paths.
 
 **When Recording is Detected — Do This:**
 *   ✅ Blur or hide sensitive data on screen
@@ -228,27 +227,21 @@ class ScreenRecordingDetector @Inject constructor(
 *   ✅ Log the event server-side for audit
 *   ✅ For high-security: terminate the session
 
-**What You Cannot Do:**
-*   ❌ Cannot **stop** the recording — OS doesn't allow it
-*   ❌ Cannot detect recording on **Android < 14** reliably
-*   ❌ Cannot prevent recording on **rooted devices**
-*   ❌ Cannot block **hardware capture cards**
+**Limitations:**
+*   ❌ A callback does not **stop** a recording or identify the recorder.
+*   ❌ There is no universal callback for every OS version or capture path.
+*   ❌ App controls cannot guarantee protection on compromised devices or against external cameras and capture hardware.
 
 ---
 
 ## 04 — Protection Comparison
 
-| Threat Vector | FLAG_SECURE | Recording Detection | Rooted Device | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| System Screenshot | ✅ Blocked | — | ❌ Bypass | Black image saved |
-| 3rd-party Screenshot App | ✅ Blocked | — | ❌ Bypass | App sees blank window |
-| Built-in Screen Recorder | ✅ Blocked | ✅ Detected | ❌ Bypass | Black frame recorded |
-| 3rd-party Screen Recorder | ✅ Blocked | ~ API 34+ only | ❌ Bypass | MediaProjection blocked |
-| Recent Apps Thumbnail | ✅ Blocked | — | ❌ Bypass | Black thumbnail shown |
-| ADB Screenshot | ✅ Blocked | — | ❌ Bypass | Black image via adb screencap |
-| HDMI Capture Card | ❌ Cannot block | ❌ Undetectable | N/A | Hardware level — no defense |
-| Rooted Device + Custom App | ❌ Bypassable | ❌ Can be hidden | ❌ Bypass | Root detection is key defense |
-| Second Camera | ❌ Cannot block | ❌ Undetectable | N/A | Physical threat — no defense |
+| Scenario | Platform behavior and limits |
+| :--- | :--- |
+| Screenshot | `FLAG_SECURE` reduces capture through standard system paths; Android 14 screenshot callbacks notify after supported screenshot actions. |
+| Screen recording | Android 15 callbacks report whether app content is visible in a recording; they do not stop it. |
+| Older or unsupported capture paths | No universal app callback covers every OS version, recorder, or capture method. |
+| Compromised devices or external cameras | App-level controls cannot guarantee prevention; use layered controls appropriate to the threat model. |
 
 ---
 
@@ -311,14 +304,14 @@ fun SecureDialog(
 
 ## 06 — Recommended Decision Flow
 
-1.  **Banking / Finance App?**
-    *   → Apply `FLAG_SECURE` globally to ALL screens. No exceptions.
+1.  **Does the app display sensitive data?**
+    *   → Apply `FLAG_SECURE` to the relevant screens or windows, while considering accessibility, support, and product requirements.
 2.  **Selective Sensitive Screens?**
     *   → Payment, Account, Card Details, Transaction History → `SecureScreen` wrapper in Compose or `SecureFragment` in View system.
 3.  **Custom Dialogs Showing Card Data?**
     *   → Apply `FLAG_SECURE` specifically to `dialog.window` after `dialog.show()`.
-4.  **Target API 34+?**
-    *   → Also add Screen Recording Detection via `WindowInfoTracker` and respond with blur/overlay.
+4.  **Need screen-capture awareness?**
+    *   → Where supported, use platform-provided capture callbacks to react to capture; detection supplements rather than replaces other controls.
 5.  **Debug Build?**
     *   → Conditionally disable in `BuildConfig.DEBUG` for UI testing and screenshot generation in CI/CD.
 
@@ -327,13 +320,13 @@ fun SecureDialog(
 ## 07 — Interview Q & A
 
 ### Q: How do you prevent screenshots in an Android banking app?
-**A:** "I use `WindowManager.LayoutParams.FLAG_SECURE`, set before `setContentView()` in onCreate. For a banking app I apply it globally. In Compose I wrap sensitive screens with a `SecureScreen` composable using `DisposableEffect` which auto-clears the flag when the composable leaves the tree. On Android 14+ I also use the `WindowInfoTracker` API to detect screen recording and blur sensitive fields when recording is detected. I handle edge cases like dialogs needing their own flag, and disable it in debug builds so Espresso tests continue working."
+**A:** "I use `WindowManager.LayoutParams.FLAG_SECURE` for content that should not appear in screenshots or non-secure displays. In Compose I scope the flag to sensitive screens with a `DisposableEffect` and clear it when the screen leaves. Where supported, I also use the platform screen-capture callback to react to recording, while recognizing that detection is not a complete prevention mechanism. I handle dialogs separately and configure test builds so UI automation can capture screens."
 
 ### Q: Can FLAG_SECURE be bypassed? How do you defend against that?
-**A:** "Yes — rooted devices can bypass it by patching the system compositor or using root-level screen capture tools. My defense is **layered**: `FLAG_SECURE` is the first layer. Root detection (checking for su binary, known root apps like Magisk, SafetyNet Attestation) is the second. If root is detected, I restrict access to sensitive features or require additional verification. I also implement server-side transaction signing so even if the UI is compromised, transactions cannot be forged. The principle is defense-in-depth — no single control should be the only protection."
+**A:** "Yes — compromised devices and privileged capture tools may bypass `FLAG_SECURE`. My defense is **layered**: use the flag to reduce ordinary capture, treat integrity checks such as Play Integrity as risk signals, and require server-side authorization for sensitive transactions. No client-side control should be the only protection."
 
 ### Q: How do you apply screen security selectively in a Compose-only app?
 **A:** "I create a `SecureScreen` composable using `DisposableEffect(Unit)`. In the effect I get the Activity via a `findActivity()` Context extension and call `window.setFlags(FLAG_SECURE)`. In the `onDispose` lambda I clear the flag. This means the flag is set exactly while the composable is in the composition tree and automatically removed when it leaves. It's reusable, testable, and lifecycle-safe. For dialogs and `ModalBottomSheet` I handle their separate window context with `SideEffect`."
 
 ### Q: Which compliance standards require screenshot prevention?
-**A:** "OWASP Mobile Security Testing Guide (MSTG) under MASVS-STORAGE-9 recommends preventing sensitive data exposure in screenshots. PCI DSS requires protection of cardholder data — a screenshot of a card number or CVV on screen violates this. RBI (Reserve Bank of India) guidelines for mobile banking also recommend preventing screen capture for sensitive operations. In practice, most banking regulators globally expect this as baseline security hygiene, even if not explicitly named in the standard."
+**A:** "Requirements depend on the data, product, jurisdiction, and applicable standard. Review current OWASP MASVS/MSTG guidance and regulatory requirements with the organization's security and compliance teams; use screenshot prevention as one control where it fits the threat model."

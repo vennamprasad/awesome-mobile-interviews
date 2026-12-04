@@ -1,5 +1,5 @@
 # 🎤 The Mobile Interview Vault & Engineering Career Framework
-> **The Complete Handbook of Real-World Mobile Technical Ladders, Engineering Lifecycles, and Interview Systems across Android, iOS, Flutter, and React Native**
+> **A practical handbook for mobile technical ladders, engineering lifecycles, and interview preparation across Android, iOS, Flutter, and React Native**
 
 ![Interviews](https://img.shields.io/badge/Interviews-Vault-4285F4?style=for-the-badge&logo=android)
 ![Levels](https://img.shields.io/badge/Levels-L1_to_Principal-orange?style=for-the-badge)
@@ -60,9 +60,9 @@ graph TD
 - **Collaboration & Review:** Resolve bugs, participate in peer code reviews, and partner with designers, backend engineers, and QA.
 
 👉 **Interview Guides:**
-- [Ultimate L1 Android Developer Guide (0–3 Years)](./03_L1_Android_Developer_Guide.md)
-- [Ultimate L1 iOS Developer Guide (0–3 Years)](./04_L1_iOS_Developer_Guide.md)
-- [Ultimate L1 Cross-Platform (Flutter & React Native) Guide (0–3 Years)](./05_L1_Cross_Platform_Guide.md)
+- [L1 Android Developer Guide (0–3 Years)](./03_L1_Android_Developer_Guide.md)
+- [L1 iOS Developer Guide (0–3 Years)](./04_L1_iOS_Developer_Guide.md)
+- [L1 Cross-Platform (Flutter & React Native) Guide (0–3 Years)](./05_L1_Cross_Platform_Guide.md)
 
 ---
 
@@ -198,6 +198,6 @@ In high-performing software organizations, engineering leadership operates along
 | **L1 Android Developer Guide** | Android (Kotlin) | Kotlin, Activity Lifecycle, Compose, Coroutines, MVVM, Room, Live Coding | **[View Android L1 Guide](./03_L1_Android_Developer_Guide.md)** |
 | **L1 iOS Developer Guide** | iOS (Swift) | Swift, SwiftUI vs UIKit, Concurrency, ARC, MVVM, SwiftData, XCTest, Live Coding | **[View iOS L1 Guide](./04_L1_iOS_Developer_Guide.md)** |
 | **L1 Cross-Platform Guide** | Flutter & React Native | Dart & TS, BLoC & Riverpod, Redux & Zustand, Bridges, Hermès, Impeller, Live Coding | **[View Cross-Platform Guide](./05_L1_Cross_Platform_Guide.md)** |
-| **Multi-Platform Job Search** | All Platforms | Boolean Queries, LinkedIn Hacks, Google X-Ray strings, Cold Outreach, ATS | **[View Job Search Strategy](./02_Job_Search_Strategy.md)** |
-| **Product-Based Question Bank** | All Platforms | 155+ Product companies (OpenAI, Google, Meta, Apple, Discord, Uber, etc.) | **[Browse Product Bank](./product-based/README.md)** |
-| **Service-Based Question Bank** | All Platforms | 48+ Consulting firms (Tata Elxsi, Nagarro, EPAM, Thoughtworks, TCS, etc.) | **[Browse Service Bank](./service-based/README.md)** |
+| **Multi-Platform Job Search** | All Platforms | Targeted search, Boolean queries, professional outreach, application tracking, ATS | **[View Job Search Strategy](./02_Job_Search_Strategy.md)** |
+| **Product-Based Question Bank** | All Platforms | Company guides including OpenAI, Google, Meta, Apple, Discord, and Uber | **[Browse Product Bank](./product-based/README.md)** |
+| **Service-Based Question Bank** | All Platforms | Consulting guides including Tata Elxsi, Nagarro, EPAM, Thoughtworks, and TCS | **[Browse Service Bank](./service-based/README.md)** |

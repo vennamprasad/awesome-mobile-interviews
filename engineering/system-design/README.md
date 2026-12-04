@@ -1,6 +1,8 @@
 # System Design for Mobile Engineers
 
-A comprehensive guide to system design for mid to senior-level Android engineers, covering fundamentals, architecture patterns, and real-world examples.
+A broad system-design guide for mobile engineers, covering distributed-system fundamentals, backend architecture, and client-server design patterns.
+
+**Audience:** Android, iOS, and cross-platform engineers preparing for architecture interviews or designing networked mobile products. This guide focuses on system-level and backend-to-client trade-offs; the **[Android system-design curriculum](../../platforms/android/19_system_design/README.md)** complements it with Android app-level architecture exercises such as offline-first storage, synchronization, and image loading.
 
 **Note:** This document has been split into multiple files for better navigation and easier reference. Each file is self-contained and can be read independently or in sequence.
 
@@ -287,11 +289,11 @@ This guide is a living document. Feel free to:
 
 ## Summary
 
-This comprehensive guide covers everything a mobile engineer needs to know about system design:
+This guide introduces common system-design concepts for mobile engineers:
 
 - **Part 1** provides the foundational knowledge of backend systems
 - **Part 2** focuses on mobile-specific patterns and optimizations
-- **Part 3** brings it all together with complete, production-ready examples
+- **Part 3** brings it together with worked design examples
 
 Each file is designed to be read independently, making it easy to reference specific topics during interview preparation or real-world development.
 

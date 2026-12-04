@@ -1,5 +1,5 @@
-# 🍏 The Ultimate L1 iOS Developer Interview Guide (Fresher / Junior / 0–3 Years)
-> **The Definitive Handbook for Entry-Level iOS Engineers, Campus Hires, Career Switchers, and Technical Screening Panels**
+# 🍏 L1 iOS Developer Interview Guide (Fresher / Junior / 0–3 Years)
+> **A practical handbook for entry-level iOS engineers, campus hires, and career switchers**
 
 ![Level](https://img.shields.io/badge/Level-L1_Junior_&_Fresher-brightgreen?style=for-the-badge)
 ![Experience](https://img.shields.io/badge/Experience-0_to_3_Years-4285F4?style=for-the-badge)
@@ -39,16 +39,14 @@ In modern IT product and service companies, an **Entry-Level / Junior iOS Develo
 ### Interview Structure & Timing (45–60 Mins)
 
 ```mermaid
-gantt
-    title Standard 60-Minute L1 iOS Interview Timeline
-    dateFormat mm
-    axisFormat %M min
-    Warmup & Project Portfolio :00, 05m
-    Swift Core (Optionals, Struct vs Class) :05, 12m
-    Memory Management (ARC & Retain Cycles) :17, 10m
-    SwiftUI / UIKit & Modern Concurrency :27, 15m
-    Live Coding Challenge (Swift Algorithms) :42, 13m
-    Candidate Q&A & Wrap-Up :55, 05m
+flowchart LR
+    A["0–5 min<br/>Warmup and portfolio"]
+    B["5–17 min<br/>Swift core"]
+    C["17–27 min<br/>ARC and retain cycles"]
+    D["27–42 min<br/>SwiftUI, UIKit, and concurrency"]
+    E["42–55 min<br/>Live coding"]
+    F["55–60 min<br/>Candidate questions"]
+    A --> B --> C --> D --> E --> F
 ```
 
 ---

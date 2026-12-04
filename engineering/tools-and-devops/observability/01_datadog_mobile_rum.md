@@ -1,6 +1,6 @@
 # 🐶 Datadog Mobile Observability & RUM Mastery
 
-> **The definitive Senior & Staff Mobile Engineer guide to Real User Monitoring (RUM), Distributed Tracing (Mobile ↔ Backend), Mobile Vitals, and Session Replay.**
+> **An implementation-focused guide to Real User Monitoring (RUM), distributed tracing (mobile ↔ backend), mobile vitals, and session replay.**
 
 ![Datadog](https://img.shields.io/badge/Platform-Datadog_RUM-632CA6?style=for-the-badge&logo=datadog&logoColor=white)
 ![Observability](https://img.shields.io/badge/Discipline-Full_Stack_Observability-blue?style=for-the-badge)

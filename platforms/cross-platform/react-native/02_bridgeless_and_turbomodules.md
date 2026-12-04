@@ -16,51 +16,6 @@ See the [React Native New Architecture documentation](https://reactnative.dev/ar
 
 Not every TurboModule requires a hand-written C++ implementation. Platform-specific module implementations can be written in Kotlin/Java and Swift/Objective-C, with C++ used where shared native code or lower-level integration is appropriate.
 
-### Runtime Boundaries at a Glance
-
-Codegen prepares typed bindings, JSI provides the JavaScript/native interface, and Fabric owns the rendering path. These are related parts of the architecture, not interchangeable names for one bridge.
-
-```plantuml
-@startuml
-!theme plain
-skinparam DefaultFontColor #1f2937
-skinparam ArrowColor #5b6b8c
-skinparam ArrowFontColor #1f2937
-skinparam ComponentBackgroundColor #eef2fb
-skinparam ComponentBorderColor #5b6b8c
-skinparam ComponentFontColor #1f2937
-skinparam PackageBackgroundColor #eef2fb
-skinparam NoteBackgroundColor #dfe5fb
-skinparam NoteBorderColor #5b6b8c
-skinparam NoteFontColor #1f2937
-left to right direction
-title React Native New Architecture Boundaries
-
-component "JavaScript App" as js
-component "Typed Module Spec" as spec
-component "Codegen" as codegen
-component "Generated Module Bindings" as bindings
-component "TurboModule" as turbo
-component "JSI Interface" as jsi
-component "Native Module\n(Kotlin / Swift / C++)" as native
-component "Fabric Renderer" as fabric
-component "Native UI" as ui
-
-spec --> codegen : input contract
-codegen --> bindings : generated scaffolding
-js --> turbo : typed module call
-bindings --> turbo : typed boundary
-turbo --> jsi : native interface
-js --> fabric : render updates
-fabric --> jsi : runtime integration
-jsi --> native : host functions / objects
-fabric --> ui : mount native views
-
-note bottom of turbo : Calls may be asynchronous;\nJSI does not make work free or safe
-note bottom of js : Bridgeless mode omits the legacy bridge\nwhen the app and dependencies support it
-@enduml
-```
-
 ## 2. Design a Native Module Contract
 
 Keep the JS/native contract narrow and versionable. Prefer typed inputs/results, explicit error categories, and asynchronous APIs for network, disk, permission, and other potentially blocking work. Do not expose a native object graph or long-running synchronous method to JavaScript.

@@ -23,9 +23,12 @@ def validate(root: Path) -> list[str]:
             if any(part in SKIP_PARTS for part in directory.relative_to(root).parts):
                 continue
             relative = directory.relative_to(root)
-            if len(relative.parts) >= 3 and relative.parts[:2] in (
-                ("interviews", "product-based"),
-                ("interviews", "service-based"),
+            if (
+                len(relative.parts) >= 4
+                and relative.parts[:3] == ("interviews", "company-banks", "product-based")
+            ) or (
+                len(relative.parts) >= 4
+                and relative.parts[:3] == ("interviews", "company-banks", "service-based")
             ):
                 continue
             subdirectories = [

@@ -8,24 +8,31 @@
 
 Unlike backend or web environments where servers are homogeneous and instant rollbacks are possible, mobile applications are distributed binaries running on millions of untrusted, fragmented physical devices.
 
-```mermaid
-graph TD
-    Manual["5% 🔍 Exploratory & Edge-Case Testing<br/>(Physical devices, gestures, localization, battery)"]
-    E2E["15% 📱 End-to-End Automation<br/>(Maestro, XCUITest, Espresso, Appium, Device Farms)"]
-    Integration["30% 🧩 Component, Screen & Snapshot Tests<br/>(Roborazzi, Point-Free Snapshot, ComposeTestRule, MockWebServer)"]
-    Unit["50% ⚡ Unit & Logic Tests<br/>(JUnit 5, MockK, Swift Testing, ViewModels, Reducers, Repositories)"]
-
-    Manual --- E2E
-    E2E --- Integration
-    Integration --- Unit
-
-    style Unit fill:#2E7D32,color:#fff
-    style Integration fill:#1565C0,color:#fff
-    style E2E fill:#F57C00,color:#fff
-    style Manual fill:#C2185B,color:#fff
+```infographic
+infographic list-pyramid-compact-card
+theme
+  colorPrimary #2b66c4
+  palette
+    - #2b66c4
+    - #2f9e44
+    - #f3a33c
+data
+  title Mobile Test Portfolio
+  desc Use fast tests broadly and slower, broader checks selectively
+  lists
+    - label Exploratory
+      desc Probe device-specific and unexpected behavior
+    - label End-to-end
+      desc Exercise a small set of critical user journeys
+    - label Component and screen
+      desc Verify platform integration and rendered states
+    - label Unit and logic
+      desc Fast feedback on deterministic behavior
 ```
 
 ### The Cost vs. Speed Tradeoff
+
+The pyramid is a prioritization heuristic, not a prescribed test-count ratio. Choose the mix based on risk, feedback time, and maintenance cost.
 
 | Layer | Execution Speed | Maintenance Cost | Flakiness Risk | Target Feedback Loop |
 | :--- | :--- | :--- | :--- | :--- |
@@ -40,23 +47,44 @@ graph TD
 
 Mobile test plans fail most frequently because teams test only the "happy path" on perfect emulators with high-speed Wi-Fi. Production failures stem from **real-world interruptions**.
 
-```mermaid
-graph LR
-    App[📱 Active Mobile App] --> Net[🌐 Network Volatility]
-    App --> OS[⚙️ OS & System Interrupts]
-    App --> Life[🔄 Lifecycle & Memory Pressure]
+```plantuml
+@startuml
+!theme plain
+skinparam DefaultFontColor #1f2937
+skinparam ArrowColor #5b6b8c
+skinparam ArrowFontColor #1f2937
+skinparam ComponentBackgroundColor #eef2fb
+skinparam ComponentBorderColor #5b6b8c
+skinparam ComponentFontColor #1f2937
+skinparam PackageBackgroundColor #eef2fb
+skinparam NoteBackgroundColor #dfe5fb
+skinparam NoteBorderColor #5b6b8c
+skinparam NoteFontColor #1f2937
+top to bottom direction
+title Mobile Interruption Test Dimensions
 
-    Net --> N1[5G to 2G Flapping]
-    Net --> N2[Airplane Mode Recovery]
-    Net --> N3[Captive Portal / No Internet]
+component "App under test" as app
+package "Network" as network {
+  component "Connectivity changes" as connectivity
+  component "Latency and packet loss" as latency
+  component "Offline recovery" as offline
+}
+package "OS and permissions" as os {
+  component "Calls and overlays" as calls
+  component "Permission changes" as permissions
+  component "Power restrictions" as power
+}
+package "Lifecycle and resources" as lifecycleGroup {
+  component "Background and process death" as lifecycle
+  component "Configuration changes" as config
+  component "Memory pressure" as memory
+}
 
-    OS --> O1[Incoming Phone Call / VoIP]
-    OS --> O2[OS Permission Revocation]
-    OS --> O3[Battery Saver Mode]
-
-    Life --> L1[Process Death in Background]
-    Life --> L2[Configuration Change / Foldable Unfold]
-    Life --> L3[OS Low Memory Killer]
+network --> app
+os --> app
+lifecycleGroup --> app
+note bottom of app : Verify recovery and user-visible state,\nnot only that the app avoids crashing
+@enduml
 ```
 
 ### 1. Network Transitions & Latency
@@ -75,14 +103,7 @@ graph LR
 
 ## 📱 3. Device Fragmentation & Selection Matrix
 
-With over 24,000 unique Android device models and varied iOS hardware profiles, testing on 100% of devices is impossible. Successful teams use a **data-driven 3-tier device matrix**.
-
-```mermaid
-pie title Production User Base Distribution by Tier
-    "Tier 1: Flagship & Primary Core (70% traffic)" : 70
-    "Tier 2: Mid-Range & Regional Leaders (25% traffic)" : 25
-    "Tier 3: Long-Tail & Ultra-Budget (5% traffic)" : 5
-```
+Testing every device is impractical. Build a **data-informed 3-tier matrix** from supported OS versions, production device telemetry, user impact, and feature risk. There is no universal device share or tier ratio; revisit the selection as the audience and support policy change.
 
 ### The 3-Tier Testing Matrix Strategy
 
@@ -98,25 +119,43 @@ pie title Production User Base Distribution by Tier
 
 A mature mobile engineering organization relies on strict, automated **Quality Gates** before promoting a Release Candidate (RC) to the App Store or Google Play.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant Dev as 👨‍💻 Engineering Team
-    participant CI as ⚙️ CI/CD Pipeline
-    participant QA as 🧪 QA / SDET Team
-    participant Release as 🚀 Release Train
+```plantuml
+@startuml
+!theme plain
+skinparam DefaultFontColor #1f2937
+skinparam ArrowColor #5b6b8c
+skinparam ArrowFontColor #1f2937
+skinparam ParticipantBackgroundColor #eef2fb
+skinparam ParticipantBorderColor #5b6b8c
+skinparam ParticipantFontColor #1f2937
+skinparam SequenceLifeLineBorderColor #5b6b8c
+skinparam NoteBackgroundColor #dfe5fb
+skinparam NoteBorderColor #5b6b8c
+skinparam NoteFontColor #1f2937
+autonumber
+title Mobile Release Quality Gate
 
-    Dev->>CI: Cut Release Candidate Branch (release/v2.10.0)
-    CI->>CI: Run 100% Unit + Roborazzi Snapshot Tests
-    CI->>CI: Run E2E Test Suite on Device Farm (Firebase / BrowserStack)
-    alt Any P0/P1 Test Fails
-        CI-->>Dev: ❌ Pipeline Blocked (Fix required)
-    else All Automated Gates Pass
-        CI->>QA: Deploy RC build to TestFlight / Internal Track
-        QA->>QA: Exploratory & Payment Gateway Regression
-        QA->>Release: ✅ Quality Sign-Off (No P0/P1 Defects)
-        Release->>Release: 1% Phased Staged Rollout
-    end
+participant "Engineering" as dev
+participant "CI Pipeline" as ci
+participant "QA" as qa
+participant "Release" as release
+
+dev -> ci : Create release candidate
+ci -> ci : Run unit, component, and critical-flow tests
+ci -> ci : Run device and release-build checks
+alt blocking test or release criterion fails
+  ci --> dev : Block promotion; report failure
+else automated gates pass
+  ci -> qa : Distribute candidate build
+  qa -> qa : Explore risky journeys and device coverage
+  alt blocking issue found
+    qa --> dev : Return for remediation
+  else criteria satisfied
+    qa --> release : Approve staged rollout
+    release -> release : Expand rollout using health signals
+  end
+end
+@enduml
 ```
 
 ### The Release Sign-Off Checklist (Go / No-Go Criteria)
@@ -136,13 +175,7 @@ sequenceDiagram
 #### 3. Staged Rollout Strategy
 Never release directly to 100% of mobile users. Once an app binary is live, bugs cannot be fixed instantly without an entirely new review cycle.
 
-```text
-Day 1: 1% Rollout  ──► Monitor Sentry/Crashlytics (Spike in crashes? Instantly halt)
-Day 2: 5% Rollout  ──► Monitor API error rates and customer support tickets
-Day 3: 20% Rollout ──► Verify analytics event fidelity and payment conversions
-Day 4: 50% Rollout ──► Assess high-concurrency backend load
-Day 5: 100% Full Rollout
-```
+Treat rollout percentages and day-by-day intervals as examples, not a universal schedule. Base each expansion on release health, support signals, and the product's rollback capabilities.
 
 ---
 

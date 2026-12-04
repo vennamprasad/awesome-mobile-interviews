@@ -8,15 +8,41 @@ Retrieval-augmented generation finds relevant, current information and supplies 
 
 A typical request flow:
 
-```text
-Authorized source data
-  -> normalize and split into chunks
-  -> embed and index with metadata
-  -> authenticate user and authorize scope
-  -> retrieve candidate chunks for the query
-  -> filter, rank, and fit evidence into context
-  -> generate an answer with source references
-  -> validate references and render result
+```plantuml
+@startuml
+!theme plain
+skinparam DefaultFontColor #1f2937
+skinparam ArrowColor #5b6b8c
+skinparam ArrowFontColor #1f2937
+skinparam ActivityBackgroundColor #eef2fb
+skinparam ActivityBorderColor #5b6b8c
+skinparam ActivityDiamondBackgroundColor #dfe5fb
+title Permission-Aware RAG Request Path
+
+start
+:Authenticate requester;
+:Resolve permitted data scope;
+if (Authorized?) then (yes)
+  :Retrieve only within permitted scope;
+  :Filter, rank, and select evidence;
+  if (Useful evidence found?) then (yes)
+    :Generate from bounded evidence;
+    :Validate cited IDs against retrieved set;
+    :Return answer with trusted source metadata;
+  else (no)
+    :Return an insufficient-evidence outcome;
+  endif
+else (no)
+  :Deny or narrow the request safely;
+endif
+stop
+
+note right
+  Authorization must be enforced
+  before private content reaches
+  the model.
+end note
+@enduml
 ```
 
 In most mobile products, data ingestion, indexing, authorization, retrieval, and model calls belong on a trusted backend. A local RAG design can be appropriate for personal data that should remain on-device, but it still needs local access controls, secure storage, deletion handling, and realistic device performance testing.

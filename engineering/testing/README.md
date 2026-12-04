@@ -1,6 +1,6 @@
 # 🧪 Mobile QA Strategy, Testing & SDET Engineering Handbook
 
-> **The definitive open-source guide to Mobile Quality Assurance, Test Automation Frameworks, and SDET (Software Development Engineer in Test) Engineering for Android, iOS, and Cross-Platform teams.**
+> **A practical guide to mobile quality assurance, test automation frameworks, and SDET practices for Android, iOS, and cross-platform teams.**
 
 ![Testing Strategy](https://img.shields.io/badge/Mobile-Quality%20Engineering%20%26%20SDET-brightgreen?style=for-the-badge&logo=android&logoColor=white)
 ![Automation](https://img.shields.io/badge/Automation-Compose%20%7C%20XCUITest%20%7C%20Maestro-blue?style=for-the-badge)
@@ -53,7 +53,7 @@ graph TD
 ### 3. Cross-Platform & Declarative Automation
 | Guide | Framework | Scope | Key Topics |
 | :--- | :--- | :--- | :--- |
-| **[Maestro Declarative Automation](./04_maestro_declarative_automation.md)** | Android & iOS | Modern E2E Standard | Zero-flakiness YAML flows, automatic animation toleration, deep link testing, subflows, condition handling, and GitHub Actions CI runner. |
+| **[Maestro Declarative Automation](./04_maestro_declarative_automation.md)** | Android & iOS | E2E Automation | YAML flows, animation-tolerance options, deep-link testing, subflows, condition handling, and GitHub Actions CI integration. |
 
 ---
 

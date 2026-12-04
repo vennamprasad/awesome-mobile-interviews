@@ -78,10 +78,11 @@ graph LR
 With over 24,000 unique Android device models and varied iOS hardware profiles, testing on 100% of devices is impossible. Successful teams use a **data-driven 3-tier device matrix**.
 
 ```mermaid
-pie title Production User Base Distribution by Tier
-    "Tier 1: Flagship & Primary Core (70% traffic)" : 70
-    "Tier 2: Mid-Range & Regional Leaders (25% traffic)" : 25
-    "Tier 3: Long-Tail & Ultra-Budget (5% traffic)" : 5
+flowchart LR
+    T1["Tier 1: Flagship and Primary Core<br/>70% of traffic"]
+    T2["Tier 2: Mid-range and Regional Leaders<br/>25% of traffic"]
+    T3["Tier 3: Long-tail and Ultra-budget<br/>5% of traffic"]
+    T1 --> T2 --> T3
 ```
 
 ### The 3-Tier Testing Matrix Strategy

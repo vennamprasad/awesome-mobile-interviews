@@ -12,7 +12,7 @@
 - **AndroidX Security**: Official Android security library
 - **SQLCipher**: Database encryption
 - **Conscrypt**: Modern TLS provider
-- **SafetyNet**: Google Play Integrity API
+- **Play Integrity API**: App/device integrity signals for risk evaluation; check current platform guidance and do not rely on it as the sole security control.
 - **RootBeer**: Root detection library
 
 ### Documentation & Standards

@@ -8,7 +8,7 @@
 
 Standard biometric callbacks (e.g. checking `onAuthenticationSucceeded`) can be easily hooked by tools like Frida (`return true`). 
 
-In **banking-grade security**, biometrics must be cryptographically bound to hardware:
+For higher-risk financial operations, consider cryptographically binding biometric authorization to hardware-backed keys:
 
 ```kotlin
 // 1. Generate Asymmetric Key in Android KeyStore requiring biometric auth

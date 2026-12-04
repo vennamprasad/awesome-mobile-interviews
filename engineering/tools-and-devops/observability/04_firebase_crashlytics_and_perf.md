@@ -210,7 +210,7 @@ LIMIT 10;
 
 | Capability | Firebase Crashlytics & Perf | Sentry | Datadog RUM | Embrace.io |
 | :--- | :--- | :--- | :--- | :--- |
-| **Primary Strength** | Free tier, Google Cloud integration, ubiquity | Developer ergonomics, breadcrumbs, ANR watchdog | Full-stack distributed tracing (Mobile to DB) | 100% session capture, mystery ANR timeline reconstruction |
+| **Primary Strength** | Firebase integration and crash reporting; verify current quotas and pricing | Developer ergonomics, breadcrumbs, and performance monitoring | Distributed tracing from mobile to backend | Mobile session context and ANR investigation; verify current coverage and plan details |
 | **Pricing Model** | **Free** (charges only for BigQuery storage/querying) | Event-based quota | Session-based pricing (per 1,000 sessions) | Device/Session-based enterprise license |
 | **ANR Detection** | Android ExitInfo post-mortem | Custom Watchdog thread sampling | RUM Watchdog polling | **Continuous main-thread sampler** with pre-ANR call graph |
 | **Best Used For** | Everyday mobile apps, startups, standard Google ecosystems | Mid-to-large engineering teams focused on developer velocity | Enterprise organizations with existing Datadog backend infrastructure | Large consumer mobile apps (fintech, rideshare, social) with high ANR stakes |

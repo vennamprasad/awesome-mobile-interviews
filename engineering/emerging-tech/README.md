@@ -22,9 +22,11 @@
 
 ---
 
-## 🚀 Key Technological Trends in Mobile (2025–2026)
+## 🚀 Themes to Watch in Mobile Engineering
 
-1. **On-Device Generative AI & SLMs:** Shifting inference from cloud servers to on-device Neural Processing Units (NPUs) using quantized small language models (Gemma 2B, LLaMA 3.2 1B/3B, Apple Intelligence).
+1. **On-Device AI:** Evaluate local inference against latency, memory, battery, privacy, and model-update constraints; available hardware and models vary by device and platform.
 2. **Spatial Computing:** Extending 2D SwiftUI/Compose layouts into 3D volumes and immersive spaces with eye/pinch gesture paradigms.
-3. **Accessibility as a First-Class Citizen:** Strict European Accessibility Act (EAA) and ADA compliance requiring semantic trees, touch targets >= 48dp, and robust screen reader experiences.
+3. **Accessibility as a First-Class Citizen:** Build semantic interfaces, accessible touch targets, and screen-reader support; legal requirements vary by region and should be checked for the applicable product.
 4. **Adaptive Media & Monetization:** High-efficiency video codecs (AV1, HEVC), low-latency HLS/DASH streaming, and client-side vs server-side ad insertion (CSAI vs SSAI).
+
+> Last editorial review: 2026-12-04. Platform capabilities, model availability, and regulatory requirements change; check current official documentation before applying this overview.

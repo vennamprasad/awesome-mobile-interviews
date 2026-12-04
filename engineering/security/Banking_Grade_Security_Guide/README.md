@@ -1,6 +1,6 @@
-# Banking-Grade Security Guide
+# Mobile Security Controls for Financial Apps
 
-- [Banking-Grade Security Implementation Guide](./00_Intro.md)
+- [Mobile Security Controls for Financial Apps](./00_Intro.md)
 - [Enterprise-Level Security for Android Applications](./01_Enterprise-Level_Security_for_Android_Applications.md)
 - [📋 Table of Contents](./02_Table_of_Contents.md)
 - [🏗️ Security Architecture Overview](./03_Security_Architecture_Overview.md)

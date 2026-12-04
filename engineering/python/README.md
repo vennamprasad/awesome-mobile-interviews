@@ -1,6 +1,6 @@
 # 🐍 Python Engineering & Learning Curve Track
 
-> **The definitive Python roadmap for Mobile, Backend, and AI/Edge engineers — from core runtime mechanics to high-performance FastAPI backends, on-device ML export, mobile release automation, and interview DSA.**
+> **A structured Python learning path for mobile, backend, and AI/edge engineers—from runtime fundamentals to FastAPI, on-device ML export, mobile automation, and interview practice.**
 
 ---
 

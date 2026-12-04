@@ -36,6 +36,24 @@ class MarkdownLinkValidatorTests(unittest.TestCase):
             self.assertEqual(len(broken), 1)
             self.assertIn("target does not exist", broken[0][2])
 
+    def test_reports_path_with_incorrect_case(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "README.md").write_text("# Guide\n", encoding="utf-8")
+            (root / "index.md").write_text(
+                "[Guide](readme.md)\n",
+                encoding="utf-8",
+            )
+
+            checked, broken = validate(root)
+
+            self.assertEqual(checked, 1)
+            self.assertEqual(len(broken), 1)
+            self.assertIn(
+                broken[0][2],
+                {"target does not exist", "path casing does not match"},
+            )
+
     def test_ignores_external_links_and_fenced_code(self):
         markdown = (
             "[GitHub](https://github.com/example/project)\n"

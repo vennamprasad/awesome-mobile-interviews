@@ -7,6 +7,14 @@ on:
       - 'scripts/sync_resources.py'
       - 'scripts/check_markdown_links.py'
       - 'tests/test_check_markdown_links.py'
+      - 'scripts/check_content_metadata.py'
+      - 'tests/test_check_content_metadata.py'
+      - 'scripts/check_duplicate_content.py'
+      - 'scripts/check_navigation.py'
+      - 'scripts/check_mermaid_blocks.py'
+      - 'scripts/sync_company_bank_readmes.py'
+      - 'scripts/build_search_index.py'
+      - 'scripts/build_freshness_dashboard.py'
       - '**/*.md'
   pull_request:
     paths:
@@ -14,6 +22,14 @@ on:
       - 'scripts/sync_resources.py'
       - 'scripts/check_markdown_links.py'
       - 'tests/test_check_markdown_links.py'
+      - 'scripts/check_content_metadata.py'
+      - 'tests/test_check_content_metadata.py'
+      - 'scripts/check_duplicate_content.py'
+      - 'scripts/check_navigation.py'
+      - 'scripts/check_mermaid_blocks.py'
+      - 'scripts/sync_company_bank_readmes.py'
+      - 'scripts/build_search_index.py'
+      - 'scripts/build_freshness_dashboard.py'
       - '**/*.md'
   schedule:
     # Run every Monday at 00:00 UTC to catch renamed or deleted repositories
@@ -47,6 +63,34 @@ jobs:
 
       - name: 🔗 Validate Local Markdown Links
         run: python3 scripts/check_markdown_links.py
+
+      - name: 🧾 Validate Company Guide Metadata
+        run: python3 scripts/check_content_metadata.py
+
+      - name: 🧭 Validate README Navigation Coverage
+        run: python3 scripts/check_navigation.py
+
+      - name: 🧬 Check Mermaid Block Headers
+        run: python3 scripts/check_mermaid_blocks.py
+
+      - name: 🔁 Report Near-Duplicate Content
+        run: python3 scripts/check_duplicate_content.py --threshold 0.97 --max-results 30
+
+      - name: 🗂️ Validate Company Directories
+        run: python3 scripts/sync_company_bank_readmes.py
+
+      - name: 🔎 Validate Search Index
+        run: python3 scripts/build_search_index.py --check
+
+      - name: 🧩 Validate Documentation Snippet Inventory
+        run: python3 tests/snippets/check_snippets.py --check-only
+
+      - name: 📅 Validate Freshness Dashboard
+        run: python3 scripts/build_freshness_dashboard.py --check
+
+      - name: 🌐 Report External Link Issues
+        continue-on-error: true
+        run: python3 scripts/check_external_links.py --max-links 250 --timeout 6
 
       - name: 🧪 Test Markdown Link Validator
         run: python3 -m unittest discover -s tests -p 'test_*.py'

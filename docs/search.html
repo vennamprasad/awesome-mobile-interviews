@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Awesome Mobile Interviews Search</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+    body { max-width: 960px; margin: 0 auto; padding: 24px; }
+    h1 { margin-bottom: 8px; }
+    #search { width: 100%; box-sizing: border-box; padding: 12px 14px; font-size: 16px; }
+    #status { min-height: 24px; color: #666; }
+    ul { list-style: none; padding: 0; }
+    li { border-bottom: 1px solid #7775; padding: 14px 0; }
+    a { font-weight: 700; }
+    .meta { color: #777; font-size: 13px; }
+    .summary { margin-top: 6px; line-height: 1.45; }
+  </style>
+</head>
+<body>
+  <h1>Search the handbook</h1>
+  <p>Search titles and guide summaries across Android, iOS, interviews, engineering, career, and resources.</p>
+  <input id="search" type="search" placeholder="Try Compose, Swift actors, offline sync, or salary negotiation" autofocus>
+  <div id="status" role="status"></div>
+  <ul id="results"></ul>
+
+  <script>
+    const input = document.getElementById("search");
+    const results = document.getElementById("results");
+    const status = document.getElementById("status");
+    let index = [];
+
+    fetch("./search-index.json")
+      .then(response => {
+        if (!response.ok) throw new Error("Unable to load search index");
+        return response.json();
+      })
+      .then(data => {
+        index = data;
+        status.textContent = `${index.length} guides indexed`;
+      })
+      .catch(error => {
+        status.textContent = error.message;
+      });
+
+    function search(query) {
+      const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      if (!terms.length) {
+        results.replaceChildren();
+        status.textContent = index.length ? `${index.length} guides indexed` : "";
+        return;
+      }
+
+      const matches = index
+        .map(item => {
+          const haystack = `${item.title} ${item.summary} ${item.category}`.toLowerCase();
+          const score = terms.reduce((total, term) => {
+            const titleMatch = item.title.toLowerCase().includes(term) ? 8 : 0;
+            const categoryMatch = item.category.toLowerCase().includes(term) ? 3 : 0;
+            const summaryMatch = item.summary.toLowerCase().includes(term) ? 1 : 0;
+            return total + titleMatch + categoryMatch + summaryMatch;
+          }, 0);
+          return { item, score };
+        })
+        .filter(match => match.score > 0)
+        .sort((a, b) => b.score - a.score || a.item.title.localeCompare(b.item.title))
+        .slice(0, 50);
+
+      status.textContent = `${matches.length} result${matches.length === 1 ? "" : "s"}`;
+      results.replaceChildren(...matches.map(({ item }) => {
+        const li = document.createElement("li");
+        const link = document.createElement("a");
+        link.href = `../${item.path}`;
+        link.textContent = item.title;
+        const meta = document.createElement("div");
+        meta.className = "meta";
+        meta.textContent = `${item.category} · ${item.path}`;
+        const summary = document.createElement("div");
+        summary.className = "summary";
+        summary.textContent = item.summary.slice(0, 220);
+        li.append(link, meta, summary);
+        return li;
+      }));
+    }
+
+    input.addEventListener("input", event => search(event.target.value));
+  </script>
+</body>
+</html>

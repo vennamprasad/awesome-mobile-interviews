@@ -1,0 +1,39 @@
+flowchart TB
+    Foundations["01 · Foundations"]
+    Cloud["02 · Cloud integration"]
+    Prompts["03 · Prompt contracts"]
+    RAG["04 · Production RAG"]
+
+    Foundations --> Cloud --> Prompts --> RAG
+
+    subgraph Runtime["Runtime and input"]
+        OnDevice["10 · On-device AI"]
+        Multimodal["08 · Multimodal AI"]
+    end
+
+    Foundations --> OnDevice
+    Foundations --> Multimodal
+
+    subgraph Product["Product and safeguards"]
+        UX["09 · AI UX"]
+        Security["05 · Security and privacy"]
+        Agents["11 · Agents and tools"]
+    end
+
+    RAG --> UX
+    RAG --> Security
+    Foundations --> Security
+    Prompts --> Agents
+
+    subgraph Delivery["Verify and operate"]
+        Testing["07 · Testing"]
+        Operations["12 · Evaluation and operations"]
+        Testing --> Operations
+    end
+
+    UX --> Testing
+    Security --> Testing
+    Agents --> Testing
+    OnDevice --> Testing
+    Multimodal --> Testing
+    Operations --> Capstone["06 · System design capstone"]

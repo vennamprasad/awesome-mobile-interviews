@@ -113,57 +113,6 @@ At minimum, test these state transitions without relying on live network or timi
 
 Prefer controllable deferred/future responses in the fake API so the race test dictates completion order directly.
 
-## Concurrency at a Glance
-
-The critical invariant is that only responses from the current feed generation may update visible data or pagination state. This sequence shows a delayed page request racing with a refresh; the old response is rejected even if it completes successfully.
-
-```plantuml
-@startuml
-!theme plain
-skinparam DefaultFontColor #1f2937
-skinparam ArrowColor #5b6b8c
-skinparam ArrowFontColor #1f2937
-skinparam ParticipantBackgroundColor #eef2fb
-skinparam ParticipantBorderColor #5b6b8c
-skinparam ParticipantFontColor #1f2937
-skinparam SequenceLifeLineBorderColor #5b6b8c
-skinparam NoteBackgroundColor #dfe5fb
-skinparam NoteBorderColor #5b6b8c
-skinparam NoteFontColor #1f2937
-autonumber
-title Feed Refresh vs. In-Flight Pagination
-
-actor "Reader" as user
-participant "Feed / Repository" as feed
-participant "Articles API" as api
-database "Local Store" as store
-
-user -> feed : requestNextPage()
-feed -> api : GET page(cursor=C1, generation=1)
-note over feed, api : Page request remains in flight
-
-user -> feed : refresh()
-feed -> feed : generation = 2; reset cursor
-feed -> api : GET first page(generation=2)
-
-alt refreshed first page succeeds
-  api --> feed : page + nextCursor=C2
-  feed -> store : commit page and cursor
-  store --> feed : committed
-  feed --> user : show refreshed feed
-else refresh fails
-  api --> feed : timeout / network error
-  feed --> user : keep cached items; show retry
-end
-
-api --> feed : delayed page + nextCursor=C1-next
-feed -> feed : reject: response generation 1 != 2
-note over feed, store : Stale response changes neither items nor cursor
-@enduml
-```
-
-The exact implementation may cancel the older request, ignore its result, or do both. Cancellation alone is not a correctness guarantee: the response can race with cancellation, so state commits still need a generation/request validity check.
-
 ## Evaluation Rubric (100 points)
 
 | Area | Points | Strong evidence |

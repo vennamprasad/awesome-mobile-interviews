@@ -1,8 +1,8 @@
 # 🧪 Hands-On Mobile Interview Practice
 
-> **Timed, implementation-focused exercises with clear requirements, edge cases, evaluation rubrics, and follow-up prompts.**
+> **A timed, implementation-focused exercise with clear requirements, edge cases, an evaluation rubric, and follow-up prompts.**
 
-Use these exercises to practice turning an underspecified product request into a small, testable mobile feature. Unless an exercise says otherwise, implement it in the platform or framework for the role you are targeting. You may use a fake API or local fixtures; the focus is on behavior and engineering decisions, not backend setup.
+This catalog currently contains one exercise for practicing how to turn an underspecified product request into a small, testable mobile feature. Implement it in the platform or framework for the role you are targeting. You may use a fake API or local fixtures; the focus is on behavior and engineering decisions, not backend setup.
 
 ## Practice Path
 

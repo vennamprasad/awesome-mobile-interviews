@@ -13,7 +13,7 @@ In production mobile environments, connections are notoriously unstable:
 - Devices enter subway tunnels (dead zones) or airplane mode.
 - Operating systems (Android Doze Mode and iOS Background Execution limits) aggressively freeze CPU background threads and terminate open sockets to preserve battery.
 
-A world-class real-time architecture must handle **abrupt disconnects, half-open TCP states, message ordering guarantees, and hybrid push notification wake-ups**.
+A well-designed real-time architecture should handle abrupt disconnects, half-open TCP states, message ordering, and hybrid push notification wake-ups.
 
 ---
 
@@ -21,40 +21,35 @@ A world-class real-time architecture must handle **abrupt disconnects, half-open
 
 | Protocol | Latency | Battery Overhead | Server -> Client | Client -> Server | Mobile Fit & Use Cases |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Short Polling** | High (5–30s) | Catastrophic (Constant radio wakeups) | Pulled | Pulled | ❌ **Anti-pattern for mobile**. Drains battery rapidly. |
+| **Short Polling** | High (5–30s) | High (Frequent radio wakeups) | Pulled | Pulled | ⚠️ Usually poor for mobile battery use. |
 | **Long Polling** | Medium (1–3s) | High (Holds HTTP threads) | Pushed on event | Request-based | ⚠️ Legacy web fallback; avoid on modern mobile apps. |
 | **Server-Sent Events (SSE)** | Low (<200ms) | Low (Single persistent HTTP/2 stream) | Yes (Streaming) | No (Unidirectional) | ✅ **Excellent for read-heavy feeds** (LaunchDarkly flags, Live Scores, Stock feeds). |
-| **WebSockets** | **Sub-50ms** | Medium (Requires heartbeat keepalives) | **Bi-directional** | **Bi-directional** | ✅ **Standard for Interactive Chat & Gaming** (WhatsApp, Discord, Slack). |
-| **gRPC Streaming** | Sub-50ms | Low (Protobuf binary framing over HTTP/2) | **Bi-directional** | **Bi-directional** | ✅ **Enterprise Microservices** (Uber, Lyft driver/rider telemetry). |
-| **FCM / APNs (Push)** | 500ms – 5s | **Zero active client battery** (OS Daemon) | Push Wakeup | None | ✅ **Background Notifications & Cold App Wakeups**. |
+| **WebSockets** | Low, when the connection is healthy | Medium (Requires heartbeat keepalives) | **Bi-directional** | **Bi-directional** | ✅ **Common for interactive chat and gaming**. |
+| **gRPC Streaming** | Low when healthy | Low (Protobuf binary framing over HTTP/2) | **Bi-directional** | **Bi-directional** | ✅ **Enterprise Microservices** |
+| **FCM / APNs (Push)** | Variable; delivery is not real-time guaranteed | OS-managed daemon, with platform and configuration limits | Push Wakeup | None | ✅ **Background Notifications & wake-ups**. |
 
 ---
 
 ## 🏗️ The Hybrid Real-Time Architecture (WebSocket + FCM)
 
-```
-                            [ Foreground State ]
-                            ┌───────────────────┐
-                            │  Active WebSocket │ ──> Sub-50ms messaging
-                            └───────────────────┘
-                                      │
-                   (User Backgrounds App / Screen Locked)
-                                      ▼
-                      [ Disconnect Active WebSocket ]
-                         (Saves Battery & Radio CPU)
-                                      │
-                                      ▼
-                            [ Background State ]
-                            ┌───────────────────┐
-                            │ FCM / APNs Socket │ ──> OS Daemon receives data payload
-                            └───────────────────┘
-                                      │
-                               (Incoming Message)
-                                      ▼
-                        [ High-Priority Push Wakeup ]
-                        • Wakes app for 10-30 seconds
-                        • Writes payload to local SQLite DB
-                        • Posts system notification
+```mermaid
+flowchart TD
+    Foreground["Foreground state"]
+    WebSocket["Active WebSocket"]
+    Background["App backgrounded / screen locked"]
+    Disconnect["Disconnect active socket"]
+    Push["FCM / APNs"]
+    Wake["Push wake-up"]
+    Store["Persist payload in SQLite"]
+    Notify["Post system notification"]
+    Foreground --> WebSocket
+    WebSocket -->|"Low-latency while healthy"| Foreground
+    Foreground -->|"User backgrounds app"| Background
+    Background --> Disconnect
+    Disconnect --> Push
+    Push -->|"Incoming message"| Wake
+    Wake --> Store
+    Store --> Notify
 ```
 
 ---
@@ -86,9 +81,11 @@ sealed class SocketEvent {
 
 class ResilientWebSocketClient(
     private val client: OkHttpClient,
-    private val request: Request
+    private val request: Request,
+    private val reconnectScope: CoroutineScope
 ) {
     private var webSocket: WebSocket? = null
+    private var reconnectJob: Job? = null
     private val _events = MutableSharedFlow<SocketEvent>(replay = 0, extraBufferCapacity = 64)
     val events: SharedFlow<SocketEvent> = _events.asSharedFlow()
 
@@ -125,7 +122,8 @@ class ResilientWebSocketClient(
     private fun scheduleReconnect() {
         val delay = calculateExponentialBackoffWithJitter(reconnectAttempt)
         reconnectAttempt++
-        CoroutineScope(Dispatchers.IO).launch {
+        reconnectJob?.cancel()
+        reconnectJob = reconnectScope.launch {
             delay(delay)
             connect()
         }
@@ -153,25 +151,23 @@ class ResilientWebSocketClient(
 
 A robust chat app provides real-time feedback on message states across devices:
 
-```
-[ Sender Device ]              [ Chat Gateway ]             [ Recipient Device ]
-        │                             │                              │
-        ├── 1. Send Message ─────────>│                              │
-        │   (Shows 🕒 Clock icon)     │                              │
-        │                             │                              │
-        │<── 2. Server ACK ───────────┤                              │
-        │   (Shows ✓ Single Tick)     ├── 3. Deliver to Recipient ──>│
-        │                             │   (Recipient ACKs delivery)  │
-        │<── 4. Delivery Receipt ─────┼──────────────────────────────┤
-        │   (Shows ✓✓ Double Grey)    │                              │
-        │                             │   (Recipient Opens Screen)   │
-        │                             │<── 5. Read Receipt ACK ──────┤
-        │<── 6. Read Receipt ─────────┤                              │
-        │   (Shows ✓✓ Double Blue)    │                              │
+```mermaid
+sequenceDiagram
+    actor Sender
+    participant Gateway as Chat Gateway
+    actor Recipient
+    Sender->>Gateway: 1. Send message
+    Gateway-->>Sender: 2. Server ACK
+    Gateway->>Recipient: 3. Deliver message
+    Recipient-->>Gateway: 4. Delivery receipt
+    Gateway-->>Sender: 4. Delivery receipt
+    Recipient->>Recipient: 5. User opens conversation
+    Recipient-->>Gateway: 6. Read receipt
+    Gateway-->>Sender: 6. Read receipt
 ```
 
 ### Monotonic Sequence Numbers & Gap Detection
-To guarantee no messages are lost when reconnecting:
+To detect and recover missing messages when reconnecting:
 1. Every message in a conversation has a strictly increasing sequence ID: `seq_id = 101, 102, 103...`.
 2. When the app reconnects to the WebSocket, it transmits its latest local sequence:
    ```json
@@ -189,7 +185,7 @@ To guarantee no messages are lost when reconnecting:
     1. During registration, each user publishes a bundle of public keys to the server: an Identity Key, a Signed Pre-key, and a pool of **One-Time Pre-keys**.
     2. When Sender wants to message an offline recipient, the sender asks the server for the recipient’s public Pre-key bundle.
     3. The sender performs a Diffie-Hellman ratchet locally, derives the shared secret session key, and encrypts the message.
-    4. The encrypted ciphertext is stored on the server until the recipient reconnects. The server never has access to private keys and cannot decrypt the payload.
+    4. The encrypted ciphertext is stored by the server or a relay until the recipient reconnects. The server should not have access to the private session keys.
 
 ### Q2: "How do you prevent UI stutter or memory bloat when a chat room receives hundreds of messages per second?"
 * **Answer**:

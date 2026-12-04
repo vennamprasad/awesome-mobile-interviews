@@ -100,11 +100,10 @@ class UserRepository @Inject constructor(
 
 **2. Designing Data Flow:**
 ```kotlin
-// Understanding: How data flows through the system
 /*
-User Action → ViewModel → Repository → API/Database
-     ↓
-  UI Update ← StateFlow ← Result ← Response
+Data flow:
+User Action -> ViewModel -> Repository -> API or Database
+UI Update <- StateFlow <- Result <- Response
 */
 
 @HiltViewModel

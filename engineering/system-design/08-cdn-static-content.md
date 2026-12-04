@@ -22,18 +22,17 @@ A Content Delivery Network (CDN) is a geographically distributed network of serv
 
 **CDN Architecture:**
 
-```
-┌─────────────────────────────────────────────┐
-│ CDN Edge Servers                           │
-│ - Cache static content                     │
-│ - Serve from nearest location              │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Origin Server (API)                        │
-│ - Dynamic content                          │
-│ - Business logic                           │
-└─────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    User["Mobile user"]
+    Edge["CDN edge servers"]
+    Origin["Origin server / API"]
+    Cache["Static content cache"]
+    User --> Edge
+    Edge --> Cache
+    Edge -->|"Cache miss"| Origin
+    Origin --> Edge
+    Edge --> User
 ```
 
 **Benefits:**

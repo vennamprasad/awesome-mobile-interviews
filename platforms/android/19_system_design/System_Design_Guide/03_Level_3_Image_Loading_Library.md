@@ -10,48 +10,32 @@
 
 The problem seems simple on the surface ("download a URL and put it into a View"), but at scale, it presents the most brutal performance traps in mobile development:
 1. **Uncompressed Bitmap Memory (OOM Catastrophe)**: A single 12MP smartphone photo (4000 × 3000) takes **~48 MB of RAM** when decoded in `ARGB_8888`. Loading 3 such images in a feed will instantly crash the app with an `OutOfMemoryError`.
-2. **Garbage Collection Thrashing & Jank**: Constantly allocating and destroying large bitmap byte arrays forces the GC to pause the main thread, dropping frame rates below 60fps.
+2. **Garbage Collection Pressure**: Frequently allocating and discarding large bitmap buffers can increase GC work and contribute to frame drops on constrained devices.
 3. **RecyclerView / LazyColumn Recycling Race Conditions**: Fast scrolling recycles views, causing images to flicker and show the wrong avatar on the wrong list row.
 
 ---
 
 ## 🏗️ End-to-End Pipeline Architecture
 
-```
-                                [ ImageRequest (URL, Target ImageView/Composable) ]
-                                                        │
-                                                        ▼
-                                       ┌────────────────────────────────┐
-                                       │ 1. Request Coalescing Manager  │
-                                       │ (Deduplicates identical URLs)  │
-                                       └────────────────┬───────────────┘
-                                                        │
-                                                        ▼
-                        ┌────────────────────────────────────────────────────────┐
-                        │              2. Multi-Tier Cache Engine                │
-                        └───────┬───────────────────────┬────────────────┬───────┘
-                                │                       │                │
-                          (Cache Hit)             (Cache Hit)      (Cache Miss)
-                                ▼                       ▼                ▼
-                        [ L1 Memory Cache ]     [ L3 Disk Cache ]  [ L4 Network ]
-                        (LRU in RAM: <2ms)     (DiskLruCache)      (OkHttp / CDN)
-                                                        │                │
-                                                        └────────┬───────┘
-                                                                 │
-                                                                 ▼
-                                       ┌────────────────────────────────┐
-                                       │ 3. Downsampler & BitmapPool    │
-                                       │ • inJustDecodeBounds           │
-                                       │ • inSampleSize (Resize to View)│
-                                       │ • inBitmap (Reuses RAM buffer) │
-                                       └────────────────┬───────────────┘
-                                                        │
-                                                        ▼
-                                       ┌────────────────────────────────┐
-                                       │ 4. Main-Thread UI Dispatcher   │
-                                       │ • Crossfade animation          │
-                                       │ • Lifecycle cancel verification│
-                                       └────────────────────────────────┘
+```mermaid
+flowchart TD
+    Request["ImageRequest<br/>URL, target size, lifecycle"]
+    Coalesce["Request coalescing<br/>Deduplicate identical URLs"]
+    Memory["L1 memory cache"]
+    Disk["L3 disk cache"]
+    Network["L4 network / CDN"]
+    Decode["Downsampler & BitmapPool"]
+    DecodeOptions["inJustDecodeBounds<br/>inSampleSize<br/>inBitmap"]
+    UI["Target UI dispatcher"]
+    Request --> Coalesce
+    Coalesce --> Memory
+    Memory -->|Hit| Decode
+    Memory -->|Miss| Disk
+    Disk -->|Hit| Decode
+    Disk -->|Miss| Network
+    Network --> Decode
+    Decode --> DecodeOptions
+    DecodeOptions --> UI
 ```
 
 ---
@@ -60,10 +44,10 @@ The problem seems simple on the surface ("download a URL and put it into a View"
 
 | Cache Tier | Storage Medium | Lookup Latency | Eviction Policy & Size Budget | Purpose |
 | :--- | :--- | :--- | :--- | :--- |
-| **L1: Memory Cache** | Heap RAM (`LruCache<String, Bitmap>`) | **< 2 ms** | Least Recently Used (LRU). Typically allocated **20% to 25% of available JVM heap**. | Instant display for currently visible and recently viewed images. |
-| **L2: BitmapPool** | Reusable byte allocations | **0 ms allocation** | Reuses mutable byte buffers via `BitmapFactory.Options.inBitmap`. | Eliminates GC churn by preventing continuous memory re-allocation. |
-| **L3: Disk Cache** | Flash Storage (`DiskLruCache`) | **10 – 30 ms** | LRU with storage quota (e.g., 250 MB). Keyed by `SHA-256(URL)`. | Persists images across app cold restarts without network calls. |
-| **L4: Network / CDN** | Remote Edge Server | **100 – 1500 ms** | Controlled by HTTP `Cache-Control` / `ETag`. | Source of truth for new or modified media assets. |
+| **L1: Memory Cache** | Heap RAM (`LruCache<String, Bitmap>`) | Typically low memory lookup latency | Least Recently Used (LRU), with a heap-aware budget. | Fast display for visible and recently viewed images. |
+| **L2: BitmapPool** | Reusable bitmap allocations | No universal allocation latency | Reuses compatible mutable buffers via `BitmapFactory.Options.inBitmap`. | Can reduce allocation and GC pressure when dimensions/configuration match. |
+| **L3: Disk Cache** | Flash Storage (`DiskLruCache`) | Disk and device dependent | LRU with a configured storage quota. Keyed by a stable URL-derived identifier. | Persists images across cold restarts without network calls. |
+| **L4: Network / CDN** | Remote Edge Server | Network and edge dependent | Controlled by HTTP `Cache-Control` / `ETag`. | Source for new or updated media assets. |
 
 ---
 
@@ -115,11 +99,11 @@ private fun calculateInSampleSize(rawWidth: Int, rawHeight: Int, reqWidth: Int, 
 ```
 
 ### 2. Memory Recycling with `BitmapPool` & `inBitmap`
-In older architectures, when an image scrolls off-screen, it is dereferenced and garbage collected. When a new image scrolls in, a new 10 MB allocation occurs. This causes **GC thrashing**.
+In older or poorly pooled implementations, scrolling through large images can repeatedly allocate bitmap memory. This may increase GC pressure and contribute to frame drops on constrained devices.
 
 Using `inBitmap`:
 - Instead of allocating new native memory, the JVM tells Android's decoder: **"Re-use this existing allocated byte array to draw the new image."**
-- **Allocation overhead drops to 0 bytes.**
+- **Compatible reuse can reduce allocation overhead, but each decode and API level has limits.**
 
 ---
 
@@ -193,7 +177,7 @@ When a user rapidly flings through a list of 100 items:
 
 ### Q2: "How do you avoid thread starvation in an image loading library?"
 * **Answer**:
-  - Never use a single global thread pool for all tasks!
+  - Avoid using a single global thread pool for every decoding, disk, and network task.
   - **Segregate Dispatchers by I/O and CPU profiles**:
     1. **Network Dispatcher**: Dedicated thread pool of 4 to 8 threads (I/O bound).
     2. **Disk Cache Dispatcher**: Dedicated thread pool of 2 threads (Disk bound; prevents disk head contention and flash bus saturation).

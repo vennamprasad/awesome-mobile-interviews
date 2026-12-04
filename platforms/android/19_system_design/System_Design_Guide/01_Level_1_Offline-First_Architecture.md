@@ -19,34 +19,22 @@ A resilient offline-first system aims to provide:
 
 ## 🏗️ The Single Source of Truth (SSOT) Architecture
 
-```
-                    ┌──────────────────────────────────────────────┐
-                    │               UI Layer (Compose)             │
-                    └──────────────┬───────────────────────────────┘
-                                   ▲
-                         (Observes Flow<List<Item>>)
-                                   │
-                    ┌──────────────┴───────────────────────────────┐
-                    │       Local Database (Room / SQLite)         │
-                    │         "Single Source of Truth"             │
-                    └──────────────▲──────────────┬────────────────┘
-                                   │              │
-                   (Writes Data)   │              │ (Queries Pending Mutations)
-                                   │              ▼
-┌──────────────────────────────────┴──────────────┴───────────────────────────────┐
-│                           Repository & Sync Engine                              │
-│                                                                                 │
-│   [ Local Mutation ] ──> [ Write to DB ] ──> [ Insert into Outbox Table ]       │
-│                                                                │                │
-│                                                     (WorkManager Trigger)       │
-│                                                                ▼                │
-│   [ Network Fetch ]  <── [ Sync Worker ] <── [ Dequeue & Batch Dispatch ]       │
-└──────────────────────────────────┬──────────────────────────────────────────────┘
-                                   │ (HTTPS / gRPC)
-                                   ▼
-                    ┌──────────────────────────────┐
-                    │         Backend API          │
-                    └──────────────────────────────┘
+```mermaid
+flowchart TD
+    UI["UI / Compose"]
+    Local["Room / SQLite<br/>Single source of truth"]
+    Repo["Repository & Sync Engine"]
+    Outbox["Outbox table"]
+    Worker["Sync Worker"]
+    Backend["Backend API"]
+    UI -->|Observe Flow| Local
+    UI -->|Local mutation| Repo
+    Repo -->|Atomic write| Local
+    Repo -->|Insert pending mutation| Outbox
+    Outbox -->|WorkManager trigger| Worker
+    Worker -->|HTTPS / gRPC| Backend
+    Backend -->|Accepted / conflict| Worker
+    Worker -->|Persist reconciliation| Local
 ```
 
 ---
@@ -54,7 +42,7 @@ A resilient offline-first system aims to provide:
 ## 🔄 The Read and Write Paths
 
 ### 1. The Read Path (Unidirectional Reactive Stream)
-* The UI **never** reads from the network directly.
+* The UI should normally read local database state rather than network responses directly.
 * The UI observes a reactive query from the local database:
   ```kotlin
   @Dao
@@ -82,7 +70,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
     abstract fun outboxDao(): OutboxDao
 
-    // Atomic transaction ensuring outbox and data never go out of sync
+    // Atomic transaction keeps the outbox and local state consistent
     suspend fun saveNoteOptimistically(note: NoteEntity, mutationType: MutationType) {
         withTransaction {
             noteDao().insertOrUpdate(note.copy(syncStatus = SyncStatus.PENDING))
@@ -104,8 +92,9 @@ abstract class AppDatabase : RoomDatabase() {
 
 ## 🗑️ Deletions: Why You Must Use "Tombstoning"
 
-In offline-first architectures, **hard-deleting a row from the local SQLite database (`DELETE FROM notes WHERE id = ?`) is a fatal design flaw**:
-- If you delete the local record while offline, when the app connects to the internet and performs a `GET /notes` sync, the server doesn't know you deleted it and **re-downloads the old note**, resurrecting the deleted item!
+When deletion is server-synchronized, hard-deleting a row locally can be dangerous:
+- A later full or incremental sync may not remove the server record until the deletion has been confirmed.
+- The app should also support server tombstones or merge policies for records deleted by another device.
 
 ### The Tombstone Pattern:
 Instead of `DELETE`, set a soft-deletion flag:
@@ -140,7 +129,7 @@ Server (Online):  "Buy Milk and Bread" (Server Time: 10:01 AM)
 
 ## ⚙️ Reliable Delivery with Android WorkManager
 
-Never use coroutines launched in `viewModelScope` to sync data with the backend; if the user backgrounds or swipes away the app, Android will kill the process and abandon the request.
+Do not rely on an unpersisted coroutine launched in `viewModelScope` as the only path for backend synchronization. Android or process lifecycle changes can cancel or interrupt in-process work.
 
 Use **WorkManager** with constraints and exponential backoff:
 
@@ -178,9 +167,19 @@ class SyncOutboxWorker(
                         }
                     }
                     MutationType.DELETE -> {
-                        api.deleteNote(mutation.entityId)
-                        db.outboxDao().deleteById(mutation.id)
-                        db.noteDao().hardDelete(mutation.entityId)
+                        val response = api.deleteNote(mutation.entityId)
+                        if (response.isSuccessful) {
+                            db.withTransaction {
+                                db.outboxDao().deleteById(mutation.id)
+                                db.noteDao().hardDelete(mutation.entityId)
+                            }
+                        } else if (response.code() == 409) {
+                            handleConflict(mutation, response.errorBody())
+                        } else if (response.code() in 400..499) {
+                            db.outboxDao().markFailed(mutation.id)
+                        } else {
+                            return@withContext Result.retry()
+                        }
                     }
                 }
             } catch (e: IOException) {
@@ -222,7 +221,7 @@ WorkManager.getInstance(context).enqueueUniqueWork(
 
 ### Q1: "How do you generate unique IDs for new records created offline without colliding with IDs generated by other users or the server?"
 * **Answer**:
-  - **Never use auto-incrementing integer IDs** (e.g., `1, 2, 3...`) in offline-first applications. If Device A creates item #5 offline and Device B creates item #5 offline, sync will collide catastrophically.
+  - Avoid using server auto-incrementing integer IDs as the sole client-side identity for offline-created records. Independent devices can generate conflicting or duplicate local keys.
   - **Solution**: Use **UUID v4** or **UUID v7** (time-ordered UUIDs) or **ULIDs** (Universally Unique Lexicographically Sortable Identifiers) generated directly on the mobile client.
   - Client-generated UUIDs are globally unique with near-zero probability of collision and allow the app to establish relationships between child records (e.g., attaching an image to a note) completely offline before any network connection exists.
 

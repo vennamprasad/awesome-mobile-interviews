@@ -23,20 +23,17 @@ Message queues enable asynchronous communication between services, improving sca
 
 **Message Queue Architecture:**
 
-```
-Mobile App
-    ↓ (Publish)
-┌─────────────────────┐
-│  Message Queue      │
-│  (RabbitMQ, Kafka)  │
-└─────────────────────┘
-    ↓ (Subscribe)
-┌─────────────────────┐
-│  Workers/Consumers  │
-│  - Email Service    │
-│  - Push Service     │
-│  - Analytics        │
-└─────────────────────┘
+```mermaid
+flowchart LR
+    App["Mobile App"]
+    Queue["Message Queue<br/>RabbitMQ / Kafka"]
+    Email["Email worker"]
+    Push["Push worker"]
+    Analytics["Analytics worker"]
+    App -->|Publish| Queue
+    Queue -->|Subscribe| Email
+    Queue -->|Subscribe| Push
+    Queue -->|Subscribe| Analytics
 ```
 
 **Use Cases:**

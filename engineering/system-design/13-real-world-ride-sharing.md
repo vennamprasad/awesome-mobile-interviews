@@ -28,38 +28,21 @@
 
 **Architecture:**
 
-```
-┌─────────────────────────────────────────────┐
-│ Mobile App                                   │
-│ - Map Screen                                │
-│ - Ride Request Screen                       │
-│ - Ride Tracking Screen                      │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Location Tracking Service                    │
-│ - Track user and driver locations          │
-│ - Update ride status in real-time         │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Ride Management Service                      │
-│ - Match riders with drivers                 │
-│ - Calculate ETA and fare                   │
-│ - Handle ride requests and cancellations   │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Payment Service                             │
-│ - Process payments                          │
-│ - Handle tips and discounts                 │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Notification Service                        │
-│ - Send ride updates to users                │
-│ - Notify drivers of new ride requests      │
-└─────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    App["Mobile App<br/>Map, ride request, tracking"]
+    Gateway["API Gateway"]
+    Location["Location Tracking Service"]
+    Ride["Ride Management Service"]
+    Match["Matching, ETA, and Fare"]
+    Payment["Payment Service"]
+    Notification["Notification Service"]
+    App --> Gateway
+    Gateway --> Location
+    Gateway --> Ride
+    Ride --> Match
+    Ride --> Payment
+    Ride --> Notification
 ```
 
 **Implementation:**

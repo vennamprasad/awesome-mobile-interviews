@@ -31,25 +31,18 @@
 
 **Architecture:**
 
-```
-┌─────────────────────────────────────────────┐
-│ Video Player (ExoPlayer)                    │
-│ - Adaptive streaming (HLS/DASH)            │
-│ - Buffer management                         │
-│ - Quality selection                         │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ CDN (Content Delivery Network)              │
-│ - Video segments cached globally            │
-│ - Low latency delivery                      │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Origin Server                                │
-│ - Video encoding (multiple qualities)       │
-│ - Metadata storage                          │
-└─────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    Player["Video Player<br/>ExoPlayer"]
+    CDN["CDN edge cache"]
+    Origin["Origin server"]
+    Encode["Encoding and packaging"]
+    Metadata["Metadata store"]
+    Player --> CDN
+    CDN --> Player
+    CDN --> Origin
+    Origin --> Encode
+    Origin --> Metadata
 ```
 
 **Implementation:**

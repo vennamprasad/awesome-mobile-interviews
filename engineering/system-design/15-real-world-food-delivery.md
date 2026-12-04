@@ -31,53 +31,25 @@
 
 **Architecture:**
 
-```
-┌─────────────────────────────────────────────┐
-│ Mobile App                                   │
-│ - Restaurant List Screen                    │
-│ - Restaurant Detail Screen                  │
-│ - Cart Screen                               │
-│ - Order Tracking Screen                     │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Restaurant Service                          │
-│ - Get nearby restaurants                   │
-│ - Search restaurants                       │
-│ - Get restaurant details                   │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Menu Service                               │
-│ - Get menu for restaurant                  │
-│ - Search menu items                        │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Cart Service                               │
-│ - Add, update, remove items                │
-│ - Get cart contents                        │
-│ - Clear cart                               │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Order Service                              │
-│ - Place new order                          │
-│ - Get order status                         │
-│ - Cancel order                             │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Payment Service                            │
-│ - Process payments                          │
-│ - Handle refunds                           │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Notification Service                        │
-│ - Send order updates to users              │
-│ - Notify drivers of new delivery requests  │
-└─────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    App["Mobile App<br/>Restaurant list, detail, cart, tracking"]
+    Gateway["API Gateway"]
+    Restaurant["Restaurant & Menu Services"]
+    Cart["Cart Service"]
+    Order["Order Service"]
+    Payment["Payment Service"]
+    Tracking["Real-Time Tracking Service"]
+    Driver["Driver Location Service"]
+    Notification["Notification Service"]
+    App --> Gateway
+    Gateway --> Restaurant
+    Gateway --> Cart
+    Gateway --> Order
+    Gateway --> Payment
+    Gateway --> Tracking
+    Order --> Notification
+    Tracking --> Driver
 ```
 
 **Implementation:**

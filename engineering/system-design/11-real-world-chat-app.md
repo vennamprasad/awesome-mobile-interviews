@@ -30,32 +30,24 @@
 
 **High-Level Architecture:**
 
-```
-Mobile App
-    ↓
-┌─────────────────────────────────────────────┐
-│ Presentation Layer                           │
-│ - Chat List Screen                          │
-│ - Chat Room Screen                          │
-│ - Compose Message                           │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Domain Layer                                 │
-│ - Send Message Use Case                     │
-│ - Receive Message Use Case                  │
-│ - Sync Messages Use Case                    │
-└─────────────────────────────────────────────┘
-    ↓
-┌─────────────────────────────────────────────┐
-│ Data Layer                                   │
-│ - WebSocket Manager                         │
-│ - Message Repository                        │
-│ - Local Database (Room)                     │
-└─────────────────────────────────────────────┘
-    ↓
-Backend Services
-    - WebSocket Server
+```mermaid
+flowchart TD
+    App["Mobile App"]
+    Presentation["Presentation Layer<br/>Chat list, chat room, composer"]
+    Domain["Domain Layer<br/>Send, receive, and sync use cases"]
+    Data["Data Layer"]
+    Socket["WebSocket manager"]
+    Repository["Message repository"]
+    Room["Local database: Room"]
+    Backend["Backend services<br/>WebSocket gateway"]
+    App --> Presentation
+    Presentation --> Domain
+    Domain --> Data
+    Data --> Socket
+    Data --> Repository
+    Repository --> Room
+    Socket --> Backend
+    Backend --> Socket
     - Message Queue
     - Database
     - Media Storage (S3/CDN)

@@ -186,7 +186,7 @@ Flow:
 1. App requests data
 2. Check cache first
 3. If found (cache hit): return cached data
-4. If not found (cache miss): fetch from API → cache it → return
+4. If not found (cache miss): fetch from API, cache the result, and return it.
 
 Best for: Read-heavy workloads
 */

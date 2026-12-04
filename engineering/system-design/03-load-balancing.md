@@ -20,8 +20,25 @@
 Load balancing distributes incoming traffic across servers to avoid overload.
 
 **Load Balancing Architecture (simple):**
-- Mobile Clients → Load Balancer → Backend Servers (S1, S2, S3)
-- Backend Servers → Shared Database / Replicas
+
+```mermaid
+flowchart LR
+    M1["Mobile Client"]
+    M2["Mobile Client"]
+    LB["Load Balancer"]
+    S1["Backend Server 1"]
+    S2["Backend Server 2"]
+    S3["Backend Server 3"]
+    DB["Database / Replicas"]
+    M1 --> LB
+    M2 --> LB
+    LB --> S1
+    LB --> S2
+    LB --> S3
+    S1 --> DB
+    S2 --> DB
+    S3 --> DB
+```
 
 **Load Balancing Algorithms:**
 

@@ -1,6 +1,6 @@
 # 🚀 Level 4: Large-Scale Mobile System Design (Instagram Stories & High-Frequency Stock Ticker)
 
-> **Architecting extreme-scale mobile client systems: Zero-buffering video pre-warming for Instagram Stories, and 10,000 updates/second real-time streaming engines with binary protocols and conflated UI rendering.**
+> **Architecting large-scale mobile client systems: video pre-warming for short-form feeds, and high-frequency streaming engines with binary protocols and conflated UI rendering.**
 
 ---
 
@@ -9,7 +9,7 @@
 Level 4 system design questions push mobile candidates beyond standard CRUD operations. These questions test an architect's ability to handle **heavy multimedia streaming pipelines, hardware limitations, network congestion, and high-throughput thread concurrency**.
 
 We analyze two classic large-scale system design problems asked at Meta, Netflix, Robinhood, and Citadel:
-1. **Scenario A: Instagram Stories & TikTok Feed (Heavy Media, Transient, Zero-Latency Playback)**.
+1. **Scenario A: Instagram Stories & TikTok Feed (Heavy Media, Transient, Fast Playback)**.
 2. **Scenario B: High-Frequency Trading / Stock Ticker (10,000 Updates/Second Stream)**.
 
 ---
@@ -17,7 +17,7 @@ We analyze two classic large-scale system design problems asked at Meta, Netflix
 # 📱 Scenario A: Instagram Stories & TikTok Video Feed
 
 ## 1. Core Requirements & Performance Targets
-- **Zero-Latency Playback**: When a user taps to the next story or swipes up on TikTok, playback must start in **< 100 milliseconds** (zero visible buffering spinner).
+- **Fast Playback**: When the user advances, playback should start promptly without a visible buffering delay when the needed segment is preloaded.
 - **Bandwidth Discipline**: Do not blindly download full 60-second 4K videos that the user might skip after 1 second.
 - **Resumable Uploads**: User video uploads must survive network dropouts and app backgrounding.
 
@@ -27,13 +27,17 @@ We analyze two classic large-scale system design problems asked at Meta, Netflix
 
 Never stream raw, monolithic `.mp4` video files! Monolithic files force the device to download the entire video header before playback can begin.
 
-```
-[ Video Server / CDN ] ──(HLS / DASH Manifest)──> [ Master Playlist (.m3u8) ]
-                                                            │
-                     ┌──────────────────────────────────────┼──────────────────────────────────────┐
-                     ▼                                      ▼                                      ▼
-            [ Chunk 1: 0-2 sec ]                  [ Chunk 2: 2-4 sec ]                  [ Chunk 3: 4-6 sec ]
-           (Pre-fetched instantly)               (Streamed during play)                 (Adaptive bitrate)
+```mermaid
+flowchart LR
+    CDN["Video server / CDN"]
+    Manifest["HLS / DASH manifest<br/>Master playlist"]
+    C1["Chunk 1<br/>Prefetch candidate"]
+    C2["Chunk 2<br/>Stream during playback"]
+    C3["Chunk 3<br/>Adaptive bitrate"]
+    CDN --> Manifest
+    Manifest --> C1
+    Manifest --> C2
+    Manifest --> C3
 ```
 
 - **Chunked Segments**: Videos are segmented into **2-second `.ts` or fragmented `.mp4` (`fMP4`) chunks**.
@@ -45,28 +49,25 @@ Never stream raw, monolithic `.mp4` video files! Monolithic files force the devi
 
 To achieve instant playback when advancing through stories, production apps maintain a **Dual-Player Pool**:
 
-```
-                       Current Screen: User Watching Story A
-                       ┌─────────────────────────────────────┐
-                       │        Active ExoPlayer (Player 1)   │ ──> Rendering to SurfaceView
-                       └─────────────────────────────────────┘
-                                          │
-                                (Pre-warming in Background)
-                                          ▼
-                       ┌─────────────────────────────────────┐
-                       │        Standby ExoPlayer (Player 2) │ ──> Pre-buffers first 2s of Story B
-                       └─────────────────────────────────────┘
-                                          │
-                        (User Taps Screen -> "Next Story")
-                                          ▼
-         [ Swap Player 2 to Front (Instant 0ms Playback!) ]
-         [ Player 1 resets and pre-buffers Story C in background ]
+```mermaid
+flowchart TD
+    Watch["User watching Story A"]
+    Active["Active ExoPlayer"]
+    Standby["Standby ExoPlayer"]
+    Next["Story B preload"]
+    Swap["Swap player when selected segment is buffered"]
+    Reset["Reset former active player for Story C"]
+    Watch --> Active
+    Active --> Standby
+    Standby --> Next
+    Next --> Swap
+    Swap --> Reset
 ```
 
 ### Pre-Fetching Algorithm:
-1. Download **only Chunk 1 (the first 2 seconds)** of the next 3 stories into an in-memory disk cache (`SimpleCache` with a 300 MB LRU limit).
+1. Download a bounded, selected portion of the next stories into a media cache configured for the app's device and storage targets.
 2. If the user watches past second 1 of Story A, begin streaming Chunk 2 and Chunk 3 of Story A.
-3. If the user skips immediately, discard the remaining chunks of Story A, saving over 80% cellular data.
+3. If the user skips immediately, stop unnecessary downloads of the remaining chunks so bandwidth is used on content the user actually watches.
 
 ---
 
@@ -90,11 +91,22 @@ class ResumableVideoUploader(
             val buffer = ByteArray(chunkSize)
             for (chunkIndex in 0 until totalChunks) {
                 if (chunkIndex in uploadedChunks) {
-                    stream.skip(chunkSize.toLong())
+                    var remainingToSkip = chunkSize.toLong()
+                    while (remainingToSkip > 0) {
+                        val skipped = stream.skip(remainingToSkip)
+                        if (skipped <= 0) {
+                            val readByte = stream.read()
+                            if (readByte == -1) break
+                            remainingToSkip -= 1
+                        } else {
+                            remainingToSkip -= skipped
+                        }
+                    }
                     continue
                 }
 
                 val bytesRead = stream.read(buffer)
+                if (bytesRead == -1) break
                 val chunkData = buffer.copyOf(bytesRead)
                 val sha256 = MessageDigest.getInstance("SHA-256").digest(chunkData).toHex()
 
@@ -125,24 +137,23 @@ class ResumableVideoUploader(
 
 In financial trading apps (Robinhood, Coinbase, Binance), market feeds can emit **10,000 tick updates per second** during market volatility:
 - Frame-rate perception varies by device, content, motion, and observer. 60 fps represents about 16.7 ms per frame; 120 fps represents about 8.3 ms per frame.
-- If you dispatch 10,000 state changes to Jetpack Compose or SwiftUI, the UI thread will choke, frame rates will plummet to 0fps, and the app will trigger an ANR crash.
+- Dispatching 10,000 state changes to the UI thread can overload composition and frame processing. Conflate or batch updates before crossing the UI boundary.
 
 ---
 
 ## 2. The Solution: Conflation & Frame-Rate Decoupling
 
-```
-[ WebSocket: 10,000 Ticks / sec ]
-                │
-                ▼ (Offloaded to Dispatchers.Default)
-[ In-Memory Lock-Free Ring Buffer ]
-(Computes latest Price, Volume, & Delta)
-                │
-                ▼ (Conflated Sampling Rate: Max 60 FPS)
-[ Flow.conflate() or Flow.sample(16ms) ]
-                │
-                ▼ (Dispatches to Main Thread)
-[ Jetpack Compose UI (Smooth 60 FPS) ]
+```mermaid
+flowchart TD
+    WS["WebSocket tick stream"]
+    Ring["In-memory ring buffer"]
+    Compute["Compute latest price, volume, and delta"]
+    Conflate["Conflate or sample at a display-appropriate rate"]
+    UI["Compose UI"]
+    WS -->|"Offload parsing"| Ring
+    Ring --> Compute
+    Compute --> Conflate
+    Conflate -->|"Dispatch to main thread"| UI
 ```
 
 ### Kotlin Conflation Implementation:
@@ -163,9 +174,10 @@ class MarketDataEngine(private val socketClient: ResilientWebSocketClient) {
 
         rawTickFlow.collect { update ->
             latestPrices[update.symbol] = update
+            emit(latestPrices.toMap())
         }
     }
-    // sample(16) limits emissions to at most one per 16 ms window, not an exact 60 FPS guarantee
+    // sample(16) limits emissions to at most one per 16 ms window, not an exact display-rate guarantee
     .sample(16.milliseconds)
     .flowOn(Dispatchers.Default)
 }
@@ -178,7 +190,7 @@ class MarketDataEngine(private val socketClient: ResilientWebSocketClient) {
 Parsing high-volume JSON data can create significant transient allocations. The exact GC impact depends on payload shape, parser implementation, object lifetime, and device heap.
 
 ### FlatBuffers: Direct-Access Serialization
-- **Protocol Buffers (Protobuf)**: Compresses network payloads by 80% compared to JSON. Requires an unpack parsing step.
+- **Protocol Buffers (Protobuf)**: Uses compact binary encoding and generated types. Size and CPU gains vary by fields and tooling.
 - **FlatBuffers**: Reads selected fields from the binary buffer through direct access APIs, supporting low-allocation read patterns.
 - Accessing a stock price is format and implementation dependent:
   $$\text{Price} = \text{ByteBuffer.getDouble(offset + 8)}$$
@@ -192,7 +204,7 @@ Parsing high-volume JSON data can create significant transient allocations. The 
 * **Answer**:
   - Implement a **Two-Tier Eviction Policy**:
     1. **Time-To-Live (TTL)**: Stories are transient and expire after 24 hours. The local media index periodically deletes any cached chunks older than 24 hours.
-    2. **Bounded Least Recently Used (LRU) Disk Cache**: Configure ExoPlayer's `SimpleCache` with a `LeastRecentlyUsedCacheEvictor(maxBytes = 500 * 1024 * 1024)` (500 MB). When the cache reaches 500 MB, ExoPlayer automatically purges the oldest media chunks on background threads.
+    2. **Bounded Least Recently Used (LRU) Disk Cache**: Configure ExoPlayer's cache with a device-appropriate byte limit and an eviction policy. When the limit is reached, media chunks should be purged according to use and policy, subject to storage and process constraints.
 
 ### Q2: "In a real-time trading app, what is the 'Ghost Tick' problem, and how do you prevent displaying stale prices?"
 * **Answer**:

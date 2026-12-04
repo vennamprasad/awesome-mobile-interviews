@@ -8,14 +8,13 @@
 
 Unlike backend system design—which focuses on microservices, sharding, and database replication—**mobile system design evaluates client-side constraints: memory limits, CPU/battery thermal throttling, asynchronous network instability, and offline state consistency**.
 
-```
-  ┌────────────────────────────────────────────────────────────────────────┐
-  │                        The 4-Phase Interview Flow                      │
-  ├───────────────────┬───────────────────┬───────────────────┬────────────┤
-  │ Phase 1: Clarify  │ Phase 2: High-    │ Phase 3: Deep     │ Phase 4:   │
-  │ Requirements      │ Level Design      │ Dive Bottlenecks  │ Edge Cases │
-  │ (5 - 8 mins)      │ (10 - 15 mins)    │ (15 - 20 mins)    │ (5 mins)   │
-  └───────────────────┴───────────────────┴───────────────────┴────────────┘
+```mermaid
+flowchart LR
+    P1["Phase 1: Clarify Requirements<br/>5–8 min"]
+    P2["Phase 2: High-Level Design<br/>10–15 min"]
+    P3["Phase 3: Deep Dives<br/>15–20 min"]
+    P4["Phase 4: Edge Cases<br/>5 min"]
+    P1 --> P2 --> P3 --> P4
 ```
 
 ---
@@ -36,18 +35,19 @@ Never jump directly into drawing boxes! Ask clarifying questions to establish bo
 ### Phase 2: High-Level Client Architecture (10–15 mins)
 Establish a clean Unidirectional Data Flow (UDF) across architectural boundaries:
 
-```
-[ UI / Presentation Layer ] ──(Emits User Actions)──> [ ViewModel / Presenter ]
-                                                              │
-                                                   (Calls UseCases / Domain)
-                                                              ▼
-                                                    [ Repository Engine ]
-                                                              │
-                             ┌────────────────────────────────┴────────────────────────────────┐
-                             ▼                                                                 ▼
-                [ Local Storage (Room/SQLite) ]                                   [ Remote Network API ]
-                 • Single Source of Truth                                          • Retrofit / OkHttp
-                 • Offline Cache & Outbox                                          • WebSocket Gateway
+```mermaid
+flowchart TD
+    UI["UI / Presentation Layer"]
+    VM["ViewModel / Presenter"]
+    UC["Use Cases / Domain"]
+    Repo["Repository Engine"]
+    Local["Local Storage<br/>Room / SQLite<br/>Single source of truth"]
+    Remote["Remote Network API<br/>Retrofit / OkHttp / WebSocket"]
+    UI -->|User actions| VM
+    VM -->|Calls| UC
+    UC --> Repo
+    Repo --> Local
+    Repo --> Remote
 ```
 
 ---

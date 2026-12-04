@@ -6,10 +6,14 @@ This document outlines the planned content and modules across the Awesome Mobile
 - [x] Android Core (19 Chapters: Components, Kotlin, Compose, System Design, Perfetto)
 - [x] iOS Core (12 Chapters: Swift 6, SwiftUI, System Design, Persistence, Testing)
 - [x] Distributed Mobile System Design (15 Chapters)
-- [x] The Interview Vault (190+ Companies)
+- [x] The Interview Vault
+
+<!-- company-bank-counts:start -->
+**210 company-bank entries**: 161 product-based and 49 service-based. Each direct company-guide folder counts once; a guide listed in both categories would count as two entries.
+<!-- company-bank-counts:end -->
 
 ## 🟢 Phase 2: Advanced Architecture & Infrastructure (Completed)
-- [x] **Observability & Reliability**: Datadog RUM, Sentry, Embrace.io (100% session capture), Firebase Crashlytics & Perf.
+- [x] **Observability & Reliability**: Datadog RUM, Sentry, Embrace.io, Firebase Crashlytics & Perf.
 - [x] **Feature Management & Experimentation**: LaunchDarkly (SSE streaming), Statsig (Pulse metrics), Split.io, Eppo.
 - [x] **Build Systems & Compilation**: Bazel, Buck2, Develocity, and Tuist.
 - [x] **UI Automation & Device Testing**: [Mobile QA Strategy & Test Pyramid](./engineering/testing/01_mobile_qa_strategy_and_test_pyramid.md), [Jetpack Compose Testing & Roborazzi](./engineering/testing/02_jetpack_compose_ui_testing.md), [iOS XCUITest & Swift Testing](./engineering/testing/03_xcuitest_ios_automation.md), [Maestro Declarative YAML](./engineering/testing/04_maestro_declarative_automation.md), and Cloud Device Farms.

@@ -1,6 +1,6 @@
 # 🌟 Curated Mobile Engineering Repositories & Essential Resources
 
-> **A hand-picked directory of the world's best open-source mobile repositories, production app architectures, development tools, newsletters, engineering blogs, and podcasts for Android, iOS, Flutter, and React Native developers.**
+> **A curated directory of open-source mobile repositories, app architectures, development tools, newsletters, engineering blogs, and podcasts for Android, iOS, Flutter, and React Native developers.**
 
 ---
 
@@ -43,17 +43,19 @@ graph TD
 ## 💡 How to Use These Resources
 * **Study Real Architectures:** Don't just read tutorials — clone production codebases (like *Now in Android*, *IceCubesApp*, or *Bluesky Social*) to see how multi-module dependency graphs, offline sync, and caching are wired in the real world.
 * **Inspect Test Suites:** Examine how top teams write headless Compose/SwiftUI tests, mock network responses, and perform screenshot regression testing.
-* **Stay Ahead of Trends:** Subscribe to the curated weekly newsletters to keep track of Android 15/16, Swift 6 concurrency, Kotlin 2.0+, and on-device AI advancements.
+* **Stay Informed:** Use the newsletters and engineering blogs to follow platform and tooling changes; verify current versions and support details against official documentation before adopting a resource.
 
 ---
 
-## 🏆 Strict Curation & Ranking Criteria
+## 🏆 Curation & Maintenance Criteria
 
-Every repository and resource listed in this directory is evaluated against 4 mandatory gates:
-1. **🌟 High Community Rating & Star Velocity:** Repositories must have significant adoption (ranging from 1,000 to 75,000+ GitHub Stars).
-2. **⚡ Active Maintenance in 2025–2026:** Every codebase has recent commits, active issue triage, and compatibility with modern toolchains (Android Gradle Plugin 8+, Compose Compiler / K2, Swift 6, Flutter 3.24+).
-3. **🏛️ Production-Grade Architecture:** Zero toy apps. Only real-world production architectures demonstrating clean multi-module patterns, reactive state management, and offline resilience.
-4. **🚫 Zero Deprecated APIs:** No legacy XML-only, RxJava-only, or unmaintained libraries. All resources adhere to modern declarative paradigms.
+These are selection signals, not guarantees of quality or endorsement. Maintenance and compatibility can change, so check the upstream project and applicable platform documentation before use.
+1. **🌟 Community context:** Stars, adoption, and contributor activity can help assess a project, but are not quality thresholds.
+2. **⚡ Maintenance:** Prefer projects with recent releases or useful activity; verify their current support policy and toolchain compatibility upstream.
+3. **🏛️ Practical examples:** Include projects that demonstrate reusable architecture, testing, state management, or offline behavior, while recognizing that examples serve different purposes.
+4. **🚦 API status:** Check whether the APIs and libraries shown are supported for your platform and target versions; older examples may remain useful for migration or comparison.
+
+> Last editorial review: 2026-12-04. This date tracks the wording and curation guidance, not a live revalidation of every linked repository.
 
 ---
 

@@ -32,10 +32,10 @@ React Native (Legacy) runs on 3 main threads:
 
 #### **Q: What is the "New Architecture" (Fabric & TurboModules)?**
 Solves the "Bridge" bottleneck. Key components:
-- **JSI (JavaScript Interface):** Allows JS to hold direct references to C++ Host Objects. No JSON serialization needed. Synchronous communication.
-- **Fabric (New Renderer):** Uses JSI to allow React to communicate directly with the Shadow Tree and UI Native components. Enables synchronous UI updates (solving the "white flash" on scroll).
-- **TurboModules:** Lazy-loaded native modules. Instead of loading *all* native modules at startup (slowing launch), they are loaded only when needed via JSI.
-- **Codegen:** Automates type safety (TypeScript/Flow -> C++) between JS and Native.
+- **JSI (JavaScript Interface):** A C++ interface that lets a JavaScript engine interact with native host objects and functions. It avoids the legacy bridge's serialized message queue on applicable paths, but does not make every native operation synchronous or free.
+- **Fabric (New Renderer):** The renderer and shadow-tree architecture that supports modern React rendering and synchronous layout access in appropriate phases; it does not guarantee that all UI work is synchronous or eliminate frame drops.
+- **TurboModules:** A native module system with lazy access and generated bindings. Modules can still use asynchronous APIs; choose synchronous operations only for small, bounded work where blocking is safe.
+- **Codegen:** Generates native scaffolding from a typed JavaScript/TypeScript module specification. It improves interface consistency but does not validate authorization or business rules.
 
 #### **Q: What is Hermes?**
 An open-source JS engine optimized for React Native.
@@ -79,13 +79,13 @@ Passing data through many layers of components that don't need it.
 
 #### **Q: FlatList vs ScrollView**
 - **ScrollView:** Renders *all* children at once. Performance disaster for large lists.
-- **FlatList:** Virtualized. Only renders items in the viewport (plus window size). Recycles views.
+- **FlatList:** Virtualized. It limits mounted/rendered items around the viewport; it is not equivalent to Android RecyclerView-style view recycling.
 
 #### **Q: How do you optimize a choppy FlatList?**
 1.  `getItemLayout`: Skip layout calculation (if fixed height).
 2.  `windowSize`: Reduce rendering window.
 3.  `removeClippedSubviews={true}`: Free memory of off-screen views.
-4.  **FlashList (by Shopify):** Use this instead of FlatList. It uses "Cell Recycling" (like Android `RecyclerView`) instead of destroying/recreating views, offering 5x performance.
+4.  **FlashList (by Shopify):** Consider it when profiling shows list rendering is a bottleneck. Recycling behavior and performance depend on the version, item structure, and device; measure against FlatList using representative content.
 
 #### **Q: useMemo vs useCallback**
 - **useMemo:** Caches a *calculated value*. Prevents expensive recalculation on every render.
@@ -111,7 +111,7 @@ Delays execution of a task until interactions (animations/transitions) are finis
 
 #### **Q: Animated API vs React Native Reanimated**
 - **Animated API:** Built-in. Good for simple things. Can use `useNativeDriver: true` to offload to UI thread, but limited (cannot animate layout properties like height/width easily on UI thread).
-- **Reanimated (v2/v3):** The standard for complex animations. Runs generic JS logic on the **UI Thread** (via JSI/Worklets). Eliminates bridge delays. 60 FPS guaranteed even if JS thread is blocked.
+- **Reanimated:** Can run worklets on a UI/runtime thread for suitable animation and gesture work, reducing dependence on JS-thread scheduling. It does not guarantee a frame rate; profile UI, native, and GPU work on target devices.
 
 [⬆️ Back to Top](#-table-of-contents)
 
@@ -130,17 +130,17 @@ Write a **Native Module**.
 5.  Access in JS via `NativeModules.MyModule`.
 
 #### **Q: How does New Architecture change Native Modules?**
-It introduces **TurboModules**.
-- Requires pure C++ implementation (mostly) or JSI bindings.
-- Methods are synchronous.
-- Code is type-safe via **Codegen** specs (Native <-> JS interface defined in TypeScript).
+It provides **TurboModules** and generated native bindings from typed specifications.
+- Implementations can use platform-native languages such as Kotlin/Java and Swift/Objective-C; C++ is useful for shared or low-level native code but is not required for every module.
+- APIs may be asynchronous. Avoid synchronous cross-boundary calls for work that can block.
+- **Codegen** generates interface scaffolding; validate runtime inputs, errors, lifecycle, and authorization in the implementation.
 
 ### 8. Deployment & Tooling
 
-#### **Q: What is CodePush?**
-A cloud service (Microsoft App Center) that enables OTA (Over-The-Air) updates.
-- Allows updating the JS Bundle and Assets *without* a Store release.
-- *Limitation:* Cannot update Native Code (Java/Swift/Gradle changes).
+#### **Q: How should a team think about JavaScript bundle updates?**
+An OTA update service can update eligible JavaScript and assets without replacing native binaries, subject to app-store policies and the service's current maintenance/support status.
+- It cannot add or change native code, permissions, or bundled native dependencies; those require a store release.
+- Verify the selected provider, rollback behavior, signing, compatibility rules, and policy compliance instead of assuming a legacy service remains supported.
 
 #### **Q: How do you debug React Native?**
 - **Flipper:** (Being deprecated, but still used) Network logs, Layout Inspector DB.

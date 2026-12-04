@@ -31,14 +31,14 @@
 
 #### **Q: What problem does Flutter solve vs native Android?**
 - **Cross-Platform Efficiency:** Write once, run on Android, iOS, Web, Desktop, and Embedded.
-- **Consistency:** Skia/Impeller rendering engine ensures pixel-perfect consistency across platforms, unlike React Native which delegates to OEM widgets.
+- **Rendering:** Flutter draws most UI through its own rendering pipeline rather than mapping every widget to an OEM control. This supports visual consistency, but does not guarantee pixel-identical output or remove platform-specific UX and integration work.
 - **Developer Velocity:** Hot Reload allows for sub-second iteration cycles, significantly speeding up UI development compared to Gradle builds.
 - **Declarative UI:** Solves the complexity of imperative state management found in legacy Android (Views/XML) by strictly coupling UI builds to state.
 
 #### **Q: Explain the architecture of the Flutter framework.**
 Flutter is a layered architecture:
 1.  **Framework (Dart):** The top layer developers interact with. Includes Material/Cupertino widgets, Rendering layer (layout/painting), and Foundation libraries (animation, gestures).
-2.  **Engine (C++):** Handles the low-level rendering (Skia/Impeller), Dart runtime in JIT/AOT, platform channels, and system events.
+2.  **Engine (C++):** Handles low-level rendering, the Dart runtime, platform channels, and system events. The renderer/backend varies by Flutter release and target; see the [Impeller performance guide](./02_impeller_performance.md).
 3.  **Embedder (Platform-specific):** The entry point that hosts the Flutter engine on the specific OS (Android, iOS, etc.), handling surface setup, thread management, and plugin interop.
 
 #### **Q: What is the widget tree?**
@@ -52,7 +52,7 @@ The hierarchy of widget configurations defined in code. It is immutable and serv
 - **Widget Tree:** Blueprints (configuration). "I want a red box". Cheap to create/destroy.
 - **Element Tree:** The actual instances (managers) that enforce the tree structure. An Element holds a reference to a Widget and a RenderObject. It manages the lifecycle (mounting, updating).
 - **Render Tree:** The objects that actually calculate layout (sizing, positioning) and painting. "I am a red box at 100,100 with size 50x50". Expensive to create.
-> *Key Concept:* Flutter diffs the Widget tree to update the Element tree, which minimally updates the Render tree to maintain 60/120 FPS.
+> *Key Concept:* Flutter reconciles widget configurations with the Element tree and updates RenderObjects as needed. This design does not guarantee a frame rate; profile build, layout, paint, and raster work against the device's frame budget.
 
 #### **Q: What is the purpose of build()?**
 It describes the part of the user interface represented by this widget. It returns a new tree of widgets based on the current configuration and state. It should be pure and fast, as it can be called every frame.
@@ -399,8 +399,8 @@ Break app into local packages. `packages/authentication`, `packages/user_profile
 - Instant App (Flutter engine size adds ~4MB minimum).
 
 #### **Q: Compare React Native**
-- **Flutter** = Skia (Canvas) -> Consistent but native controls feel "mimicked".
-- **RN** = Native Widgets -> Uses actual native inputs/views. Better for "OS-feel" but fragmentation issues are common.
+- **Flutter** = Its own UI rendering pipeline -> Strong visual consistency, but native controls and conventions need deliberate adaptation.
+- **RN** = React reconciler with platform host components and a New Architecture native rendering pipeline -> Native integration is available, but components, libraries, and behavior still require platform testing.
 
 [⬆️ Back to Top](#-table-of-contents)
 
@@ -410,10 +410,10 @@ Break app into local packages. `packages/authentication`, `packages/user_profile
 
 ### 26. Common Production Issues
 
-#### **Q: Explain "Early-Onset Jank" (Shader Compilation) and data.**
-- **Problem:** The Skia engine compiles shaders (GLSL) on the fly the first time an animation/effect runs. This causes the main thread to freeze for milliseconds (Jank) on the first run of an animation.
-- **Solution (Old):** `flutter drive --profile --warmup` to pre-compile shaders.
-- **Solution (New):** **Impeller** (default in iOS, coming to Android) uses AOT (Ahead-of-Time) compilation for shaders. No more warm-up needed.
+#### **Q: How do you investigate first-run rendering jank?**
+- **Problem:** First-use stutter can come from shader or pipeline setup, asset loading, image decoding, Dart work, or GPU work. Its cause depends on the device and renderer.
+- **Approach:** Capture profile/release traces for both first and repeated runs, inspect UI and raster frame timings, and verify the active renderer/backend for the Flutter version and target.
+- **Key point:** Impeller is designed to make shader and pipeline behavior more predictable; it does not prevent all first-run jank or guarantee a frame rate. See the [rendering and Impeller guide](./02_impeller_performance.md).
 
 #### **Q: How do you reduce App Size (APK/IPA)?**
 - **Obfuscation:** `--obfuscate --split-debug-info`. Removes symbol names.
@@ -445,8 +445,8 @@ Break app into local packages. `packages/authentication`, `packages/user_profile
 
 ### 27. iOS Architecture & Tooling
 
-#### **Q: Why is Impeller crucial for iOS?**
-Apple deprecated OpenGL (which Skia used). Skia had to use a Metal backend that was suboptimal, causing shader jank. **Impeller** was written from scratch for Metal (iOS's native graphics API), ensuring silky smooth 120Hz performance without jank.
+#### **Q: What does Impeller change on iOS?**
+Impeller is Flutter's rendering runtime and uses the platform's supported graphics APIs. Its design prepares shaders and pipeline state ahead of rendering to improve predictability and instrumentation. It does not guarantee 120Hz performance or eliminate jank from Dart work, raster load, assets, plugins, or GPU limits. Verify the supported backend for the Flutter release being shipped.
 
 #### **Q: Coping with "Uncanny Valley" (Looking Native on iOS)**
 Flutter uses its own rendering, so it doesn't automatically get iOS 15/16/17 style updates.

@@ -8,5 +8,3 @@
 
 1. **[Idiomatic Python DSA & Coding Interview Cheatsheet](./python-idiomatic-dsa-cheatsheet.md)**
    * `collections.deque`, `heapq`, `bisect`, `Counter`, `@lru_cache`, and complex custom sorting lambda recipes.
-2. **[Top 50 Curated Python Interview Problems](./top-python-interview-problems.md)**
-   * Curated high-yield problems across Graph BFS/DFS, Heaps, Dynamic Programming, and Interval Scheduling.

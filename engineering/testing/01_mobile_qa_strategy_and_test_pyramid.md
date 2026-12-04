@@ -149,7 +149,7 @@ Day 5: 100% Full Rollout
 ## 🛠️ 5. Practical QA & SDET Scenarios in Interviews
 
 ### Scenario A: *"How do you test an in-app payment flow with poor network?"*
-1. **Mocking & Interception:** Use [Charles Proxy / Proxyman](./06_network_mocking_and_api_testing.md) to inject 500ms–5000ms latency on the payment gateway checkout endpoint (`/v1/charge`).
+1. **Mocking & Interception:** Use Charles Proxy or Proxyman to inject 500ms–5000ms latency on the payment gateway checkout endpoint (`/v1/charge`).
 2. **Double-Tap & Race Conditions:** Rapidly trigger the "Pay Now" CTA to verify button disabling and deduplication keys (`idempotency_key`).
 3. **Mid-Flight Disconnection:** Kill network precisely between payment authorization and response acknowledgement. Does the client verify payment status on restart via a polling endpoint, or does it incorrectly prompt the user to pay twice?
 

@@ -22,10 +22,10 @@
 ### 1. Philosophy & Basics
 
 #### **Q: Contrast KMP (KMM) vs Flutter vs React Native.**
-- **Flutter/RN:** "Write Once, Run Anywhere". Shared Logic + **Shared UI**. You render your own canvas (Flutter) or map to native widgets (RN).
+- **Flutter/RN:** Commonly share substantial UI and application code, with different rendering and native-integration models.
 - **KMP:** "Shared Logic, **Native UI**" (Traditionally). You share the business logic (Networking, Database, ViewModels) but write 100% native UI (Jetpack Compose for Android, SwiftUI/UIKit for iOS).
-    - *Update:* With **Compose Multiplatform**, KMP now also supports "Shared UI" if desired, drawing pixels on iOS similar to Flutter.
-- **Advantage:** Zero compromise on UI/UX (if using Native UI). No "uncanny valley". Deep platform integration is seamless.
+    - *Update:* **Compose Multiplatform** can share Compose UI on iOS as an option; KMP does not require sharing UI.
+- **Advantage:** Native UI can preserve platform conventions and direct integration when the team intentionally keeps presentation code native.
 - **Disadvantage:** You still have to write the UI twice (unless using Compose Multiplatform).
 
 #### **Q: KMM vs KMP?**
@@ -59,8 +59,8 @@ A tool that allows Kotlin/Native to interact with C/Objective-C libraries. It ge
 
 #### **Q: Explain the "Old" vs "New" Memory Manager.**
 - **Old (Strict):** Objects were "Frozen" (immutable) if shared between threads. Sending a mutable object to another thread caused `InvalidMutabilityException`. This was the biggest pain point of KMM.
-- **New (Default since Kotlin 1.7.20):** Uses a Tracing Garbage Collector in Kotlin/Native.
-    - Allows mutable objects to be shared across threads (like in JVM).
+- **Current memory manager:** The modern Kotlin/Native memory manager removed the old freeze-based restrictions and is the default in current Kotlin releases.
+    - Objects can be accessed across threads, but concurrent mutation still requires synchronization and careful ownership.
     - Removes the need for `freeze()`.
     - Matches typical developer expectations from Java/Kotlin.
 
@@ -101,13 +101,14 @@ To share as much as possible, you need Multiplatform libraries:
 ### 7. Compose Multiplatform
 
 #### **Q: How does Compose Multiplatform work on iOS?**
-It uses **Skia** (same graphics engine as Flutter) to render pure Kotlin Composable code on an iOS Canvas.
-- It is NOT mapping to `UIView` (like React Native). It is drawing pixels.
-- **Interop:** You can embed `UIKit` views inside Compose (`UIKitView`) and embed Compose inside `SwiftUI` (`ComposeUIViewController`).
+It runs shared Compose UI through its rendering stack on iOS using Kotlin/Native and Skia via Skiko; composables are not generally translated one-for-one into native UIKit controls.
+- **Interop:** UIKit and SwiftUI integration can host native UI alongside or around Compose; define ownership of layout, lifecycle, focus, and accessibility at the boundary.
+- **Trade-off:** Shared rendering can improve implementation consistency, but platform conventions and native behavior still need deliberate design and testing.
 
 #### **Q: Trade-offs of Compose Multiplatform vs Native SwiftUI?**
-- **Pros:** 90%+ code sharing. Same UI on both platforms. Fast iteration.
-- **Cons:** "Uncanny Valley" (looks slightly different from Apple's design system unless heavily customized). Accessibility support is still maturing compared to native SwiftUI.
+- **Potential benefits:** Shared UI logic and design-system components, Kotlin-first development, and fewer duplicated screen implementations.
+- **Costs:** Kotlin/Native and Xcode integration, platform interop, platform-specific UX adaptation, and validation of performance and accessibility.
+- The amount of reusable code and accessibility parity depend on the product, implementation, libraries, and versions; measure a representative feature rather than promising a fixed sharing percentage.
 
 ---
 

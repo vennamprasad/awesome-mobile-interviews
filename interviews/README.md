@@ -13,6 +13,9 @@
 
 ## 🧭 Multi-Platform Interview Preparation Suites
 
+### 🧪 Hands-On Practice
+- **[Hands-On Mobile Interview Practice](./practice/README.md)**: Timed implementation exercises with explicit requirements, edge cases, deterministic test scenarios, scoring rubrics, and follow-up prompts. Start with the [offline-first paginated feed](./practice/01_Offline_First_Paginated_Feed.md).
+
 ### 🟢 Junior / Fresher / Entry-Level (0–3 Years)
 - **[L1 Android Developer Interview Guide](./03_L1_Android_Developer_Guide.md)**: Kotlin essentials, Activity/Fragment lifecycle, Compose state, Coroutines, MVVM, Room, and 5 live coding challenges.
 - **[L1 iOS Developer Interview Guide](./04_L1_iOS_Developer_Guide.md)**: Swift 6 core, SwiftUI vs UIKit, ARC memory management, async/await concurrency, MVVM, SwiftData, XCTest, and 5 live coding challenges.

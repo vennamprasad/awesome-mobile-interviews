@@ -64,31 +64,23 @@ graph TD
 
 ### 🟢 [01. Language Mechanics & Deep Dives](./01-language-mechanics/README.md)
 * [Memory Management, Cyclic GC & The GIL](./01-language-mechanics/memory-gc-and-gil.md) — Reference counting, generational garbage collection, and GIL concurrency mechanics.
-* [Asyncio, Event Loops & Concurrency](./01-language-mechanics/asyncio-and-concurrency.md) — Async/await, Tasks, ThreadPoolExecutor, and multiprocessing.
-* [Decorators, Generators & Context Managers](./01-language-mechanics/decorators-and-generators.md) — Metaprogramming, memory-efficient streams, and clean resource management.
-* [Type Hints & Pydantic v2](./01-language-mechanics/type-hints-and-pydantic.md) — Modern strict typing, runtime schema validation, and serialization.
 
 ---
 
 ### 🔵 [02. Backend & Mobile APIs](./02-backend-and-apis/README.md)
 * [FastAPI Mobile Backend Blueprint](./02-backend-and-apis/fastapi-mobile-backend.md) — Building high-throughput REST and WebSocket endpoints for mobile clients.
-* [Mobile Auth, JWT & Rate Limiting](./02-backend-and-apis/auth-and-rate-limiting.md) — Token rotation, Apple/Google OAuth verification, and client DDoS throttling.
-* [Async Databases with SQLAlchemy 2.0 & Redis](./02-backend-and-apis/async-database-sqlalchemy.md) — Connection pools, migrations (Alembic), and Redis caching.
 
 ---
 
 ### 🟣 [03. Mobile Automation, Tooling & DevOps](./03-mobile-automation-and-tooling/README.md)
 * [ADB & Device Farm Scripting](./03-mobile-automation-and-tooling/adb-and-device-scripting.md) — Automated UI tests, battery profiling, and multi-device command orchestration.
-* [APK & IPA Binary Analyzer Tools](./03-mobile-automation-and-tooling/apk-ipa-analyzer-tools.md) — Automated size bloat detection, DEX method count, and manifest security audits.
 
 ---
 
 ### 🤖 [04. AI, LLMs & On-Device Edge ML](./04-ai-and-edge-ml/README.md)
 * [PyTorch to Mobile (CoreML, TFLite, ExecuTorch)](./04-ai-and-edge-ml/pytorch-to-mobile-conversion.md) — Exporting, optimizing, and quantizing models for on-device inference.
-* [LLM Agentic Pipelines & Structured Outputs](./04-ai-and-edge-ml/llm-agentic-pipelines.md) — Tool calling, function execution, and schema-constrained AI workflows.
 
 ---
 
 ### 🏆 [05. Interview & DSA Mastery](./05-interview-and-dsa/README.md)
 * [Idiomatic Python DSA Cheatsheet](./05-interview-and-dsa/python-idiomatic-dsa-cheatsheet.md) — Standard library superpowers (`heapq`, `deque`, `bisect`, `@lru_cache`).
-* [Top 50 Curated Python Interview Problems](./05-interview-and-dsa/top-python-interview-problems.md) — High-frequency coding challenges with time and space complexity breakdowns.

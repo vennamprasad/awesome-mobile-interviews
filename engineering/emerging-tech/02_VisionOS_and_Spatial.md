@@ -40,8 +40,9 @@
 *   **Direct Touch:** Reaching out and touching a virtual object.
 *   **System Gesture:** Pinching fingers while looking at the "Home View" button.
 
-### Design Guideline:
-**"Comfortable interactive elements should be at least 60pt (eyes represent a larger pointer than fingers)."**
+### Design Guideline
+
+Follow current visionOS Human Interface Guidelines for target sizing, spacing, placement, and comfort rather than relying on a single universal point-size rule. The system handles gaze targeting and the standard look-and-pinch interaction; app design should provide clear focus/selection feedback and should not treat gaze alone as confirmation for consequential actions.
 
 ---
 
@@ -69,6 +70,7 @@ struct ContentView: View {
 ### RealityKit
 *   Used for rendering complex 3D content, physics, and lighting.
 *   `RealityView` creates a bridge between SwiftUI and RealityKit entities.
+*   Use it when spatial content materially improves the task; a 2D window is often the right starting point.
 
 ---
 
@@ -81,6 +83,12 @@ struct ContentView: View {
 3.  **Fully Native:** Rebuild using spatial features (Volumes/ImmersiveSpace).
 
 ### Q. Key Design Changes?
-*   **No Dark/Light Mode:** visionOS adapts to the room's lighting. Use system semantic colors/materials (`.glass`).
-*   **Hover Effects:** Essential for feedback since there is no mouse cursor.
-*   **Typography:** Use bolder weights for legibility against dynamic backgrounds.
+*   **Materials and appearance:** Use system materials and semantic colors that remain legible across varied environments; do not assume one fixed background or lighting condition.
+*   **Focus and selection:** Provide clear feedback for the system's gaze-and-pinch interaction and other supported input methods.
+*   **Comfort:** Place content at comfortable distances and avoid persistent motion or interaction that encourages prolonged awkward posture.
+*   **Privacy:** Request access to sensors or surrounding-world data only when essential, and explain its use.
+
+## Further Reading
+
+- [Apple Human Interface Guidelines: Designing for visionOS](https://developer.apple.com/design/human-interface-guidelines/designing-for-visionos)
+- [Android XR and Wear OS guide](./07_Android_XR_and_Wear_OS.md)

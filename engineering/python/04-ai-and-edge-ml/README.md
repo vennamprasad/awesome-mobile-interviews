@@ -8,5 +8,3 @@
 
 1. **[PyTorch to Mobile: CoreML, TFLite & ExecuTorch Export](./pytorch-to-mobile-conversion.md)**
    * Model tracing, FP16/INT8 post-training quantization, Apple Neural Engine (ANE) & Android NPU compilation.
-2. **[LLM Agentic Pipelines & Structured Outputs](./llm-agentic-pipelines.md)**
-   * Tool calling, JSON schema enforcement with Pydantic/Instructor, and building on-device assistant agents.

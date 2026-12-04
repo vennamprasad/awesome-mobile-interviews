@@ -17,6 +17,8 @@
 | **[03. Accessibility (A11y)](./03_Accessibility.md)** | WCAG 2.2 guidelines, TalkBack, VoiceOver, semantics, dynamic type, accessibility testing. | iOS & Android | All Levels |
 | **[04. AI Engineering & Agentic Skills](./04_AI_Engineering_Skills.md)** | RAG pipelines, on-device SLMs (Gemma, Phi), function calling, tool use, local embeddings. | Cross-Platform | Senior / Staff |
 | **[05. AdTech & Media Playback](./05_AdTech_and_Playback.md)** | ExoPlayer / AVPlayer architectures, VAST / VPAID ad standards, waterfall vs header bidding. | iOS & Android | Staff / Principal |
+| **[06. Production AI Evaluation & Observability](./06_Production_AI_Evaluation_and_Observability.md)** | Evaluation sets, RAG and generation metrics, mobile runtime monitoring, privacy-aware rollout guardrails. | Cross-Platform | Senior / Staff |
+| **[07. Android XR & Wear OS](./07_Android_XR_and_Wear_OS.md)** | Spatialized Android experiences, XR interaction and privacy, Wear OS apps, Tiles, and ambient surfaces. | Android XR / Wear OS | Senior / Lead |
 
 ---
 

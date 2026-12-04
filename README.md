@@ -20,6 +20,7 @@
 **[🐍 Python Track](./engineering/python/README.md)** • 
 **[🌟 Curated Repos & Resources](./resources/README.md)** • 
 **[🏢 200+ Company Banks](./interviews/README.md)** • 
+**[🧪 Hands-On Practice](./interviews/practice/README.md)** •
 **[💖 Sponsor](#-sponsoring--supporting-the-handbook)** • 
 **[🤝 Contribute](./CONTRIBUTING.md)**
 
@@ -35,6 +36,7 @@
 * **🐍 Full Python Engineering Track:** 5-phase learning curve from language mechanics & GIL to FastAPI microservices, on-device AI model export (CoreML/TFLite), and mobile automation.
 * **🌟 Curated Production Repos & Resources:** Comprehensive directory of the best open-source Android, iOS, and Cross-Platform repositories, podcasts, and engineering blogs.
 * **🏢 200+ Verified Company Question Banks:** Real interview questions asked at FAANG, global unicorns (Uber, Spotify, Stripe, OpenAI), and 60+ Indian product powerhouses.
+* **🧪 Hands-On Interview Practice:** Timed implementation exercises with acceptance criteria, deterministic test scenarios, and scoring rubrics.
 
 ---
 
@@ -186,7 +188,8 @@ Find exactly what interviewers test at your career stage:
 - **[Testing Strategy](./engineering/testing/README.md)**: Comprehensive pyramid testing with JUnit, Mockito/MockK, Espresso, and UIAutomator.
 - **[Tools, Observability & Experimentation](./engineering/tools-and-devops/README.md)**: Full-stack Observability ([Datadog RUM](./engineering/tools-and-devops/observability/01_datadog_mobile_rum.md), [Sentry ANR Tracking](./engineering/tools-and-devops/observability/02_sentry_crash_and_performance.md)), Progressive Delivery & A/B Testing ([Split.io Feature Flags & Kill Switches](./engineering/tools-and-devops/experimentation-and-flags/01_split_io_and_feature_flags.md), [Eppo Warehouse-Native A/B Testing](./engineering/tools-and-devops/experimentation-and-flags/02_eppo_and_ab_testing.md)), Advanced Git internals, CI/CD pipelines, Fastlane, Charles Proxy, and Postman API mocking.
 - **[Backend & Cloud Foundations](./engineering/backend-and-cloud/README.md)**: Cloud-native microservices, Docker/K8s, REST API design, GraphQL & Apollo caching, and Firebase serverless.
-- **[Emerging Tech](./engineering/emerging-tech/README.md)**: On-Device ML (CoreML, TFLite), VisionOS spatial computing, WCAG Accessibility (a11y), AI Engineering (RAG, on-device SLMs), and AdTech/Media playback.
+- **[AI Engineering for Mobile Developers](./engineering/ai/README.md)**: A learning path for AI fundamentals, cloud integration, RAG, on-device inference, agents, and production quality.
+- **[Emerging Tech](./engineering/emerging-tech/README.md)**: On-Device ML (CoreML, TFLite), VisionOS spatial computing, WCAG Accessibility (a11y), and AdTech/Media playback.
 - **[Growth, Internals & Edge AI](./engineering/growth-and-internals/README.md)**: Server-Driven UI (SDUI), Dynamic Feature Delivery & App Thinning, In-App Purchase (IAP) & Subscription State Machines, Android Binder IPC & ART internals, iOS Mach & ObjC Runtime, and On-Device Local LLMs/MediaPipe.
 
 ---
@@ -250,6 +253,7 @@ We are constantly expanding **Awesome Mobile Interviews** to cover the highest l
 - **[x] Advanced App Growth**: Server-Driven UI (SDUI) Frameworks, Dynamic Feature Delivery, and In-App Purchase Subscription State Machines.
 - **[x] Platform Internals**: Deep dives into Android ART runtime / Binder single-copy IPC and iOS Mach kernel / Objective-C runtime.
 - **[x] On-Device AI & Perception**: Running SLMs (Gemma 2B, LLaMA 3.2), 60fps MediaPipe vision/audio pipelines, and Agentic Tool-Use.
+- **[x] Production AI Quality & Operations**: Evaluation datasets, RAG and generation metrics, privacy-aware monitoring, and staged rollouts.
 
 Check out our [Detailed Roadmap](./ROADMAP.md) to see how you can contribute!
 

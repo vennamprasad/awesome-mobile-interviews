@@ -5,10 +5,16 @@ on:
     paths:
       - 'resources/**'
       - 'scripts/sync_resources.py'
+      - 'scripts/check_markdown_links.py'
+      - 'tests/test_check_markdown_links.py'
+      - '**/*.md'
   pull_request:
     paths:
       - 'resources/**'
       - 'scripts/sync_resources.py'
+      - 'scripts/check_markdown_links.py'
+      - 'tests/test_check_markdown_links.py'
+      - '**/*.md'
   schedule:
     # Run every Monday at 00:00 UTC to catch renamed or deleted repositories
     - cron: '0 0 * * 1'
@@ -38,3 +44,9 @@ jobs:
         run: |
           python3 scripts/sync_resources.py build
           git diff --exit-code || (echo "❌ Markdown tables are out of sync with resources/data/curated_repos.json. Run 'python3 scripts/sync_resources.py build' and commit." && exit 1)
+
+      - name: 🔗 Validate Local Markdown Links
+        run: python3 scripts/check_markdown_links.py
+
+      - name: 🧪 Test Markdown Link Validator
+        run: python3 -m unittest discover -s tests -p 'test_*.py'

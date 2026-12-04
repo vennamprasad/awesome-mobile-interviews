@@ -1,6 +1,6 @@
 # 💜 Kotlin Mastery for Android & Mobile Engineers
 
-> **The definitive curriculum for Kotlin: Language Internals, Advanced Coroutines, Reactive Asynchronous Flows, and Interview Coding Patterns.**
+> **A practical curriculum for Kotlin: Language Internals, Advanced Coroutines, Reactive Asynchronous Flows, and Interview Coding Patterns.**
 
 ![Kotlin](https://img.shields.io/badge/Language-Kotlin-7F52FF?style=for-the-badge&logo=kotlin)
 ![Coroutines](https://img.shields.io/badge/Concurrency-Coroutines-blue?style=for-the-badge)
@@ -28,4 +28,4 @@
    - `StateFlow`: Hot, holds single latest state, replay=1, conflated (drops duplicate emissions), lifecycle-safe with `repeatOnLifecycle`.
    - `SharedFlow`: Hot, broadcast event bus, customizable replay buffer, emits one-off events to multiple subscribers.
    - `Channel`: Hot, queue-based, 1-to-1 consumer pattern (each item received exactly once).
-4. **Value Classes (`@JvmInline value class`):** Zero-overhead type-safety wrapping primitive types at compile time without heap allocations.
+4. **Value Classes (`@JvmInline value class`):** Domain-specific type safety that can be unboxed or optimized by the Kotlin compiler; some use cases require boxing.

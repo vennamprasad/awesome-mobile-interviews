@@ -124,7 +124,7 @@ class ResumableVideoUploader(
 ## 1. The Bottleneck: UI Thread Starvation
 
 In financial trading apps (Robinhood, Coinbase, Binance), market feeds can emit **10,000 tick updates per second** during market volatility:
-- The human eye cannot perceive changes faster than **60fps (16.6ms)** or **120fps (8.3ms)**.
+- Frame-rate perception varies by device, content, motion, and observer. 60 fps represents about 16.7 ms per frame; 120 fps represents about 8.3 ms per frame.
 - If you dispatch 10,000 state changes to Jetpack Compose or SwiftUI, the UI thread will choke, frame rates will plummet to 0fps, and the app will trigger an ANR crash.
 
 ---
@@ -155,7 +155,7 @@ class MarketDataEngine(private val socketClient: ResilientWebSocketClient) {
     // 1. High-frequency raw binary stream
     private val rawTickFlow: Flow<TickerUpdate> = socketClient.events
         .filterIsInstance<SocketEvent.MessageReceived>()
-        .map { parseProtobufTicker(it.payload) } // Zero-copy Protobuf parsing
+        .map { parseProtobufTicker(it.payload) } // Format-specific parsing step
 
     // 2. Conflated UI state stream throttled to display refresh rate
     val uiStateFlow: Flow<Map<String, TickerUpdate>> = flow {
@@ -165,7 +165,7 @@ class MarketDataEngine(private val socketClient: ResilientWebSocketClient) {
             latestPrices[update.symbol] = update
         }
     }
-    // sample(16) guarantees we NEVER emit faster than 60 times per second
+    // sample(16) limits emissions to at most one per 16 ms window, not an exact 60 FPS guarantee
     .sample(16.milliseconds)
     .flowOn(Dispatchers.Default)
 }
@@ -175,14 +175,14 @@ class MarketDataEngine(private val socketClient: ResilientWebSocketClient) {
 
 ## 3. Protocol Efficiency: Protobuf / FlatBuffers vs. JSON
 
-Parsing 10,000 JSON strings per second produces millions of transient `String` and `JSONObject` allocations in the JVM heap, triggering continuous Garbage Collection (GC) pauses.
+Parsing high-volume JSON data can create significant transient allocations. The exact GC impact depends on payload shape, parser implementation, object lifetime, and device heap.
 
-### FlatBuffers: Zero-Copy Serialization
+### FlatBuffers: Direct-Access Serialization
 - **Protocol Buffers (Protobuf)**: Compresses network payloads by 80% compared to JSON. Requires an unpack parsing step.
-- **FlatBuffers**: Reads hierarchical data directly from the binary byte buffer **without unpacking or allocating objects**.
-- Accessing a stock price:
+- **FlatBuffers**: Reads selected fields from the binary buffer through direct access APIs, supporting low-allocation read patterns.
+- Accessing a stock price is format and implementation dependent:
   $$\text{Price} = \text{ByteBuffer.getDouble(offset + 8)}$$
-  **Allocation cost: Exactly 0 bytes!**
+  **Allocation cost depends on the API and access path; direct scalar access can avoid intermediate objects.**
 
 ---
 

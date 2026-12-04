@@ -1,6 +1,6 @@
 # 🔬 Perfetto System Tracing & Performance Profiling Mastery
 
-> **The definitive Senior & Staff Android Engineer guide to system tracing, frame jank diagnostics, kernel scheduling, and SQL-powered performance analysis with Perfetto.**
+> **A Senior and Staff Android Engineer guide to system tracing, frame jank diagnostics, kernel scheduling, and SQL-powered performance analysis with Perfetto.**
 
 ![Perfetto](https://img.shields.io/badge/Profiler-Perfetto-FF5722?style=for-the-badge&logo=google&logoColor=white)
 ![Android](https://img.shields.io/badge/Platform-Android_10_--_15+-3DDC84?style=for-the-badge&logo=android&logoColor=white)
@@ -24,14 +24,14 @@
 ## 1. Why Perfetto? The Heisenberg Effect in Profiling
 
 Traditional CPU profilers (like Java Sampling or Method Tracing in Android Studio) suffer from the **Heisenberg Effect**: *the act of observing the system alters its performance*.
-- **Method Tracing:** Injects instrumentation hooks into every method entrance and exit, introducing up to **5x–10x slowdown**. A 2ms function suddenly takes 15ms, creating fake jank and distorting thread race conditions.
+- **Method Tracing:** Injects instrumentation hooks that can introduce substantial slowdown. The exact impact depends on the instrumentation scope and workload.
 - **Sampling Profilers:** Pause threads periodically to inspect the call stack, missing micro-jank events that occur between samples.
 
 ### Enter Perfetto
 Introduced in Android 9 and standard in Android 10+, **Perfetto** operates at the Linux kernel level via `ftrace` and userspace `atrace`.
 - **Zero-Copy Architecture:** Data buffers are written to shared memory pages mapped between kernel and userspace daemons.
 - **Microsecond Precision:** Records exact hardware VSYNC timings, context switches, and CPU clock frequencies.
-- **Ultra-Low Overhead (< 1% CPU):** Safe to run in production benchmarking and complex user flows without degrading frame rate.
+- **Low Additional Overhead:** Appropriate for detailed Android tracing, but CPU, storage, and trace overhead vary by devices and enabled tracks.
 
 ---
 

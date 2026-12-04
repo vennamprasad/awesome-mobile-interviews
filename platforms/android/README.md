@@ -2,8 +2,8 @@
 
 > **A Comprehensive, Production-Grade Engineering and Interview Guide for Modern Android, Jetpack Compose, Coroutines, System Architecture, and OS Internals.**
 
-![Android](https://img.shields.io/badge/Platform-Android_14%20--%2015+-3DDC84?style=for-the-badge&logo=android&logoColor=white)
-![Kotlin](https://img.shields.io/badge/Language-Kotlin_2.0+-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
+![Android](https://img.shields.io/badge/Platform-Android_Developer_Training-3DDC84?style=for-the-badge&logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Language-Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![Compose](https://img.shields.io/badge/UI-Jetpack_Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white)
 ![Level](https://img.shields.io/badge/Target-Senior_%2F_Staff_%2F_Lead-orange?style=for-the-badge)
 
@@ -36,7 +36,7 @@ graph TD
 | **02** | **[02. Java Core & Internals](./02_java/README.md)** | [Core Java](./02_java/Core/01_core_java.md), [Java Cheatsheet](./02_java/Core/02_cheatsheet.md), and [Advanced Java & JVM Internals](./02_java/Advanced/01_advanced_java.md). |
 | **03** | **[03. Core Components & Lifecycle](./03_components_and_lifecycle/README.md)** | [Android Components Guide](./03_components_and_lifecycle/01_components_lifecycle.md): Activity/Fragment lifecycle, Foreground Services, Broadcast Receivers, Content Providers, and Binder IPC. |
 | **04** | **[04. Views & Classic Layouts](./04_views_and_layouts/README.md)** | [Android UI Guide](./04_views_and_layouts/01_views_and_layouts.md): View vs ViewGroup, ConstraintLayout, Measure/Layout/Draw passes, and Touch Event Dispatch. |
-| **05** | **[05. Jetpack Compose UI](./05_jetpack_compose/README.md)** | 25-part complete declarative UI guide: State management, side effects, layout, animation, performance deep dives, and compiler stability. |
+| **05** | **[05. Jetpack Compose UI](./05_jetpack_compose/README.md)** | Declarative UI guide: State management, side effects, layout, animation, performance deep dives, and compiler stability. |
 | **06** | **[06. Jetpack Libraries](./06_jetpack_libraries/README.md)** | [Architecture Components Guide](./06_jetpack_libraries/01_jetpack_architecture_components.md): ViewModel internals, SavedStateHandle, Paging 3, and WorkManager. |
 | **07** | **[07. UX & Material Design 3](./07_ux_and_material_design/README.md)** | [UX & Design Guide](./07_ux_and_material_design/01_ux_and_material_design.md): Material You dynamic theming, Accessibility (a11y), Foldables & Large Screens, and Predictive Back. |
 | **08** | **[08. Architecture Patterns](./08_architecture/README.md)** | Clean Architecture, MVI, MVVM, MVP, MVC, and feature modularization. |

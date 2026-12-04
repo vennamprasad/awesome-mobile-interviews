@@ -10,10 +10,10 @@ In a Senior or Staff Mobile System Design interview, **"Design an Offline-First 
 
 The key to passing this round is avoiding the rookie mistake: **making network calls directly from ViewModels and caching the response as an afterthought**. 
 
-A true offline-first system guarantees:
-1. **Zero-Latency Interactions**: The UI immediately reflects user actions without waiting for a server round-trip.
-2. **Deterministic State Synchronization**: State is driven exclusively by a local database as the **Single Source of Truth (SSOT)**.
-3. **Guaranteed Eventual Delivery**: Local mutations are queued and reliably synced via background work, even across process kills or device reboots.
+A resilient offline-first system aims to provide:
+1. **Immediate Local Interactions**: The UI reflects accepted local actions without waiting for a server round-trip.
+2. **Deterministic State Synchronization**: State is primarily driven by a local database as the **Single Source of Truth (SSOT)**.
+3. **Reliable Pending Delivery**: Local mutations are queued and retried by background work across process restarts and supported device conditions.
 
 ---
 
@@ -73,7 +73,7 @@ If a user edits a note or taps "Like" while on an airplane:
 1. **Immediate Local Mutation (Optimistic Update)**:
    - Update the local item in the `notes` table with a temporary state (`sync_status = "PENDING_UPDATE"`).
    - Insert a mutation record into the **Outbox Table** within the **same atomic database transaction**.
-2. **UI Reflection**: Because the local database was updated, the UI updates within 16ms (60fps), giving the user a fast, native experience.
+2. **UI Reflection**: Because the local database was updated, the UI can recompose promptly during normal frame scheduling.
 3. **Background Dispatch**: Enqueue a unique WorkManager task to drain the outbox.
 
 ```kotlin
@@ -138,7 +138,7 @@ Server (Online):  "Buy Milk and Bread" (Server Time: 10:01 AM)
 
 ---
 
-## ⚙️ Guaranteed Delivery with Android WorkManager
+## ⚙️ Reliable Delivery with Android WorkManager
 
 Never use coroutines launched in `viewModelScope` to sync data with the backend; if the user backgrounds or swipes away the app, Android will kill the process and abandon the request.
 

@@ -10,7 +10,7 @@ Kotlin is a modern, statically typed programming language developed by JetBrains
 - **Coroutines:** Simplifies asynchronous programming and concurrency
 - **Smart Casts:** Automatically casts types when possible
 - **Data Classes:** Simplifies the creation of classes for holding data
-- **Interoperability:** 100% interoperable with Java libraries and frameworks
+- **Interoperability:** Kotlin interoperates with Java libraries and JVM frameworks, while language and platform-specific constraints still require care.
 
 ### **How is Kotlin Better Than Java?**
 

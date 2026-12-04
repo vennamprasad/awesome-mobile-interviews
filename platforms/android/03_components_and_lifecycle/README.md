@@ -25,6 +25,6 @@
 | :--- | :--- | :--- | :--- |
 | **Activity** | UI Window & User Interaction | User focus / Task backstack | Single-Activity Architecture + Compose Navigation |
 | **Foreground Service** | Immediate user-perceived task (playback, navigation) | User notification | `WorkManager` (with Foreground Info) |
-| **Background Work** | Deferred, guaranteed work (uploads, sync) | OS Battery & Constraints | `WorkManager` (Periodic / OneTimeWorkRequest) |
+| **Background Work** | Deferred, persisted work (uploads, sync) | OS Battery & Constraints | `WorkManager` (Periodic / OneTimeWorkRequest) |
 | **Broadcast Receiver** | React to system/app events | Execution window (brief, < 10s) | Local Flow / Event bus for in-app events |
 | **Content Provider** | Inter-process data sharing | Calling app process lifecycle | Standard REST API / Room DB for internal app data |

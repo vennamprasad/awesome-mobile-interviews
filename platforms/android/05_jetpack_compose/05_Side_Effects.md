@@ -203,7 +203,7 @@ fun SystemBroadcastObserver(
         val intentFilter = IntentFilter(systemAction)
         context.registerReceiver(receiver, intentFilter)
 
-        // onDispose is MANDATORY and guaranteed to be executed on exit/key change
+        // onDispose is required and runs during disposal on exit or key change
         onDispose {
             context.unregisterReceiver(receiver)
         }

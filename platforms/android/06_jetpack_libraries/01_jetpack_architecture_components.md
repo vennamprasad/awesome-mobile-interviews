@@ -45,7 +45,7 @@
 *   **StateFlow:** Pure Kotlin (Flow), requires a Coroutine Scope (`lifecycleScope`), always has an initial value, distinct until changed by default. preferred for clean architecture (Domain layer shouldn't know Android classes).
 
 ### 4. WorkManager Use Cases?
-Used for **deferrable** and **guaranteed** background work.
+Used for deferrable background work that should survive process or device restarts.
 *   **Immediate:** Sending a message locally.
 *   **Long Running:** Uploading a large video.
 *   **Deferrable:** Syncing logs to server once a day.

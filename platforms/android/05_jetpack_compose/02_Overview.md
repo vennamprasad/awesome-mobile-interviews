@@ -15,7 +15,7 @@ fun WelcomeScreen() {
     var show by remember { mutableStateOf(true) }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (show) {
-            Text(text = "Hello Compose!", style = MaterialTheme.typography.h5)
+            Text(text = "Hello Compose!", style = MaterialTheme.typography.titleLarge)
         }
         Button(onClick = { show = !show }) {
             Text("Toggle")

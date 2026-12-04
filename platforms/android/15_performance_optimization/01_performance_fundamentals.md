@@ -92,7 +92,7 @@
 
 ## 13. What strategies do you use for efficient background processing?
 **Answer:**  
-- Use WorkManager for deferrable, guaranteed background work
+- Use WorkManager for deferrable, persisted background work
 - Use foreground services only when necessary
 - Schedule tasks based on device state (charging, network)
 - Cancel unnecessary or duplicate tasks

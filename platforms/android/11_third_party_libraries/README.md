@@ -31,6 +31,6 @@
 | Task | Recommended Modern Choice | Legacy / Alternative | Trade-off |
 | :--- | :--- | :--- | :--- |
 | **Networking** | Retrofit + OkHttp | Ktor Client | Ktor is multiplatform (KMP), while Retrofit is Android/JVM optimized. |
-| **JSON Parsing** | KotlinX Serialization | Moshi / Gson | KotlinX Serialization requires zero reflection and supports KMP. Gson is slow and lacks null-safety. |
-| **Image Loading** | Coil | Glide / Picasso | Coil is 100% Kotlin & Compose native, lightweight (~2k methods), and uses OkHttp directly. |
+| **JSON Parsing** | KotlinX Serialization | Moshi / Gson | KotlinX Serialization supports generated and reflection-free paths plus KMP. Moshi/Gson trade-offs depend on reflection mode, configuration, and runtime. |
+| **Image Loading** | Coil | Glide / Picasso | Coil is Kotlin-first and Compose-friendly. Network fetching depends on the configured HTTP client and adapter. |
 | **Memory Leaks** | LeakCanary | Android Studio Profiler | LeakCanary runs automatically during QA/debug; profilers require manual heap dump analysis. |

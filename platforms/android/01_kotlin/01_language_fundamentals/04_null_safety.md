@@ -124,7 +124,7 @@ val email = user?.email ?: throw IllegalStateException("Email required")
 val length = name!!.length
 
 // When to use !!:
-// 1. You're 100% sure it's not null
+// 1. The value is logically guaranteed at this point
 // 2. Better crash than silent failure
 // 3. During migration from Java
 

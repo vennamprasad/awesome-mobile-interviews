@@ -28,25 +28,25 @@ graph TD
     A[FCM Backend Payload] --> B{Payload Type?}
     B -->|notification payload only| C{App State?}
     C -->|Foreground| D[onMessageReceived called -> App builds custom UI]
-    C -->|Background / Killed| E[OS System Tray handles directly -> onMessageReceived NOT called!]
+    C -->|Background / Killed| E[OS System Tray handles directly; callback may not run]
     
-    B -->|data payload only| F[onMessageReceived ALWAYS called regardless of App State!]
+    B -->|data payload only| F[onMessageReceived requested for custom handling across app states]
     
     B -->|Hybrid: notification + data| G{App State?}
     G -->|Foreground| D
     G -->|Background / Killed| H[System Tray shows notification -> Data payload placed in Launcher Intent Extras]
 ```
 
-### The Definitive Behavior Matrix
+### Practical Payload and App-State Matrix
 
 | Payload Type | App in Foreground | App in Background | App Killed / Force Stopped |
 | :--- | :--- | :--- | :--- |
 | **Notification Payload** (`{ "notification": { "title": "Hello" } }`) | Delivered to `onMessageReceived()` | Intercepted by OS System Tray. `onMessageReceived()` is **never** invoked. | Delivered to System Tray unless app was manually **Force Stopped** by user. |
-| **Data Payload** (`{ "data": { "orderId": "123" } }`) | Delivered to `onMessageReceived()` | Delivered to `onMessageReceived()`. Full custom handling. | System wakes the process in background to execute `onMessageReceived()`. |
+| **Data Payload** (`{ "data": { "orderId": "123" } }`) | Delivered to `onMessageReceived()` | Usually delivered to `onMessageReceived()` for custom handling. | May wake the app process, subject to OS restrictions and force-stop state. |
 | **Hybrid Payload** (`notification` + `data`) | Delivered to `onMessageReceived()` | OS displays system tray notification. Data is passed to target Activity via `intent.extras` **only after user taps the notification**. | Same as Background. |
 
 > [!IMPORTANT]
-> For enterprise messaging, ride updates, and silent synchronization, **always use pure Data messages**. This ensures `onMessageReceived()` executes 100% of the time.
+> Pure Data messages are useful for custom handling and silent synchronization, but FCM is not exactly-once delivery. A service should handle duplicate, delayed, missing, and deleted-message conditions.
 
 ---
 

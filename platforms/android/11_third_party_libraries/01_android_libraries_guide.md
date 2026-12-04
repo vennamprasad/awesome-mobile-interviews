@@ -138,7 +138,7 @@ A library that generates typesafe Kotlin APIs from SQL schema and queries, enabl
 ---
 
 ### [WorkManager](https://developer.android.com/topic/libraries/architecture/workmanager)
-Jetpack library for deferrable, guaranteed background work with constraint-based scheduling, one-off/periodic tasks, and chaining/unique work policies. Handles retries, backoff, and integrates with foreground services when needed for long-running tasks.  
+Jetpack library for deferrable, persisted background work with constraint-based scheduling, one-off/periodic tasks, and chaining/unique work policies. Handles retries, backoff, and integrates with foreground services when needed for long-running tasks.
 **Interview Q:** How do you schedule unique or periodic work, handle constraints and retries, and test WorkManager jobs reliably?
 
 ---

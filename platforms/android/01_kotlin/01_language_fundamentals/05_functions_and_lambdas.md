@@ -153,7 +153,8 @@ val str = buildString {
 ### Q20. What are inline functions?
 
 **Answer:**
-Inline functions copy the function body to the call site, eliminating function call overhead.
+Inline functions can copy the function body to the call site and remove some normal function-call overhead.
+The compiler may also avoid allocating a lambda in supported cases, but the effect depends on function size, parameters, and bytecode generation.
 
 ```kotlin
 // Regular function (has call overhead)

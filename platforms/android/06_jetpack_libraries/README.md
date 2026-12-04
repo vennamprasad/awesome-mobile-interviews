@@ -14,7 +14,7 @@
   - **1. Core Components:** `ViewModel` internals (how `ViewModelStore` survives configuration changes), `SavedStateHandle`, `LiveData` vs Kotlin `StateFlow`, active/inactive observer states.
   - **2. Navigation Component:** NavGraph, Deep linking, SafeArgs, nested graphs, Single-Activity pattern, and Compose Navigation integration.
   - **3. Data & Paging:** Room ORM architecture, database migrations, `Paging 3` architecture (`PagingSource`, `RemoteMediator`, `Pager`, `PagingData`).
-  - **4. Background Work (`WorkManager`):** Guaranteed background execution, constraint checking (battery, network), `CoroutineWorker`, periodic requests, chaining tasks, and expedited jobs.
+  - **4. Background Work (`WorkManager`):** Reliable persisted execution, constraint checking (battery, network), `CoroutineWorker`, periodic requests, chaining tasks, and expedited jobs.
   - **5. Architecture & Best Practices:** Clean separation between UI, domain, and data layers using Jetpack libraries.
 
 ---

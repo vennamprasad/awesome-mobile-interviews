@@ -1,6 +1,6 @@
 # 🐘 Gradle Build System & CI/CD Mastery
 
-> **The definitive guide to Android build systems, Gradle internals, Kotlin DSL (`.kts`), Version Catalogs, build speed optimization, and R8/ProGuard shrinking.**
+> **A practical guide to Android build systems, Gradle internals, Kotlin DSL (`.kts`), Version Catalogs, build speed optimization, and R8/ProGuard shrinking.**
 
 ![Gradle](https://img.shields.io/badge/Build_Tool-Gradle-02303A?style=for-the-badge&logo=gradle)
 ![KotlinDSL](https://img.shields.io/badge/Config-Kotlin_DSL-7F52FF?style=for-the-badge&logo=kotlin)

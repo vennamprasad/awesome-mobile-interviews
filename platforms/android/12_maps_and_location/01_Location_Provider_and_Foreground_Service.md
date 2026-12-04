@@ -355,4 +355,4 @@ If a user selects "Approximate", the system truncates coordinate accuracy to wit
 
 ### Q3. How do you prevent memory leaks when wrapping FusedLocationProviderClient with Coroutines?
 **Answer:**  
-Always use `callbackFlow` paired with `awaitClose { client.removeLocationUpdates(callback) }`. If the downstream coroutine scope is cancelled (e.g., user navigates away from the Compose screen), `awaitClose` is guaranteed to be invoked, unregistering the listener from Google Play Services and releasing internal Binder IPC references.
+Pair `callbackFlow` with `awaitClose { client.removeLocationUpdates(callback) }`. When the downstream flow is cancelled and cleanup executes normally, the listener should be removed and Binder/Google Play Services references released.

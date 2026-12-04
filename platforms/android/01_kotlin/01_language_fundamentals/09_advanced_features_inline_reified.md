@@ -3,7 +3,8 @@
 ### Q44. What are inline classes (value classes)?
 
 **Answer:**
-Value classes wrap a single value and can be inlined to avoid heap allocation.
+Value classes wrap a single value and let the compiler use the underlying representation in supported contexts.
+They can reduce or remove wrapper allocations, but they may still be boxed for generics, nullable types, interfaces, reflection, or platform boundaries.
 
 ```kotlin
 @JvmInline
@@ -23,12 +24,12 @@ val password = Password("secret")
 // getUser(123) // ❌ Error - need UserId
 getUser(userId) // ✅ OK
 
-// Runtime performance - no wrapper object
-// At runtime: getUser(123L) - no UserId object created
+// The compiler may keep the underlying representation unboxed in direct calls.
+// It may box the value in generic, nullable, or interface contexts.
 
 // Benefits:
 // 1. Type safety
-// 2. No runtime overhead
+// 2. Potentially less allocation overhead
 // 3. Named types
 
 // Restrictions:

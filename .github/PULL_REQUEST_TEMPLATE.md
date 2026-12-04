@@ -25,6 +25,8 @@ Please include a summary of the changes and the related issue.
 - [ ] I have made corresponding changes to the documentation
 - [ ] My changes generate no new warnings or errors
 - [ ] I have added tests if applicable
+- [ ] I have reviewed the contribution for NDA, confidentiality, privacy, and proprietary-content risks
+- [ ] Interview-experience changes are clearly distinguished as first-hand or unverified/general guidance
 
 **Related issue**
 

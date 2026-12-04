@@ -1,0 +1,10 @@
+# Repository-wide defaults
+* @vennamprasad
+
+# Company interview banks
+/interviews/company-banks/ @vennamprasad
+
+# GitHub policy and automation
+/.github/ @vennamprasad
+/scripts/ @vennamprasad
+/tests/ @vennamprasad

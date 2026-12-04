@@ -6,6 +6,14 @@ This project is built and maintained by mobile engineers, for mobile engineers. 
 
 ---
 
+## 🧭 Maintainer Documentation
+
+- [Navigation hub](./.docs/NAVIGATION_HUB.md)
+- [Interlink checklist](./.docs/INTERLINK_CHECKLIST.md)
+- [Interlink implementation guide](./.docs/INTERLINK_IMPLEMENTATION_GUIDE.md)
+
+---
+
 ## 🧭 Ways You Can Contribute
 
 We welcome contributions across all areas of mobile engineering:
@@ -17,6 +25,42 @@ We welcome contributions across all areas of mobile engineering:
 | **📐 Mobile System Design** | Add or improve architectural designs, component diagrams, offline sync strategies, or data schemas. | Senior, Staff, and Lead Architects. |
 | **🐛 Fix Errors & Typos** | Correct technical inaccuracies, update deprecated APIs (e.g., Swift 6 migrations, Compose BOM updates), or fix broken links. | Quick, high-impact contributions. |
 | **🎨 Diagrams & Visuals** | Enhance existing explanations with Mermaid.js diagrams or architecture flowcharts. | Visual thinkers and system modelers. |
+
+---
+
+## 🔒 Interview Experience Contributions
+
+Candidates who interview with a company are encouraged to update its guide. Good submissions add a first-hand, accurate view of the role and process, while clearly distinguishing candidate-reported experience from general preparation advice.
+
+Before submitting an interview update:
+
+- Share only details you are authorized to publish.
+- Do not reproduce NDA-covered, confidential, proprietary, or private assessment material.
+- Remove exact private prompts, internal test cases, system secrets, compensation details, and candidate-identifying information.
+- State the role, level, interview date, location or mode, and whether a round was confirmed for that specific process.
+- Describe public or generalized problem statements instead of memorized private questions.
+- Include a clear source label such as "First-hand candidate experience" or "General preparation guidance."
+- Link an official careers page or verified job listing when useful.
+- Keep unverified claims out of interview guides or mark them as unconfirmed.
+
+Company guides use YAML frontmatter to make their source and review status visible:
+
+```yaml
+---
+title: "Company Mobile Interview Preparation"
+audience: all
+platform: cross-platform
+difficulty: intermediate
+status: community-maintained
+source: community-preparation
+owner: unassigned
+last_reviewed: 2026-12-04
+---
+```
+
+Use `status: first-hand` or `status: public-report` only when the source is accurately described. Use `status: verified` only after the process or technical claim has been confirmed by an appropriate public or official source.
+
+If you are unsure whether information is allowed, do not submit it. A general, non-identifying preparation guide is safer and still useful.
 
 ---
 
@@ -43,7 +87,16 @@ git checkout -b fix/swift-actor-isolation-typo
 Edit files using your favorite editor. Please adhere to the [Content & Style Guidelines](#-content--style-guidelines) below.
 
 ### 5. Verify Markdown & Links
-Make sure all internal markdown links are relative and valid. Test that code snippets compile or represent valid modern syntax.
+Make sure all internal Markdown links are relative and valid. The repository checks local link targets with case-sensitive paths and verifies that company-bank summaries match their guide folders. Test that code snippets compile or represent valid modern syntax.
+
+```bash
+python3 scripts/check_markdown_links.py
+python3 scripts/check_company_bank_counts.py
+python3 -m unittest discover -s tests
+python3 tests/snippets/check_snippets.py --check-only
+```
+
+After adding or removing company guides, review the inventory and refresh the marked summaries with `python3 scripts/check_company_bank_counts.py --write`.
 
 ### 6. Commit Using Conventional Commits
 We follow the [Conventional Commits](https://www.conventionalcommits.org/) specification:

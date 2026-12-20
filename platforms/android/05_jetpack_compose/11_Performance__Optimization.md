@@ -38,14 +38,18 @@ private fun SearchHeader() {
 2. **Remember expensive calculations & pass `key`s:**
 ```kotlin
 @Composable
-fun UserList(users: List<User>, query: String) {
+fun UserList(
+    users: List<User>,
+    query: String,
+    onUserClick: (String) -> Unit
+) {
     val filteredUsers = remember(users, query) {
         users.filter { it.name.contains(query, ignoreCase = true) }
     }
     LazyColumn {
         items(items = filteredUsers, key = { it.id }, contentType = { "user" }) { user ->
-            // Key `remember` on `user.id` when Strong Skipping isn't active or for explicit caching
-            val onClick = remember(user.id) { { openUser(user.id) } }
+            // Include `onUserClick` in remember keys, or omit manual remember under Strong Skipping
+            val onClick = remember(user.id, onUserClick) { { onUserClick(user.id) } }
             UserRow(user = user, onClick = onClick)
         }
     }
@@ -71,14 +75,7 @@ fun UserList(users: List<User>, query: String) {
 **Answer:**
 
 1. **Android Studio Layout Inspector:** Enable **Show Recomposition Counts** (`Tools -> Layout Inspector`) to visually spot hot recomposing nodes and skipped counts.
-2. **Compose Compiler Reports & Metrics (Kotlin 2.0+ DSL):**
-```kotlin
-// module build.gradle.kts (with plugin `org.jetbrains.kotlin.plugin.compose`)
-composeCompiler {
-    reportsDestination = layout.buildDirectory.dir("compose_compiler")
-    metricsDestination = layout.buildDirectory.dir("compose_compiler")
-}
-```
+2. **Compose Compiler Reports & Metrics:** Configure `reportsDestination` / `metricsDestination` in `composeCompiler { ... }` (see [19. Performance Deep Dive — Q63](./19_Performance_Deep_Dive.md#63-compose-compiler-stability-strong-skipping--tracing)).
 3. **Safe Recomposition Counter (Never mutate `MutableState` inside `SideEffect`!):**
 ```kotlin
 private class Ref(var value: Int)

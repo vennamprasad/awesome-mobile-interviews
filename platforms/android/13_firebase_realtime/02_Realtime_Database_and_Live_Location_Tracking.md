@@ -274,18 +274,24 @@ fun LiveRideTrackingScreen(
     driverPositionFlow: StateFlow<DriverPosition>
 ) {
     val driverPosition by driverPositionFlow.collectAsStateWithLifecycle()
-    val markerState = rememberUpdatedMarkerState(position = driverPosition.latLng)
+    // Keep remember { MarkerState(...) } so frame-by-frame bearing recompositions don't snap position
+    val markerState = remember { MarkerState(position = driverPosition.latLng) }
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(driverPosition.latLng, 16f)
     }
 
-    var previousLatLng by remember { mutableStateOf(driverPosition.latLng) }
     var animatedBearing by remember { mutableFloatStateOf(driverPosition.bearing) }
 
-    // Smoothly interpolate marker position and bearing whenever a fresh coordinate arrives
+    // Smoothly interpolate marker position, bearing, and camera concurrently
     LaunchedEffect(driverPosition.latLng) {
-        val start = previousLatLng
+        val start = markerState.position
         val target = driverPosition.latLng
+        val cameraJob = launch {
+            cameraPositionState.animate(
+                CameraUpdateFactory.newLatLng(target),
+                1_000
+            )
+        }
         if (start != target) {
             val startBearing = animatedBearing
             val targetBearing = driverPosition.bearing
@@ -297,12 +303,8 @@ fun LiveRideTrackingScreen(
                 }
                 animatedBearing = (startBearing + diff * value + 360f) % 360f
             }
-            previousLatLng = target
         }
-        cameraPositionState.animate(
-            CameraUpdateFactory.newLatLng(target),
-            1000
-        )
+        cameraJob.join()
     }
 
     GoogleMap(

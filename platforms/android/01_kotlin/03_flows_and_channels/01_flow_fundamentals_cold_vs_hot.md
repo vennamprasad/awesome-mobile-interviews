@@ -88,7 +88,7 @@ Flow enforces two strict architectural rules:
 ### 1. Context Preservation (`flowOn`)
 You cannot change the CoroutineContext inside a `flow {}` builder using `withContext()`:
 ```kotlin
-// ❌ COMPILE ERROR / RUNTIME CRASH: Violates Context Preservation
+// ❌ RUNTIME CRASH: Violates Context Preservation (compiles, throws at collection time)
 fun badFlow() = flow {
     withContext(Dispatchers.IO) {
         emit(fetchData()) // IllegalStateException: Flow invariant is violated

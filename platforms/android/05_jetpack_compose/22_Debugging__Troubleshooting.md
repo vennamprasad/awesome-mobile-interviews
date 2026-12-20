@@ -15,7 +15,8 @@ fun BadList(items: List<Item>, onClick: (String) -> Unit) {
     }
 }
 
-// Solution: Key `remember` explicitly (or rely on Kotlin 2.0.20+ Strong Skipping)
+// Solution: Key `remember` explicitly (Strong Skipping does NOT rescue unkeyed `remember { ... }`;
+// only omit `remember` completely and pass `{ onClick(item.id) }` directly if relying on Strong Skipping)
 @Composable
 fun GoodList(items: List<Item>, onClick: (String) -> Unit) {
     items.forEach { item ->
@@ -71,27 +72,8 @@ fun GoodExample(viewModel: MyViewModel) {
 **Answer:**
 
 1. **Layout Inspector (`Tools -> Layout Inspector`):** Inspect the live semantic/layout tree, **recomposition vs skip counts**, modifier chains, and `CompositionLocal` values.
-2. **Compose Compiler Metrics & Reports (Kotlin 2.0+):**
-```kotlin
-// module build.gradle.kts
-composeCompiler {
-    reportsDestination = layout.buildDirectory.dir("compose_compiler")
-    metricsDestination = layout.buildDirectory.dir("compose_compiler")
-}
-```
-3. **Lightweight Recomposition Logging (Using Non-Snapshot `Ref`):**
-```kotlin
-private class Ref(var value: Int)
-
-@Composable
-fun LogCompositions(tag: String) {
-    val ref = remember { Ref(0) }
-    SideEffect {
-        ref.value++
-        Log.d("Compose", "$tag: ${ref.value} compositions")
-    }
-}
-```
+2. **Compose Compiler Metrics & Reports:** Inspect skippable/restartable groups and unstable classes (see [19. Performance Deep Dive — Q63](./19_Performance_Deep_Dive.md#63-compose-compiler-stability-strong-skipping--tracing)).
+3. **Lightweight Recomposition Logging:** Use a non-snapshot `Ref` counter inside `SideEffect` (never mutate `MutableState` inside `SideEffect`—see [`LogCompositions` in 11. Performance Optimization](./11_Performance__Optimization.md#31-how-to-inspect-and-debug-recomposition-performance)).
 4. **Perfetto Composition Tracing:** Include `androidx.compose.runtime:runtime-tracing` in debug/benchmark builds so Perfetto System Traces label exact `@Composable` functions during frame drops.
 
 ---

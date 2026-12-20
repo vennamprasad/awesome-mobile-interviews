@@ -24,7 +24,7 @@
 | Component | Primary Purpose | Lifecycle Tied To | Modern Guidance |
 | :--- | :--- | :--- | :--- |
 | **Activity** | UI Window & OS Entry Point | User focus / Task back stack | Single-Activity Architecture + Compose Navigation |
-| **Foreground Service** | Continuous user-perceived task (playback, navigation, ongoing call) | Ongoing notification + typed FGS declaration | Typed Foreground Service (`mediaPlayback`, `location`, `phoneCall`) or `WorkManager` (`setExpedited` / user-initiated data transfer) |
+| **Foreground Service** | Continuous user-perceived task (playback, navigation, ongoing call) | Ongoing notification + typed FGS declaration | Typed Foreground Service (`mediaPlayback`, `location`, `phoneCall`), `WorkManager.setExpedited()`, or `JobScheduler` User-Initiated Data Transfer (`setUserInitiated(true)`) |
 | **Background Work** | Deferrable, guaranteed work (sync, uploads) | OS Battery & Constraints | `WorkManager` (`CoroutineWorker`) |
 | **Broadcast Receiver** | React to system/app broadcasts | Brief execution window (`onReceive` on main thread) | Dynamic receivers with `RECEIVER_NOT_EXPORTED`; Kotlin Flow/repositories for in-app events |
 | **Content Provider** | Inter-process data/file sharing | Process lifecycle / Caller grants | `FileProvider` for file URIs; Room + REST APIs for internal app data |

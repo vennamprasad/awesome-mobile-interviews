@@ -8,7 +8,7 @@
 
 ## ✅ What is MVP?
 
-**MVP (Model-View-Presenter)** is a design pattern used to separate the presentation layer from the business logic. It’s commonly used in Android development, especially with XML-based UI (pre-Jetpack Compose).
+**MVP (Model-View-Presenter)** is a design pattern that decouples presentation logic from the UI. It was historically widely used in legacy Android applications with XML-based Views (pre-Jetpack Compose and ViewModel).
 
 It improves testability and code organization by decoupling UI from business logic.
 
@@ -67,7 +67,7 @@ Presenter updates the View
 | Pattern | Data Flow            | State Type   | Testability | Common Use Case          |
 |--------|----------------------|--------------|-------------|---------------------------|
 | MVC    | Bidirectional         | Mutable      | Medium      | Legacy systems/web        |
-| MVP    | View → Presenter → Model | Mutable | Good        | Android (pre-Compose)     |
+| MVP    | View ↔ Presenter → Model | Mutable | Good        | Legacy XML Android (pre-Compose) |
 | MVVM   | Unidirectional (`ViewModel` + `StateFlow`) | Usually Immutable `UiState` | Very Good   | Modern Android (Compose & XML) |
 | MVI    | Intent → Model → ViewState → View | Immutable | Excellent | Jetpack Compose/Redux    |
 

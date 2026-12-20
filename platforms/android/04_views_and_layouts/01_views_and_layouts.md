@@ -23,7 +23,7 @@
 
 - **`View`:** Base class for all interactive UI widgets (`TextView`, `Button`, `ImageView`) occupying a rectangular area on screen and handling drawing and events.
 - **`ViewGroup`:** Subclass of `View` acting as an invisible container (`ConstraintLayout`, `LinearLayout`, `FrameLayout`, `RecyclerView`) that measures and positions child `View`s.
-- **`LayoutInflater`:** Parses compiled binary XML layout files and instantiates `View` objects via reflection (or generated ViewBinding classes). Avoid deep XML nesting to keep inflation and traversal fast.
+- **`LayoutInflater`:** Parses compiled binary XML layout files and instantiates `View` objects via reflection (generated ViewBinding classes wrap `LayoutInflater.inflate()` to replace `findViewById()`). Avoid deep XML nesting to keep inflation and traversal fast.
 
 ### `findViewById` vs `ViewBinding` vs `DataBinding` (Legacy)
 | Approach | Null-Safe? | Type-Safe? | Build Impact | Status |
@@ -147,8 +147,9 @@ flowchart TD
 ## 7. View–Compose Interoperability & Incremental Migration
 
 ### Embedding Compose in XML / Views (`ComposeView`)
-In Fragments or `RecyclerView` ViewHolders, always configure **`ViewCompositionStrategy`** to avoid leaking compositions or disposing too early:
+In **Fragments**, configure `DisposeOnViewTreeLifecycleDestroyed` so composition matches `viewLifecycleOwner` instead of leaking or detaching across back-stack swaps; in **`RecyclerView` ViewHolders**, keep Compose UI `1.2+`'s default `DisposeOnDetachedFromWindowOrReleasedFromPool` so off-screen pooled items aren't tied to the outer Activity/Fragment lifecycle:
 ```kotlin
+// Inside Fragment.onViewCreated()
 composeView.apply {
     setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
     setContent { MyMaterial3Theme { ProfileHeader(...) } }
@@ -168,6 +169,6 @@ AndroidView(
 ### When Should Existing View-Based Apps Adopt Compose Incrementally?
 - **Adopt incrementally (do not do big-bang rewrites):**
   1. **New screens & features first:** Build new flows in Compose inside existing Fragments (`ComposeView`) or Single-Activity Compose Navigation.
-  2. **Shared Design System tokens:** Expose Material 3 theme wrappers (e.g., `Mdc3Theme` / shared color & typography tokens) so Compose and XML screens look cohesive.
+  2. **Shared Design System tokens:** Expose Compose `MaterialTheme` tokens backed by shared color, typography, and shape definitions so Compose and XML screens stay cohesive (prefer pure Compose tokens over deprecated XML theme adapters like `Mdc3Theme`).
   3. **Complex list cards / forms:** Replace multi-viewType XML adapters where dynamic state is painful.
   4. **Keep stable, specialized Views for last (or wrap with `AndroidView`):** Mature custom canvas charts, `WebView`, `MapView`, or `PlayerView` (`Media3`) can remain View-based via `AndroidView` until a native Compose equivalent justifies the rewrite cost.

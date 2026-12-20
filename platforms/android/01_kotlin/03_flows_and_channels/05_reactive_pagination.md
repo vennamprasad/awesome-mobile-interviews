@@ -26,7 +26,7 @@ class FeedViewModel(private val api: FeedApi) : ViewModel() {
     private var isFetching = false
 
     fun loadNextPage() {
-        if (isFetching) return
+        if (isFetching || pagingJob?.isActive == true) return
         val current = _feedState.value
         if (current is PagingUiState.Content && !current.hasMore) return
 
@@ -62,13 +62,14 @@ class FeedViewModel(private val api: FeedApi) : ViewModel() {
 
     fun refresh() {
         val oldJob = pagingJob
+        isFetching = true
         pagingJob = viewModelScope.launch {
-            oldJob?.cancelAndJoin() // Cancel in-flight page load before resetting cursor
-            isFetching = true
+            val previousContent = _feedState.value as? PagingUiState.Content
             try {
-                val currentItems = (_feedState.value as? PagingUiState.Content)?.items.orEmpty()
-                if (currentItems.isNotEmpty()) {
-                    _feedState.value = PagingUiState.Content(items = currentItems, isRefreshing = true)
+                oldJob?.cancelAndJoin() // Cancel in-flight page load before resetting cursor
+                isFetching = true
+                if (previousContent != null) {
+                    _feedState.value = previousContent.copy(isRefreshing = true, paginationError = null)
                 }
                 val page = api.fetchItems(cursor = null, limit = 20)
                 nextCursor = page.nextCursor
@@ -79,7 +80,14 @@ class FeedViewModel(private val api: FeedApi) : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _feedState.value = PagingUiState.FullScreenError(e.message ?: "Refresh failed")
+                _feedState.value = if (previousContent != null) {
+                    previousContent.copy(
+                        isRefreshing = false,
+                        paginationError = e.message ?: "Refresh failed"
+                    )
+                } else {
+                    PagingUiState.FullScreenError(e.message ?: "Refresh failed")
+                }
             } finally {
                 isFetching = false
             }

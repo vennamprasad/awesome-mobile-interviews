@@ -17,11 +17,11 @@ fun PaginatedList(viewModel: PaginatedViewModel = hiltViewModel()) {
         snapshotFlow {
             val layoutInfo = listState.layoutInfo
             val totalItems = layoutInfo.totalItemsCount
-            val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            totalItems > 0 && lastVisibleIndex >= (totalItems - 3).coerceAtLeast(0)
+            val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            !currentIsLoading && totalItems > 0 && lastVisibleIndex >= 0 && lastVisibleIndex >= totalItems - 3
         }
             .distinctUntilChanged()
-            .filter { shouldLoadMore -> shouldLoadMore && !currentIsLoading }
+            .filter { it }
             .collect {
                 viewModel.loadMore()
             }
@@ -76,6 +76,10 @@ class PaginatedViewModel(
                     _items.update { it + newItems }
                     currentPage++
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Surface pagination error state (e.g., error banner / retry footer)
             } finally {
                 _isLoading.value = false
             }
@@ -269,7 +273,15 @@ fun ImagePickerScreen() {
 
 @Composable
 fun MultipleImagePicker(maxItems: Int = 5) {
-    var imageUris by rememberSaveable { mutableStateOf<List<Uri>>(emptyList()) }
+    // `Uri` is Parcelable (not Serializable), so generic List<Uri> needs a custom Saver or String list in Bundles
+    var imageUris by rememberSaveable(
+        stateSaver = listSaver(
+            save = { list -> list.map { it.toString() } },
+            restore = { saved -> saved.map(Uri::parse) }
+        )
+    ) {
+        mutableStateOf<List<Uri>>(emptyList())
+    }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = maxItems)

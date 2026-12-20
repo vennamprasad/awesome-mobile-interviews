@@ -24,7 +24,7 @@
 
 ### Atomicity, Visibility & Ordering (`happens-before`)
 The Java Memory Model defines the rules governing how threads observe writes to shared memory across CPU cores and compiler/CPU instruction reorderings:
-- **Atomicity:** Operations that complete indivisibly (e.g., reading/writing an `int` reference is atomic; `count++` is read-modify-write and **not** atomic).
+- **Atomicity:** Operations that complete indivisibly (e.g., reading/writing an `int` or object reference is atomic; `count++` is read-modify-write and **not** atomic).
 - **Visibility & Ordering (`volatile`):** `volatile` inserts memory barriers that prevent instruction reordering around the read/write and establish a **`happens-before`** relationship—any write to a `volatile` variable happens-before every subsequent read of that variable by another thread. It does **not** make compound operations like `count++` atomic; use `AtomicInteger` or `synchronized` for that.
 
 ### `WeakReference` vs `SoftReference` vs `PhantomReference`
@@ -66,7 +66,7 @@ Introduced in Java 8 (available on Android API 24+ or via core library desugarin
 ### Type Erasure & Bridge Methods
 - Java generics are a **compile-time** feature: the compiler erases type parameters (`List<String>` and `List<Integer>` both become raw `List` in bytecode) and inserts casts where needed, plus synthetic **bridge methods** when overriding parameterized signatures.
 - **Consequences:** You cannot inspect `T` at runtime (`new T()`, `x instanceof T`, `T.class`), which is why JSON libraries require `Class<T>` / `TypeToken<T>` and why Kotlin introduced `inline fun <reified T>`.
-- **PECS (`? extends T` / `? super T`):** Remember *Producer Extends, Consumer Super* (see [Core Java Cheat Sheet](../Core/02_cheatsheet.md#7-generics)).
+- **PECS (`? extends T` / `? super T`):** Remember *Producer Extends, Consumer Super* (see [Core Java Cheat Sheet](../Core/02_cheatsheet.md#wildcards)).
 
 ### Reflection & Dynamic Proxies (`Proxy.newProxyInstance`)
 - **Reflection** inspects classes, annotations, and methods at runtime. Android frameworks increasingly replace runtime reflection with **compile-time code generation** (Dagger/Hilt/Room via **KSP**, Moshi codegen, Kotlinx Serialization) to avoid startup latency and R8 shrinking hazards.

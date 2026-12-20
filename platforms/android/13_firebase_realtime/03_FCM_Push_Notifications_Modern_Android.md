@@ -223,7 +223,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        latestIntent.value = intent
+        // Guard against re-triggering deep links on configuration changes (rotation)
+        if (savedInstanceState == null) {
+            latestIntent.value = intent
+        }
 
         setContent {
             val navController = rememberNavController()

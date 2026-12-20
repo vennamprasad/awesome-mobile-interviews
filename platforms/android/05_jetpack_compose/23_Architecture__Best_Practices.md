@@ -21,12 +21,14 @@ sealed interface HomeUiEvent {
 }
 
 // 3. ViewModel
-class HomeViewModel(
+@HiltViewModel
+class HomeViewModel @Inject constructor(
     private val repository: ItemRepository
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
+    private var loadJob: Job? = null
 
     init {
         loadItems()
@@ -43,7 +45,8 @@ class HomeViewModel(
     }
 
     private fun loadItems() {
-        viewModelScope.launch {
+        loadJob?.cancel() // Prevent rapid filter changes from resolving out of order
+        loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 val items = repository.getItems(_uiState.value.selectedFilter)

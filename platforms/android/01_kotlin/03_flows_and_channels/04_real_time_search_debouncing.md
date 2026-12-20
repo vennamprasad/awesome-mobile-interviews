@@ -1,4 +1,4 @@
-## **2. Search with Debouncing (Real-Time Search)**
+## **4. Search with Debouncing (Real-Time Search)**
 
 ### **Problem**: Avoid searching on every keystroke while preventing stale results, cancelled-request leaks, and stuck UI states
 

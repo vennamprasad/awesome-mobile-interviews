@@ -71,6 +71,7 @@ class LoginViewModel : ViewModel() {
         initialValue = false
     )
 
+    @OptIn(FlowPreview::class)
     val emailError: StateFlow<String?> = email
         .debounce(500)
         .map { if (it.isNotEmpty() && !it.isValidEmail()) "Invalid email" else null }

@@ -84,17 +84,24 @@ Compose exposes a single **Semantics Tree** used by both **TalkBack / accessibil
 ```kotlin
 @Composable
 fun SubmitButton(onClick: () -> Unit) {
+    // Button merges child Text("Submit") into its semantics automatically; avoid redundant contentDescription
     Button(
         onClick = onClick,
-        modifier = Modifier.semantics {
-            contentDescription = "Submit order"
-            testTag = "submit_btn"
-        }
+        modifier = Modifier.testTag("submit_btn")
     ) {
         Text("Submit")
     }
 }
 
-// Prefer matching by accessible label; use testTag only when necessary:
-composeTestRule.onNodeWithContentDescription("Submit order").performClick()
+@Composable
+fun CloseIconButton(onClick: () -> Unit) {
+    // Icon-only controls lack visible text and require a clear contentDescription for TalkBack & tests
+    IconButton(onClick = onClick) {
+        Icon(imageVector = Icons.Default.Close, contentDescription = "Close dialog")
+    }
+}
+
+// Prefer matching by visible text or accessible contentDescription; use testTag only as a fallback:
+composeTestRule.onNodeWithText("Submit").performClick()
+composeTestRule.onNodeWithContentDescription("Close dialog").performClick()
 ```

@@ -151,12 +151,13 @@ fun AnimatedVehicleMarker(
     durationMillis: Int = 2_500,
     icon: BitmapDescriptor
 ) {
-    val markerState = rememberUpdatedMarkerState(position = targetPosition)
-    var previousPosition by remember { mutableStateOf(targetPosition) }
+    // Use remember { MarkerState(...) } instead of rememberUpdatedMarkerState here:
+    // rememberUpdatedMarkerState resets markerState.position on every frame recomposition!
+    val markerState = remember { MarkerState(position = targetPosition) }
     var currentRotation by remember { mutableFloatStateOf(0f) }
 
     LaunchedEffect(targetPosition) {
-        val start = previousPosition
+        val start = markerState.position
         if (start == targetPosition) return@LaunchedEffect
 
         val startRotation = currentRotation
@@ -170,7 +171,6 @@ fun AnimatedVehicleMarker(
             markerState.position = SphericalUtil.interpolate(start, targetPosition, value.toDouble())
             currentRotation = computeShortestRotation(startRotation, targetRotation, value)
         }
-        previousPosition = targetPosition
     }
 
     Marker(

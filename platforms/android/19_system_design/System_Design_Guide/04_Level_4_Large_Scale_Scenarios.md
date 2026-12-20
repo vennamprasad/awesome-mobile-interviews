@@ -106,10 +106,18 @@ class ResumableVideoUploader(
                     continue
                 }
 
-                val bytesRead = stream.read(buffer)
-                if (bytesRead == -1) break
-                val chunkData = buffer.copyOf(bytesRead)
-                val sha256 = MessageDigest.getInstance("SHA-256").digest(chunkData).toHex()
+                // Read a complete chunk (single InputStream.read() is not guaranteed to fill buffer)
+                var totalRead = 0
+                while (totalRead < buffer.size) {
+                    val readNow = stream.read(buffer, totalRead, buffer.size - totalRead)
+                    if (readNow == -1) break
+                    totalRead += readNow
+                }
+                if (totalRead == 0) break
+                val chunkData = buffer.copyOf(totalRead)
+                val sha256 = MessageDigest.getInstance("SHA-256")
+                    .digest(chunkData)
+                    .joinToString("") { "%02x".format(it) } // or @OptIn(ExperimentalStdlibApi::class) toHexString()
 
                 val response = api.uploadChunk(
                     uploadId = uploadId,

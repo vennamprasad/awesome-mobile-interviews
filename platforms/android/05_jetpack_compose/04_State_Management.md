@@ -38,12 +38,18 @@ Accept state via parameters and emit events via callbacks instead of holding int
 fun CheckboxWithLabel(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
-    label: String
+    label: String,
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = Modifier.clickable { onCheckedChange(!checked) }
+        modifier = modifier.toggleable(
+            value = checked,
+            onValueChange = onCheckedChange,
+            role = Role.Checkbox
+        ),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Checkbox(checked = checked, onCheckedChange = onCheckedChange)
+        Checkbox(checked = checked, onCheckedChange = null)
         Text(text = label)
     }
 }
@@ -65,6 +71,7 @@ fun CheckboxWithLabel(
 @Composable
 fun MessageList(messages: List<Message>) {
     val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
 
     // Only recomposes when result changes (not on every scroll)
     val showButton by remember {
@@ -73,9 +80,20 @@ fun MessageList(messages: List<Message>) {
         }
     }
 
-    if (showButton) {
-        FloatingActionButton(onClick = { /* scroll to top */ }) {
-            Icon(Icons.Default.ArrowUpward, "Scroll to top")
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+            items(messages, key = { it.id }) { message ->
+                Text(text = message.body)
+            }
+        }
+
+        if (showButton) {
+            FloatingActionButton(
+                onClick = { coroutineScope.launch { listState.animateScrollToItem(0) } },
+                modifier = Modifier.align(Alignment.BottomEnd)
+            ) {
+                Icon(Icons.Default.ArrowUpward, "Scroll to top")
+            }
         }
     }
 }
@@ -89,18 +107,22 @@ fun MessageList(messages: List<Message>) {
 `snapshotFlow` bridges Compose's Snapshot state system into a cold Kotlin `Flow`, emitting whenever any `State` read inside its block changes (and automatically deduplicating structurally equal emissions like `distinctUntilChanged`).
 
 ```kotlin
+@OptIn(FlowPreview::class)
 @Composable
 fun SearchEffect(
     queryProvider: () -> String,
     onSearch: suspend (String) -> Unit
 ) {
+    val currentQueryProvider by rememberUpdatedState(queryProvider)
+    val currentOnSearch by rememberUpdatedState(onSearch)
+
     LaunchedEffect(Unit) {
-        snapshotFlow(queryProvider)
+        snapshotFlow { currentQueryProvider() }
             .map { it.trim() }
             .debounce(300)
             .collectLatest { searchQuery ->
                 if (searchQuery.length >= 3) {
-                    onSearch(searchQuery)
+                    currentOnSearch(searchQuery)
                 }
             }
     }

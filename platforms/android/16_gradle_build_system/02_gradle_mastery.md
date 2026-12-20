@@ -43,7 +43,7 @@ org.gradle.configuration-cache=true
 
 ### Q4. How does the Configuration Cache work?
 Gradle serializes the resolved task graph and task inputs after the Configuration phase. On subsequent builds where build scripts and inputs haven't changed, Gradle **skips the entire Configuration phase** and jumps straight to task Execution.
-- **Common violation:** Calling `project` or reading `System.getenv()` eagerly at execution time inside `doLast`, or using eager `tasks.create` / `project.task(...)`. Use `tasks.register(...)` and `Provider` APIs (`providers.environmentVariable(...)`).
+- **Common violation:** Calling `project` at execution time inside `doLast`, reading `System.getenv()` eagerly during configuration time (instead of `providers.environmentVariable(...)`), or using eager `tasks.create` / `project.task(...)` instead of `tasks.register(...)`.
 
 ### Q5. How to debug a slow build?
 Run `./gradlew assembleDebug --scan` (or `--profile`) to inspect:

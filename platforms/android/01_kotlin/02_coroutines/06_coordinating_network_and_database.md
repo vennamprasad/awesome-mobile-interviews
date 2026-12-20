@@ -44,6 +44,7 @@ class ArticleRepository(
             } else {
                 // Keep observing local cache updates and surface non-fatal sync error if needed
                 Log.w("ArticleRepo", "Background refresh failed; serving cached article", e)
+                emitAll(dao.observeArticle(id).filterNotNull().map { SyncResult.Data(it, isStale = true) })
             }
         }
     }

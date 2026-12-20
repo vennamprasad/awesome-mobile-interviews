@@ -22,7 +22,7 @@ class Example {
 }
 
 val example = Example()
-println(example.prop) // Delegated value for prop
+println(example.prop) // initial (via prop)
 example.prop = "new value" // Setting prop = new value
 ```
 

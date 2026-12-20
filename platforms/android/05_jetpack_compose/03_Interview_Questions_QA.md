@@ -76,8 +76,8 @@ fun Counter() {
 |---------|----------|------------------|
 | **Survives recomposition** | ✅ Yes | ✅ Yes |
 | **Survives configuration changes** | ❌ No | ✅ Yes |
-| **Survives process death** | ❌ No | ✅ Yes |
-| **Requires Parcelable / Saver** | ❌ No | ✅ Yes (`Bundle`-compatible, `@Parcelize`, or custom `Saver`) |
+| **Survives process death** | ❌ No | ✅ System-initiated process death only *(cleared on user Force Stop / swipe-away)* |
+| **Requires Parcelable / Saver** | ❌ No | ✅ Yes (`Bundle`-compatible, `@Parcelize`, or custom `Saver`; shares the ~1 MB Binder limit) |
 
 ```kotlin
 @Composable
@@ -108,10 +108,12 @@ Recomposition is the process where Compose re-executes composable functions when
 fun RecompositionExample() {
     var count by remember { mutableStateOf(0) }
 
-    // Only recomposes when count changes
-    Text("Count: $count")
+    Column {
+        // Recomposes when `count` changes
+        Text("Count: $count")
 
-    // Never recomposes
-    Text("Static text")
+        // Skipped during recomposition because inputs haven't changed
+        Text("Static text")
+    }
 }
 ```

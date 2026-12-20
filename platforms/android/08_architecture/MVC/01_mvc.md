@@ -8,7 +8,7 @@
 
 ## ✅ Overview
 
-The **Model-View-Controller (MVC)** architecture is a design pattern commonly used in Android development to organize code in a modular, maintainable, and testable way.
+The **Model-View-Controller (MVC)** architecture was historically used in early Android codebases (pre-architecture components) to separate state, UI, and input handling. Legacy Activities/Fragments typically took on the Controller role:
 MVC divides an application into three interconnected components:
 
 ### 1. Model Layer
@@ -54,22 +54,23 @@ class TaskRepository {
 ```kotlin
 class MainActivity : AppCompatActivity() {
     private val repository = TaskRepository()
+    private val adapter = TaskAdapter() // ListAdapter<Task, TaskViewHolder>
     private lateinit var recyclerView: RecyclerView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
-        
+
         recyclerView = findViewById(R.id.recyclerView)
         // Controller updates View with data from Model
-        recyclerView.adapter = TaskAdapter(repository.getTasks())
+        recyclerView.adapter = adapter
+        adapter.submitList(repository.getTasks().toList())
 
         findViewById<Button>(R.id.addButton).setOnClickListener {
             // Controller updates Model based on View input
             val currentTasks = repository.getTasks()
             val newTask = Task(id = currentTasks.size + 1, title = "New Task")
             repository.addTask(newTask)
-            // Prefer ListAdapter.submitList(repository.getTasks().toList()) over notifyDataSetChanged()
             adapter.submitList(repository.getTasks().toList())
         }
     }

@@ -12,10 +12,7 @@ The Compose Compiler is a Kotlin compiler plugin that transforms `@Composable` f
 plugins {
     alias(libs.plugins.kotlin.compose)
 }
-
-composeCompiler {
-    reportsDestination = layout.buildDirectory.dir("compose_compiler")
-}
+// Optional stability reports: see 19. Performance Deep Dive (Q63)
 ```
 
 *(Legacy note: Pre-Kotlin 2.0 projects configured `composeOptions { kotlinCompilerExtensionVersion = "..." }` separately.)*
@@ -27,7 +24,7 @@ composeCompiler {
 **Answer:**
 1. **`ViewModel` + `collectAsStateWithLifecycle()`** retains business/screen state across configuration changes (not process death unless paired with `SavedStateHandle`).
 2. **`rememberSaveable`** retains transient UI state across both configuration changes and OS process death.
-*(See [20. Error Handling & Edge Cases](./20_Error_Handling__Edge_Cases.md#66-how-to-handle-configuration-changes-properly) for custom `Saver` examples and `WindowSizeClass` adaptive layouts.)*
+*(See [20. Error Handling & Edge Cases](./20_Error_Handling__Edge_Cases.md#66-how-to-handle-configuration-changes-and-adaptive-layouts-properly) for custom `Saver` examples and `WindowSizeClass` adaptive layouts.)*
 
 ---
 

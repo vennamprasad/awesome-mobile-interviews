@@ -1,57 +1,99 @@
-## **3. Pagination with Flows**
+## **5. Reactive Pagination with Flows**
 
-### **Problem**: Load items incrementally as user scrolls
+### **Problem**: Load pages incrementally without duplicate page requests, `refresh()` races, or wiping existing items on error
+
+### **Safe Cursor / Page Pagination in `ViewModel`**
 
 ```kotlin
-class PaginatedRepository {
-    private var currentPage = 0
-    private val _items = mutableListOf<Item>()
-
-    fun getItems(): Flow<PagingState<Item>> = flow {
-        emit(PagingState.Loading)
-
-        try {
-            val newItems = api.fetchItems(page = currentPage, pageSize = 20)
-            _items.addAll(newItems)
-            currentPage++
-
-            emit(PagingState.Success(
-                items = _items.toList(),
-                hasMore = newItems.size == 20
-            ))
-        } catch (e: Exception) {
-            emit(PagingState.Error(e.message ?: "Unknown error"))
-        }
-    }
-
-    fun reset() {
-        currentPage = 0
-        _items.clear()
-    }
+sealed interface PagingUiState<out T> {
+    data object Initial : PagingUiState<Nothing>
+    data class Content<T>(
+        val items: List<T>,
+        val isLoadingMore: Boolean = false,
+        val isRefreshing: Boolean = false,
+        val hasMore: Boolean = true,
+        val paginationError: String? = null
+    ) : PagingUiState<T>
+    data class FullScreenError(val message: String) : PagingUiState<Nothing>
 }
 
-class FeedViewModel : ViewModel() {
-    private val _feedState = MutableStateFlow<PagingState<Item>>(PagingState.Initial)
+class FeedViewModel(private val api: FeedApi) : ViewModel() {
+    private val _feedState = MutableStateFlow<PagingUiState<Item>>(PagingUiState.Initial)
     val feedState = _feedState.asStateFlow()
 
-    fun loadMore() {
-        viewModelScope.launch {
-            repository.getItems().collect { state ->
-                _feedState.value = state
+    private var nextCursor: String? = null
+    private var pagingJob: Job? = null
+    private var isFetching = false
+
+    fun loadNextPage() {
+        if (isFetching) return
+        val current = _feedState.value
+        if (current is PagingUiState.Content && !current.hasMore) return
+
+        isFetching = true
+        pagingJob = viewModelScope.launch {
+            try {
+                if (current is PagingUiState.Content) {
+                    _feedState.value = current.copy(isLoadingMore = true, paginationError = null)
+                }
+                val page = api.fetchItems(cursor = nextCursor, limit = 20)
+                nextCursor = page.nextCursor
+                val existing = (current as? PagingUiState.Content)?.items.orEmpty()
+                _feedState.value = PagingUiState.Content(
+                    items = existing + page.items,
+                    hasMore = page.nextCursor != null
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (current is PagingUiState.Content) {
+                    _feedState.value = current.copy(
+                        isLoadingMore = false,
+                        paginationError = e.message ?: "Failed to load more"
+                    )
+                } else {
+                    _feedState.value = PagingUiState.FullScreenError(e.message ?: "Load failed")
+                }
+            } finally {
+                isFetching = false
             }
         }
     }
 
     fun refresh() {
-        repository.reset()
-        loadMore()
+        val oldJob = pagingJob
+        pagingJob = viewModelScope.launch {
+            oldJob?.cancelAndJoin() // Cancel in-flight page load before resetting cursor
+            isFetching = true
+            try {
+                val currentItems = (_feedState.value as? PagingUiState.Content)?.items.orEmpty()
+                if (currentItems.isNotEmpty()) {
+                    _feedState.value = PagingUiState.Content(items = currentItems, isRefreshing = true)
+                }
+                val page = api.fetchItems(cursor = null, limit = 20)
+                nextCursor = page.nextCursor
+                _feedState.value = PagingUiState.Content(
+                    items = page.items,
+                    hasMore = page.nextCursor != null
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _feedState.value = PagingUiState.FullScreenError(e.message ?: "Refresh failed")
+            } finally {
+                isFetching = false
+            }
+        }
     }
 }
+```
 
-sealed class PagingState<out T> {
-    object Initial : PagingState<Nothing>()
-    object Loading : PagingState<Nothing>()
-    data class Success<T>(val items: List<T>, val hasMore: Boolean) : PagingState<T>()
-    data class Error(val message: String) : PagingState<Nothing>()
-}
+### **Using Jetpack `PagingSource` (Recommended for Large Offline-First Lists)**
+For production lists backed by Room + network, use Jetpack **Paging 3** (`PagingSource` + `RemoteMediator`) and cache in `viewModelScope`:
+
+```kotlin
+val pagingDataFlow: Flow<PagingData<Item>> = Pager(
+    config = PagingConfig(pageSize = 20, prefetchDistance = 5),
+    pagingSourceFactory = { itemDao.pagingSource() }
+).flow.cachedIn(viewModelScope)
 ```

@@ -28,7 +28,7 @@ val text: String = "Hello"
 val isTrue: Boolean = true
 ```
 
-**Important:** In Kotlin, everything is an object - there are no primitive types like in Java.
+**Important:** At the language syntax level, Kotlin treats all basic types (`Int`, `Boolean`, etc.) uniformly as classes with methods/properties. At compile time on the JVM/ART, non-nullable basic types (`Int`, `Double`, `Boolean`) compile directly to JVM primitives (`int`, `double`, `boolean`) for performance, while nullable (`Int?`) and generic (`List<Int>`) usages are automatically boxed (`java.lang.Integer`).
 
 ---
 
@@ -141,7 +141,7 @@ println(a == b) // true - same content
 println(a == c) // true - same content
 
 // Referential equality
-println(a === b) // may be true (string pool)
+println(a === b) // true for compile-time String literals (interned in string pool), may be false for runtime strings
 println(a === c) // true - same reference
 
 // With objects

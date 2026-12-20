@@ -217,13 +217,13 @@ import com.google.android.libraries.places.api.model.Place
 import com.google.android.libraries.places.api.net.FetchPlaceRequest
 import com.google.android.libraries.places.api.net.FindAutocompletePredictionsRequest
 import com.google.android.libraries.places.api.net.PlacesClient
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
+
+// Initialize once in Application.onCreate():
+// Places.initializeWithNewPlacesApiEnabled(applicationContext, apiKey)
 
 @Singleton
 class PlacesRepository @Inject constructor(
@@ -254,6 +254,8 @@ class PlacesRepository @Inject constructor(
         return try {
             val response = placesClient.findAutocompletePredictions(request).await()
             response.autocompletePredictions
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             emptyList()
         }
@@ -262,10 +264,15 @@ class PlacesRepository @Inject constructor(
     /**
      * Completes the billing session by fetching place details.
      * Note: Request ONLY the fields you need! Requesting unnecessary fields (e.g., Photos, Reviews)
-     * moves your request into higher-priced SKU tiers (Places Details Enterprise).
+     * moves your request into higher-priced SKU tiers (Place Details Pro / Enterprise).
      */
     suspend fun getPlaceCoordinates(placeId: String): Place? {
-        val placeFields = listOf(Place.Field.ID, Place.Field.NAME, Place.Field.LAT_LNG)
+        // Places SDK (New) uses DISPLAY_NAME and LOCATION (replacing legacy NAME and LAT_LNG)
+        val placeFields = listOf(
+            Place.Field.ID,
+            Place.Field.DISPLAY_NAME,
+            Place.Field.LOCATION
+        )
 
         val request = FetchPlaceRequest.builder(placeId, placeFields)
             .setSessionToken(sessionToken) // Closes and finalizes the billing session!
@@ -276,6 +283,8 @@ class PlacesRepository @Inject constructor(
             // Reset token after successful session conclusion
             sessionToken = null
             response.place
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             null
         }
@@ -296,10 +305,10 @@ In apps with thousands of stores/locations (e.g. Starbucks or Target), do **dyna
 2. Query your backend or local Room spatial database for the **closest 20–50 locations** within a 15–25 km radius.
 3. Unregister previous distant geofences and register only the nearby active set.
 
-### Q2. Why should Place.Field lists be strictly minimized when calling fetchPlace()?
+### Q2. Why should `Place.Field` lists be strictly minimized when calling `fetchPlace()`?
 **Answer:**  
-Google Maps Platform charges tiered pricing for Place Details requests based on requested fields:
-- **Basic Data** (`Place.Field.ID`, `NAME`, `LAT_LNG`, `ADDRESS`): Covered under basic SKU.
-- **Contact Data** (`PHONE_NUMBER`, `WEBSITE_URI`, `OPENING_HOURS`): Triggers Contact SKU tier.
-- **Atmosphere Data** (`RATING`, `USER_RATINGS_TOTAL`, `REVIEWS`, `PRICE_LEVEL`): Triggers the highest-priced Atmosphere SKU tier.  
-Requesting `Place.Field.values().toList()` indiscriminately can increase monthly API expenses by **300% to 500%**. Always explicitly specify only the required fields.
+Google Maps Platform charges tiered **Place Details (New)** pricing (updated March 2025) based on the highest-tier field requested in a call:
+- **Essentials SKU:** `Place.Field.ID`, `LOCATION`, `FORMATTED_ADDRESS`, `VIEWPORT`, `TYPES`.
+- **Pro SKU:** `DISPLAY_NAME`, `PRIMARY_TYPE`, `BUSINESS_STATUS`, `GOOGLE_MAPS_URI`.
+- **Enterprise SKU:** `NATIONAL_PHONE_NUMBER`, `WEBSITE_URI`, `REGULAR_OPENING_HOURS`, `RATING`, `USER_RATING_COUNT`, `PRICE_LEVEL` (and Enterprise + Atmosphere for `REVIEWS`, `EDITORIAL_SUMMARY`).  
+Requesting all fields indiscriminately triggers the highest-priced SKU tier and significantly inflates billing. Always explicitly request only the minimum fields needed.

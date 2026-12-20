@@ -16,7 +16,7 @@
 | **[06. Offline-First Cache & Network](./06_offline_first_cache_and_network.md)** | Emitting cached database state first, refreshing from network, and streaming database updates. |
 | **[07. Combining Multiple Flows](./07_combining_multiple_flows.md)** | Merging UI states with `combine`, `zip`, and `merge` across multiple independent data sources. |
 | **[08. Error Handling & Retry Logic](./08_error_handling_and_retry.md)** | Exception transparency, `catch` operator, and exponential backoff retries with `retryWhen`. |
-| **[09. Callback to Flow Conversions](./09_callback_to_flow_conversions.md)** | Wrapping legacy callback-based SDKs (Location, Sensor, Firebase) with `callbackFlow` and `awaitClose`. |
+| **[09. Callback to Flow Conversions](./09_callback_to_flow_conversions.md)** | Wrapping callback-based SDKs (`LocationManager`, `SensorManager`, Firestore) with `callbackFlow` and `awaitClose`. |
 | **[10. Unit Testing Flows](./10_testing_flows.md)** | Using Cash App's **Turbine** library, testing `StateFlow`, asserting emissions, and virtual time execution. |
 | **[11. Production Patterns & Interview Scenarios](./11_production_patterns_and_interviews.md)** | Staff-level interview questions on Kotlin Flows, common memory leak pitfalls, and thread-safety invariants. |
 

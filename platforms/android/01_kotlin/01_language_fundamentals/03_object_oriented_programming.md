@@ -82,7 +82,7 @@ class Circle(val radius: Double) : Shape() {
 sealed class Result {
     data class Success(val data: String) : Result()
     data class Error(val message: String) : Result()
-    object Loading : Result()
+    data object Loading : Result()
 }
 
 // Exhaustive when
@@ -98,7 +98,7 @@ fun handle(result: Result) = when (result) {
 |------|-------------|---------------|------------|
 | **open** | Can be inherited | Can be instantiated | Anywhere |
 | **abstract** | Must be inherited | Cannot be instantiated | Anywhere |
-| **sealed** | Restricted hierarchy | Cannot be instantiated | Same file/package |
+| **sealed** | Restricted hierarchy | Cannot be instantiated | Same module & package (Kotlin 1.5+) |
 
 ---
 
@@ -109,14 +109,18 @@ fun handle(result: Result) = when (result) {
 **Object Declaration (Singleton):**
 ```kotlin
 object DatabaseManager {
+    @Volatile
     private var connection: Connection? = null
 
-    fun connect() {
-        connection = createConnection()
+    fun connect() = synchronized(this) {
+        if (connection == null) {
+            connection = createConnection()
+        }
     }
 
     fun query(sql: String) {
-        // Thread-safe singleton
+        // Note: `object` initialization is thread-safe (JVM static initializer),
+        // but mutable properties/methods inside an object still need synchronization.
     }
 }
 

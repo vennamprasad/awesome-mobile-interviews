@@ -1,6 +1,7 @@
-# 🧩 Android Components Interview Guide
-> **Targeted for Junior - Senior Android Developer Roles**
-> **Note:** These are the building blocks of any Android application. Mastery of their lifecycles is essential.
+# 🧩 Android Components & Lifecycle Engineering Guide
+
+> **Targeted for Junior – Senior Android Developer Roles**
+> **Note:** Covers the 4 core Android components, Activity & Fragment view lifecycles, process death recovery, modern background/FGS restrictions (Android 8–15+), security (`android:exported`, `PendingIntent`), Binder/AIDL IPC, and production scenarios.
 
 ![Android](https://img.shields.io/badge/OS-Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Components](https://img.shields.io/badge/Topic-Components-blue?style=for-the-badge)
@@ -9,239 +10,210 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Activities & Lifecycle](#-1-what-is-an-activity)
-- [2. Services](#-2-what-is-a-service)
-- [3. Broadcast Receivers](#-3-what-is-a-broadcast-receiver)
-- [4. Content Providers](#-4-what-is-a-content-provider)
-- [5. Inter-Component Communication](#-8-how-do-you-communicate-between-components)
+- [1. Android Components & `AndroidManifest.xml`](#1-android-components--androidmanifestxml)
+- [2. Activity Lifecycle & Configuration vs Process Death](#2-activity-lifecycle--configuration-vs-process-death)
+- [3. Fragment & Fragment View Lifecycle](#3-fragment--fragment-view-lifecycle)
+- [4. Tasks, Launch Modes & Deep Links / App Links](#4-tasks-launch-modes--deep-links--app-links)
+- [5. Services, Background Limits & Foreground Service Types](#5-services-background-limits--foreground-service-types)
+- [6. Broadcast Receivers & Runtime Permissions](#6-broadcast-receivers--runtime-permissions)
+- [7. Content Providers & `FileProvider`](#7-content-providers--fileprovider)
+- [8. Intents, `PendingIntent` & Background Activity Launches](#8-intents-pendingintent--background-activity-launches)
+- [9. Binder IPC & AIDL](#9-binder-ipc--aidl)
+- [10. Memory Leaks & Real-World Production Scenarios](#10-memory-leaks--real-world-production-scenarios)
 
 ---
 
-## What are Android components?
+## 1. Android Components & `AndroidManifest.xml`
 
-Android components are the essential building blocks of an Android application. Each component is a different point through which the system can enter your app. The main Android components are:
+Every Android application exposes entry points to the OS through four core components declared in `AndroidManifest.xml` (except dynamically registered Broadcast Receivers):
 
-- **Activities**
-- **Services**
-- **Broadcast Receivers**
-- **Content Providers**
+| Component | Entry Point / Purpose | Has UI? | Runs On |
+| :--- | :--- | :---: | :--- |
+| **`Activity`** | Single screen / window hosting Views or Jetpack Compose | Yes | Main thread |
+| **`Service`** | Background/foreground operations without a UI | No | Main thread (unless offloaded!) |
+| **`BroadcastReceiver`** | Responds to system-wide or app-scoped broadcast intents | No | Main thread (briefly) |
+| **`ContentProvider`** | Structured cross-app data/file sharing via URI | No | Binder pool (or Main for `onCreate`) |
+
+### `android:exported` (Mandatory Since Android 12 / API 31)
+Any component (`<activity>`, `<service>`, `<receiver>`) declaring an `<intent-filter>` **must** explicitly specify `android:exported="true"` or `"false"`, or installation/build fails on `targetSdk >= 31`.
+- Set `android:exported="false"` for internal-only components so external apps cannot launch or bind to them.
+- Set `android:exported="true"` only for launcher activities, deep-link targets, or intentionally public components (paired with permissions or input validation).
 
 ---
 
-### 1. What is an Activity?
-
-**Answer:**  
-An Activity represents a single screen with a user interface. It is like a window or a page in an app. Activities handle user interaction and navigation between screens.
-
-#### Activity Lifecycle Methods with Flow
-
-The typical flow of an Activity's lifecycle is as follows:
+## 2. Activity Lifecycle & Configuration vs Process Death
 
 ```mermaid
 graph TD
-    A(onCreate) --> B(onStart)
-    B --> C(onResume)
-    C --> D(Activity Running)
-    D --> E(onPause)
-    E --> F(onStop)
-    F --> G(onDestroy)
-    E --> C
-    F --> B
+    A["onCreate(savedInstanceState)"] --> B["onStart()"]
+    B --> C["onResume()"]
+    C --> D["Activity Running (Foreground Focus)"]
+    D -->|"Dialog / Multi-window loses focus"| E["onPause()"]
+    E -->|"Regains focus"| C
+    E -->|"No longer visible"| F["onStop()"]
+    F -->|"User navigates back"| R["onRestart()"]
+    R --> B
+    F -->|"Pre-API 28: before onStop / API 28+: after onStop"| S["onSaveInstanceState(outState)"]
+    F -->|"Finishing or Config Change"| G["onDestroy()"]
+    S -.->|"OS kills background process (Process Death)"| K["Process Killed"]
+    K -.->|"User returns to task -> Recreates with Bundle"| A
 ```
 
-- **onCreate()**: Called when the activity is first created. Initialize resources here.
-- **onStart()**: Called when the activity becomes visible to the user.
-- **onResume()**: Called when the activity starts interacting with the user.
-- **onPause()**: Called when the system is about to start resuming another activity.
-- **onStop()**: Called when the activity is no longer visible.
-- **onDestroy()**: Called before the activity is destroyed.
+### Lifecycle Callbacks
+- **`onCreate(savedInstanceState)`:** Inflate UI (`setContentView` or Compose `setContent`), restore state, wire `ViewModel`.
+- **`onStart()`:** Activity becomes visible (may not yet have input focus, e.g., multi-window).
+- **`onResume()`:** Activity is in the foreground and interactive. Start camera/animations/sensors here; pause them in `onPause()`.
+- **`onPause()`:** Activity loses focus (e.g., translucent dialog or split-screen focus shift). Keep work minimal so transitions don't lag.
+- **`onStop()`:** Activity is no longer visible. Release heavy UI/observer resources (`repeatOnLifecycle(STARTED)` pauses here).
+- **`onRestart()`:** Invoked when returning to a stopped Activity before `onStart()`.
+- **`onDestroy()`:** Final cleanup before destruction. Check `isFinishing` vs `isChangingConfigurations` to distinguish permanent exit from rotation.
 
-This flow ensures proper resource management and user experience as the activity transitions between states.
+### Configuration Changes vs System-Initiated Process Death
 
----
+| Mechanism | Survives Rotation / Config Change? | Survives OS Process Death? | Storage / Limit |
+| :--- | :---: | :---: | :--- |
+| **`ViewModel`** | ✅ Yes (`ViewModelStore` retained) | ❌ No | In-memory (large UI state, Flows) |
+| **`onSaveInstanceState` / `rememberSaveable`** | ✅ Yes | ✅ Yes | Parcelable `Bundle` over Binder (**shares 1 MB process Binder limit** — avoid large lists/Bitmaps!) |
+| **`SavedStateHandle` (in `ViewModel`)** | ✅ Yes | ✅ Yes | Bridges `SavedStateRegistry` directly into `ViewModel` (`getStateFlow()`) |
+| **Room / DataStore** | ✅ Yes | ✅ Yes | Disk persistence (durable user drafts, offline data) |
 
-### 2. What is a Service?
+> **Version note:** Starting in Android 9 (API 28), `onSaveInstanceState()` is always called **after** `onStop()`. On API < 28, it ran before `onStop()` (and could run before or after `onPause()`).
 
-**Answer:**  
-A Service is a component that runs in the background to perform long-running operations. It does not provide a user interface. Examples include playing music or fetching data from the network.
+```kotlin
+class CheckoutViewModel(
+    private val savedStateHandle: SavedStateHandle
+) : ViewModel() {
+    val promoCode: StateFlow<String> = savedStateHandle.getStateFlow("promo_code", "")
 
----
-
-### 3. What is a Broadcast Receiver?
-
-**Answer:**  
-A Broadcast Receiver responds to system-wide broadcast announcements. Apps can register to receive specific broadcasts, such as when the device is charging or when the network connectivity changes.
-
----
-
-### 4. What is a Content Provider?
-
-**Answer:**  
-A Content Provider manages access to a structured set of data. It allows data sharing between different applications. Examples include the Contacts or MediaStore providers.
-
----
-
-### 5. What is the role of the AndroidManifest.xml file?
-
-**Answer:**  
-The `AndroidManifest.xml` file declares all the components of the application and their capabilities. It is required for the system to know about the components and how to launch them.
+    fun onPromoChanged(code: String) {
+        savedStateHandle["promo_code"] = code
+    }
+}
+```
 
 ---
 
-### 6. Can you explain the lifecycle of an Activity?
+## 3. Fragment & Fragment View Lifecycle
 
-**Answer:**  
-The Activity lifecycle includes states such as `onCreate()`, `onStart()`, `onResume()`, `onPause()`, `onStop()`, and `onDestroy()`. These methods allow developers to manage resources and handle user interactions appropriately.
+Fragments have **two distinct lifecycles**:
+1. **Fragment instance lifecycle** (`onAttach` $\rightarrow$ `onCreate` $\rightarrow$ `onDestroy` $\rightarrow$ `onDetach`).
+2. **Fragment View lifecycle** (`onCreateView` $\rightarrow$ `onViewCreated` $\rightarrow$ `onViewStateRestored` $\rightarrow$ `onStart` $\rightarrow$ `onResume` $\rightarrow$ `onPause` $\rightarrow$ `onStop` $\rightarrow$ `onDestroyView`).
 
----
+```mermaid
+graph TD
+    A["onAttach() -> onCreate()"] --> B["onCreateView() -> onViewCreated() -> onViewStateRestored()"]
+    B --> C["onStart() -> onResume() (View Active)"]
+    C --> D["onPause() -> onStop() -> onDestroyView()"]
+    D -->|"Fragment returns from back stack"| B
+    D -->|"Fragment removed permanently"| E["onDestroy() -> onDetach()"]
+```
 
-### 7. How do Services differ from Activities?
-
-**Answer:**  
-Services run in the background without a user interface, while Activities interact with the user. Services are used for tasks that need to continue even if the user is not interacting with the app.
-
----
-
-### 8. How do you communicate between components?
-
-**Answer:**  
-Components communicate using **Intents**. Intents can be explicit (targeting a specific component) or implicit (requesting any component that can handle the action).
-
----
-
-### 9. What are the different types of Services in Android?
-
-**Answer:**  
-There are three main types of services:
-- **Foreground Service:** Performs operations noticeable to the user, such as playing music. It must display a notification.
-- **Background Service:** Performs tasks not directly noticed by the user. Subject to background execution limits in recent Android versions.
-- **Bound Service:** Allows components (like activities) to bind to the service and interact with it via a client-server interface.
+### Critical Fragment Interview Rules
+- **Always use `viewLifecycleOwner`** (not `this`) when collecting Flows (`viewLifecycleOwner.lifecycleScope.launch { viewLifecycleOwner.repeatOnLifecycle(STARTED) { ... } }`) or observing `LiveData` inside `onViewCreated()`. When a Fragment enters the back stack, its View is destroyed (`onDestroyView`) while the Fragment instance stays alive (`onDestroy` is *not* called); observing with `this` leaks duplicate observers every time the Fragment returns!
+- **Clear ViewBinding in `onDestroyView()`:** Set `_binding = null` in `onDestroyView()` to avoid retaining the detached view tree in memory.
 
 ---
 
-### 10. How do you start and stop a Service?
+## 4. Tasks, Launch Modes & Deep Links / App Links
 
-**Answer:**  
-You start a service using `startService(Intent)` or `bindService(Intent, ServiceConnection, int)`.  
-To stop a service, call `stopService(Intent)` or `stopSelf()` from within the service. Bound services are stopped when all clients unbind.
+### Activity Launch Modes (`android:launchMode` or `Intent` Flags)
+- **`standard` (default):** Creates a new instance on top of the caller's task every time.
+- **`singleTop` (`FLAG_ACTIVITY_SINGLE_TOP`):** Reuses the existing instance **if it is already at the top** of the task, delivering the new `Intent` to `onNewIntent(intent)` instead of creating a duplicate.
+- **`singleTask` (`FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TOP`):** At most one instance in the task; if it already exists lower in the stack, activities above it are popped and `onNewIntent()` is called.
+- **`singleInstance`:** Activity sits alone in its own dedicated task; any activity it launches opens in a separate task.
+- **`singleInstancePerTask` (Android 12+):** Always runs as the root of its task, allowing multiple instances in separate tasks if `FLAG_ACTIVITY_MULTIPLE_TASK` is set.
 
----
+> **Trap:** Inside `onNewIntent(newIntent)`, `Activity.getIntent()` still returns the *original* `Intent` unless you call `setIntent(newIntent)`.
 
-### 11. What is a Bound Service and how is it implemented?
-
-**Answer:**  
-A Bound Service allows components to bind and interact with it. It is implemented by overriding `onBind()` in the Service class and returning an `IBinder` interface for communication. Clients use this binder to call public methods in the service.
-
----
-
-### 12. How do you run a Service in the foreground?
-
-**Answer:**  
-Call `startForeground()` within the service, passing a notification. This keeps the service running even under memory pressure and informs the user that the service is active.
+### Deep Links vs Android App Links
+- **Custom Scheme Deep Links (`myapp://product/42`):** Any app can register the same scheme, triggering an OS disambiguation chooser if multiple apps match.
+- **Android App Links (`https://example.com/product/42` + `android:autoVerify="true"`):** Verified by the OS against `https://example.com/.well-known/assetlinks.json` (matching your app's signing certificate SHA-256). Verified App Links open directly in your app without a chooser.
 
 ---
 
-### 13. What are the lifecycle methods of a Service?
+## 5. Services, Background Limits & Foreground Service Types
 
-**Answer:**  
-Key lifecycle methods include:
-- `onCreate()`: Called when the service is first created.
-- `onStartCommand()`: Called each time the service is started.
-- `onBind()`: Called when a component binds to the service.
-- `onUnbind()`: Called when all clients have unbound.
-- `onDestroy()`: Called when the service is destroyed.
+### Service Types & Lifecycle
+- **Started Service (`startService` / `startForegroundService`):** Runs until `stopSelf()` or `stopService()`. Return `START_STICKY` (restart with null intent), `START_NOT_STICKY` (don't restart), or `START_REDELIVER_INTENT` (restart with last intent) from `onStartCommand()`.
+- **Bound Service (`bindService`):** Client-server interface via `onBind()` returning an `IBinder`; destroyed when all clients unbind (unless also started).
+- **Important:** Services run on the **main thread** by default—offload I/O and CPU work to Coroutines/threads.
 
----
+### Android Version Background & Foreground Restrictions
 
-### 14. How does Android handle service limitations in recent versions?
-
-**Answer:**  
-Recent Android versions impose restrictions on background services to improve battery life. Apps must use foreground services for long-running tasks, and background execution is limited unless the app is in the foreground or has special permissions.
-
----
-
-### 15. What are some best practices for using Services?
-
-**Answer:**  
-- Use foreground services for user-noticeable tasks.
-- Release resources in `onDestroy()`.
-- Avoid long-running operations on the main thread; use worker threads.
-- Handle service restarts gracefully using `START_STICKY`, `START_NOT_STICKY`, or `START_REDELIVER_INTENT` in `onStartCommand()`.
+| Android Version | Key Restriction | Required Pattern |
+| :--- | :--- | :--- |
+| **Android 8.0 (API 26)** | Background apps cannot run background services freely; `startService()` throws `IllegalStateException` in background | Use `WorkManager` for deferrable work; use `startForegroundService()` + call `startForeground()` within ~5s |
+| **Android 12 (API 31)** | Apps in the background generally **cannot start Foreground Services** (`ForegroundServiceStartNotAllowedException`) except specific exemptions (e.g., high-priority FCM, alarm, boot) | Start FGS while app is in foreground or use `WorkManager` expedited work |
+| **Android 13 (API 33)** | Notification requires runtime `POST_NOTIFICATIONS` permission | Request `POST_NOTIFICATIONS` so FGS notification is visible (FGS still runs if denied, though hidden in Settings task manager) |
+| **Android 14 (API 34)** | Mandatory `android:foregroundServiceType` (e.g., `location`, `mediaPlayback`, `dataSync`, `camera`) + matching `FOREGROUND_SERVICE_*` manifest permission + active runtime permissions before `startForeground()` | Declare `ServiceCompat.startForeground(..., type)` and verify runtime prerequisites |
+| **Android 15 (API 35)** | `dataSync` and `mediaProcessing` FGS types capped at **6 hours per 24h** | Override `Service.onTimeout(startId, fgsType)` and immediately call `stopSelf()` to avoid `ForegroundServiceDidNotStopInTimeException` |
 
 ---
 
-### 16. What are the launch modes of an Activity?
+## 6. Broadcast Receivers & Runtime Permissions
 
-**Answer:**  
-Android supports four launch modes for activities, defined in the manifest or via intent flags:
-- **standard:** Default mode; a new instance is created each time.
-- **singleTop:** If the activity is already at the top, no new instance is created.
-- **singleTask:** Only one instance exists in the task; if it exists, it is brought to the front.
-- **singleInstance:** The activity is the only one in its task; other activities launch in a new task.
+### Static vs Dynamic Broadcast Receivers
+- **Static (Manifest-declared):** Android 8.0 (API 26) banned most implicit broadcasts from waking manifest-declared receivers (battery optimization). Only exempted system broadcasts (e.g., `BOOT_COMPLETED`, `LOCALE_CHANGED`) or explicit intents work statically.
+- **Dynamic (`Context.registerReceiver`):** Tied to the registering `Context` lifecycle (register in `onStart()`, unregister in `onStop()` or `onDestroy()`).
+  - **Android 13 (API 33) / Android 14 (API 34+):** Must pass `ContextCompat.RECEIVER_EXPORTED` or `ContextCompat.RECEIVER_NOT_EXPORTED` when registering non-system broadcasts (`SecurityException` on `targetSdk >= 34` if omitted).
+- **Legacy Note:** `LocalBroadcastManager` is **deprecated**—use Kotlin `SharedFlow`/`StateFlow` or repository streams for intra-app communication.
+- **`goAsync()`:** `onReceive()` runs on the main thread (~10s ANR window); call `goAsync()` and finish via `PendingResult.finish()` (or better, enqueue `WorkManager`) for non-trivial work.
 
----
-
-### 17. How do you pass data between Activities?
-
-**Answer:**  
-Data is passed using `Intent` extras. Use `putExtra()` to add data and `getIntent().getExtras()` or `getIntent().getStringExtra()` to retrieve it in the target activity.
-
----
-
-### 18. What is the difference between onSaveInstanceState() and onRestoreInstanceState()?
-
-**Answer:**  
-`onSaveInstanceState()` is called before an activity may be destroyed to save UI state. `onRestoreInstanceState()` is called after `onStart()` to restore the saved state. This helps preserve data during configuration changes like rotation.
+### Runtime Permissions
+Dangerous permissions (Location, Camera, Microphone, Contacts, `POST_NOTIFICATIONS` on API 33+, granular media `READ_MEDIA_IMAGES`/`VIDEO` on API 33+, Selected Photos Access `READ_MEDIA_VISUAL_USER_SELECTED` on API 34+) are requested at runtime using `ActivityResultContracts.RequestPermission` / `RequestMultiplePermissions`:
+1. Check `ContextCompat.checkSelfPermission(...)`.
+2. If `shouldShowRequestPermissionRationale(...)` is `true`, show an educational UI explaining *why* before launching the system dialog.
+3. Handle permanent denial gracefully by guiding the user to App Settings.
 
 ---
 
-### 19. How do you handle configuration changes in Activities?
+## 7. Content Providers & `FileProvider`
 
-**Answer:**  
-Override `onConfigurationChanged()` or use `android:configChanges` in the manifest to handle changes manually. Alternatively, rely on the default behavior and save/restore state using `onSaveInstanceState()` and `onRestoreInstanceState()`.
-
----
-
-### 20. How do you share data between apps using a Content Provider?
-
-**Answer:**  
-Content Providers expose data using a URI. Other apps access data via `ContentResolver` methods like `query()`, `insert()`, `update()`, and `delete()`, using the provider's URI.
+- **Purpose:** Encapsulates structured data behind `content://` URIs (`query()`, `insert()`, `update()`, `delete()`, `getType()`).
+- **Routing & Observation:** `UriMatcher` maps URI patterns to route codes; `ContentResolver.notifyChange(uri, null)` notifies registered `ContentObserver`s.
+- **Securing Providers:** Default `android:exported="false"` unless sharing across apps. If sharing specific files (e.g., photos or PDFs) with external apps, use **`androidx.core.content.FileProvider`** with `FLAG_GRANT_READ_URI_PERMISSION` instead of exposing `file://` URIs (which throw `FileUriExposedException` since Android 7.0 / API 24).
+- **Legacy Note:** `CursorLoader` and `LoaderManager` are **deprecated**—use `ViewModel` + Room `Flow` / Paging 3 instead.
 
 ---
 
-### 21. How do you implement a custom Content Provider?
+## 8. Intents, `PendingIntent` & Background Activity Launches
 
-**Answer:**  
-Extend the `ContentProvider` class and override methods: `onCreate()`, `query()`, `insert()`, `update()`, `delete()`, and `getType()`. Register the provider in `AndroidManifest.xml` with a unique authority.
-
----
-
-### 22. How do you secure a Content Provider?
-
-**Answer:**  
-Restrict access using permissions in the manifest. Use `android:exported="false"` to limit access to your app, or define custom permissions for read/write operations.
+- **Explicit vs Implicit `Intent`:** Explicit specifies target `ComponentName`/`Class`; implicit specifies action/data/category resolved via `<intent-filter>`. Always check `resolveActivity` or handle `ActivityNotFoundException` for implicit external intents.
+- **`PendingIntent` Mutability (API 31+ / 34+):**
+  - Since Android 12 (API 31), every `PendingIntent` **must** specify either **`PendingIntent.FLAG_IMMUTABLE`** (recommended default—prevents malicious apps from mutating wrapped intent extras/actions) or `FLAG_MUTABLE` (only when the recipient must fill in extras, such as inline notification replies or Bubbles).
+  - Android 14 (API 34) restricts creating mutable `PendingIntent`s with implicit `Intent`s (throws `IllegalArgumentException` on `targetSdk 34+`).
+- **Background Activity Launch (BAL) Restrictions:**
+  - Since Android 10 (API 29), apps generally cannot start an Activity from the background (with narrow exemptions such as `PendingIntent` from notifications or `SYSTEM_ALERT_WINDOW`).
+  - Android 14 (API 34) and 15 tighten `PendingIntent` BAL opt-in (`ActivityOptions.setPendingIntentBackgroundActivityStartMode` / `MODE_BACKGROUND_ACTIVITY_START_DENIED` by default) so background creators cannot hijack foreground focus unexpectedly.
 
 ---
 
-### 23. What is a URI Matcher in Content Providers?
+## 9. Binder IPC & AIDL
 
-**Answer:**  
-A `UriMatcher` helps map incoming URI patterns to integer codes, making it easier to handle different types of queries or operations in the provider's methods.
+Android components across process boundaries communicate over the **Binder kernel driver** (`/dev/binder`):
+- **Single-Copy `mmap`:** Data is copied once from sender user space into a kernel-managed `mmap` buffer mapped into the receiver process, with kernel-verified `Binder.getCallingUid()` / `Binder.getCallingPid()`.
+- **1 MB Shared Transaction Buffer:** Every process shares a ~1 MB Binder buffer across **all concurrent** transactions (including `Intent` extras, `onSaveInstanceState` `Bundle`s, and AIDL calls). Exceeding it throws **`TransactionTooLargeException`**. Never pass `Bitmap`s or large lists in `Intent` extras or `Bundle`s—pass a URI, `ParcelFileDescriptor`, or database ID instead.
+- **`Messenger` vs `AIDL`:**
+  - `Messenger`: Simple single-threaded IPC backed by a `Handler` (queues messages sequentially).
+  - `AIDL`: Defines multi-threaded cross-process interfaces with `in`/`out`/`inout` directional tags and `oneway` asynchronous calls; always link an `IBinder.DeathRecipient` to handle remote process crashes (`DeadObjectException`).
+
+*(See [Android Binder IPC & ART Runtime Internals](../../../engineering/growth-and-internals/04_Android_Binder_IPC_and_ART_Internals.md) for the full kernel-level deep dive.)*
 
 ---
 
-### 24. How do you notify data changes in a Content Provider?
+## 10. Memory Leaks & Real-World Production Scenarios
 
-**Answer:**  
-Call `getContext().getContentResolver().notifyChange(uri, null)` after modifying data. Registered observers (like cursors or loaders) will be notified to update their data.
+### Common Lifecycle Memory Leaks
+1. **Static or Singleton holding an `Activity` `Context`:** Use `@ApplicationContext` for app-wide singletons.
+2. **Non-static `Handler` / `Runnable` or `Animator` outliving `onDestroy()`:** Remove callbacks/cancel animators in `onStop()`/`onDestroy()`.
+3. **Observing `LiveData`/`Flow` with Fragment `this` instead of `viewLifecycleOwner`:** Leaks detached Views and creates duplicate collectors.
+4. **Uncancelled `CoroutineScope(Job())`:** Always prefer `viewModelScope` or `lifecycleScope` + `repeatOnLifecycle`.
 
----
-
-## Summary Table
-
-| Component          | Purpose                                 | UI?   |
-|--------------------|-----------------------------------------|-------|
-| Activity           | User interaction, UI screens            | Yes   |
-| Service            | Background tasks                        | No    |
-| Broadcast Receiver | Respond to system/app broadcasts        | No    |
-| Content Provider   | Data sharing between apps               | No    |
+### Real-World Interview Scenarios
+1. **User rotates the screen mid-checkout, then puts the app in the background where the OS kills the process:**
+   - *Rotation:* `ViewModel` survives in `ViewModelStore`; UI rebinds immediately.
+   - *Process Death:* `ViewModel` is destroyed! Because the checkout draft/cart ID was saved in `SavedStateHandle` (and items persisted in Room), when the user returns from Recents, Android recreates the Activity, restores `SavedStateHandle`, and `CheckoutViewModel` reloads the cart cleanly without losing user input.
+2. **App triggers a location-tracking Foreground Service from a background WorkManager job on Android 14:**
+   - Fails with `ForegroundServiceStartNotAllowedException` (Android 12+ background restriction) or `SecurityException` (if `ACCESS_FINE_LOCATION`/`COARSE` wasn't granted yet or `android:foregroundServiceType="location"` + `FOREGROUND_SERVICE_LOCATION` are missing). Start tracking while the app is foregrounded, verify permissions first, or use `WorkManager`'s user-initiated data transfer / expedited jobs where appropriate.
+3. **User denies `POST_NOTIFICATIONS` on Android 13+ or taps a notification while `MainActivity` is already open (`singleTop`):**
+   - Handle `onNewIntent(intent)` by calling `setIntent(intent)` and routing the new deep link into your navigation state/controller so warm-start notification taps actually navigate.

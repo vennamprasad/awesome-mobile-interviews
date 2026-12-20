@@ -1,5 +1,5 @@
-# MVC
+# MVC Architecture (Legacy Reference)
 
-- [MVC Guide](./01_mvc.md)
+- [MVC Architecture Guide](./01_mvc.md)
 
-[Back to Android](../../README.md)
+[⬅️ Back to Architecture Hub](../README.md) | [🤖 Back to Android Hub](../../README.md)

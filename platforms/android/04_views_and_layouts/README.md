@@ -1,6 +1,6 @@
 # 🖼️ Android Classic View System & UI Engineering
 
-> **Comprehensive guide to the Android View system: View vs ViewGroup, Layouts, Custom Views, Measure/Layout/Draw passes, and Touch Event Dispatch.**
+> **Comprehensive guide to the Android View system: View vs ViewGroup, ConstraintLayout, Measure/Layout/Draw passes, RecyclerView internals, Touch Event Dispatch, and View–Compose Interoperability.**
 
 ![AndroidUI](https://img.shields.io/badge/UI-View_System-3DDC84?style=for-the-badge&logo=android)
 ![Layouts](https://img.shields.io/badge/Layout-ConstraintLayout-blue?style=for-the-badge)
@@ -10,15 +10,13 @@
 
 ## 📖 Chapter Index
 
-- **[Android UI Interview Questions & Answers](./01_views_and_layouts.md)**
-  - **1. Core View Hierarchy:** `View` vs `ViewGroup`, View tree hierarchy, inflation process (`LayoutInflater`), and `findViewById` vs View Binding.
-  - **2. Layout Management:** `ConstraintLayout` (chains, barriers, guidelines, ratios, flow), `LinearLayout` (weights and double measurement penalty), `RelativeLayout`, `FrameLayout`, and `CoordinatorLayout`.
-  - **3. Screen Densities & Responsiveness:** Density-independent pixels (`dp`), scale-independent pixels (`sp`), resource qualifiers (`layout-sw600dp`, `drawable-xxhdpi`), and vector drawables (`VectorDrawableCompat`).
-  - **4. The UI Rendering Pipeline:** The 3-phase drawing cycle:
-    1. `onMeasure()`: Parents determine constraints (`MeasureSpec.EXACTLY`, `AT_MOST`, `UNSPECIFIED`) and children measure dimensions.
-    2. `onLayout()`: Parents assign screen coordinates `(left, top, right, bottom)` to children.
-    3. `onDraw()`: Canvas operations, Paint flags, hardware acceleration, and avoiding allocations inside `onDraw`.
-  - **5. Touch Event Dispatch Architecture:** `dispatchTouchEvent()`, `onInterceptTouchEvent()`, `onTouchEvent()`, down-up motion event bubbling, and custom gesture detectors.
+- **[Android Views, Layouts & Rendering Deep Dive](./01_views_and_layouts.md)**
+  - **1. Core View Hierarchy & Binding:** `View` vs `ViewGroup`, `LayoutInflater`, `ViewBinding` vs legacy `DataBinding`, and Fragment leak prevention.
+  - **2. Layouts, Densities & Overdraw:** `ConstraintLayout` (chains, barriers, guidelines), `LinearLayout` weight double-measurement, `ViewStub`/`<merge>`, overdraw debugging, and `dp`/`sp`/qualifiers.
+  - **3. Measure, Layout & Draw Pipeline:** `MeasureSpec` (`EXACTLY`, `AT_MOST`, `UNSPECIFIED`), `requestLayout()` vs `invalidate()`, custom view measurement & state saving (`BaseSavedState`).
+  - **4. `RecyclerView` Recycling Internals:** 4-level cache (`Scrap`, `Cache`, `ViewCacheExtension`, `RecycledViewPool`), `DiffUtil`, `ListAdapter`, `AsyncListDiffer`, and `hasStableIds()`.
+  - **5. Touch Event Dispatch & Nested Scrolling:** `dispatchTouchEvent()`, `onInterceptTouchEvent()`, `onTouchEvent()`, `requestDisallowInterceptTouchEvent()`, gesture conflicts, and `NestedScrollingParent3`.
+  - **6. View–Compose Interoperability:** `ComposeView`, `ViewCompositionStrategy`, `AndroidView` (`onReset`/`onRelease`), and incremental Compose adoption strategy.
 
 ---
 

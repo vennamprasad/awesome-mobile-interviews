@@ -1,160 +1,141 @@
 # 🐘 Gradle Mastery for Android Engineers
 
-> **Target Audience:** Staff Engineers & DevOps focus.
-> **Scope:** Build Speed, Dependency Management, R8, and Custom Plugins.
+> **Target Audience:** Staff Engineers & Build / DevEx Specialists.
+> **Scope:** Kotlin DSL, Version Catalogs, Convention Plugins (`build-logic`), AGP 8+ R8 Full Mode, Configuration Cache, and Cacheable Custom Tasks.
 
 ![Gradle](https://img.shields.io/badge/Make-Gradle-blue?style=for-the-badge&logo=gradle)
 
 ---
 
 ## 📖 Table of Contents
-- [Level 1: The Basics (Groovy vs KTS)](#level-1-the-basics)
-- [Level 2: Build Speed Optimization](#level-2-build-speed-optimization)
-- [Level 3: Dependencies & Version Catalogs](#level-3-dependencies--version-catalogs)
-- [Level 4: R8, ProGuard & Obfuscation](#level-4-r8-proguard--obfuscation)
-- [Level 5: Custom Plugins & CI/CD](#level-5-custom-plugins--cicd)
+- [Level 1: Modern Android Gradle Setup (AGP 8+ & KTS)](#level-1-modern-android-gradle-setup)
+- [Level 2: Build Speed, Configuration Cache & KSP](#level-2-build-speed-configuration-cache--ksp)
+- [Level 3: Version Catalogs & Dependency Conflicts](#level-3-version-catalogs--dependency-conflicts)
+- [Level 4: R8 Full Mode & Resource Shrinking](#level-4-r8-full-mode--resource-shrinking)
+- [Level 5: Convention Plugins (`build-logic`), Cacheable Tasks & CI/CD](#level-5-convention-plugins-cacheable-tasks--cicd)
 
 ---
 
-## Level 1: The Basics
+## Level 1: Modern Android Gradle Setup
 
-### Q1. KTS (Kotlin DSL) vs Groovy?
-**Answer:**
-*   **Groovy**: Dynamic, legacy default. Harder autocomplete.
-*   **KTS**: Statically typed. Excellent IDE support (jump to definition). Compile-time checks. **Preferred for new projects**.
+### Q1. KTS (Kotlin DSL) vs Legacy Groovy?
+- **Kotlin DSL (`.gradle.kts`):** Statically typed, compile-time checked, IDE autocomplete/refactoring—the default for modern Android projects.
+- **Groovy (`.gradle`):** Dynamic, legacy; harder to catch typos or refactor build logic safely.
 
-### Q2. What are `buildTypes` vs `productFlavors`?
-**Answer:**
-*   **Build Types**: Optimization levels (Debug vs Release). Same codebase, different compilation flags.
-*   **Product Flavors**: Functional variations (Free vs Paid, Dev vs Prod API). Can have different source sets (`src/paid/java`).
-*   **Build Variant**: Combination (e.g., `paidRelease`).
-
-### Q3. What is the `settings.gradle.kts` file for?
-**Answer:**
-It defines **which modules** are included in the project build.
-`include(":app", ":domain", ":data")`.
-Also used for `dependencyResolutionManagement` (Repositories).
-
-### Q4. Difference between `implementation` vs `api`?
-**Answer:**
-*   **implementation**: Dependency is hidden from consumers. (Faster build).
-    *   App -> Module A -> Module B. App cannot see Module B classes.
-*   **api**: Dependency is transitively exposed. (Slower build).
-    *   App -> Module A -> Module B. App CAN see Module B classes.
+### Q2. What changed in Android Gradle Plugin (AGP) 8.0+?
+1. **`namespace` in `build.gradle.kts`:** Replaces `package="..."` in `AndroidManifest.xml` for `R` / `BuildConfig` code generation.
+2. **`nonTransitiveRClass = true` (default):** Each module generates `R` entries only for its *own* resources rather than copying transitive library `R` classes, dramatically shrinking compile/DEX size.
+3. **`buildConfig = false` (default):** Enable `buildFeatures { buildConfig = true }` only in modules that actually need generated `BuildConfig` fields.
+4. **R8 Full Mode enabled by default** (`android.enableR8.fullMode=true`).
 
 ---
 
-## Level 2: Build Speed Optimization
+## Level 2: Build Speed, Configuration Cache & KSP
 
-### Q5. How to enable Parallel Builds?
-**Answer:**
-In `gradle.properties`:
+### Q3. Key `gradle.properties` Flags
 ```properties
 org.gradle.parallel=true
 org.gradle.caching=true
-org.gradle.daemon=true
+org.gradle.configuration-cache=true
+# Note: Gradle Daemon is enabled by default since Gradle 3.0
 ```
-Decoupled projects build faster physically.
+*(In large multi-module repos, **Gradle Isolated Projects** allows projects to configure in parallel without mutating each other's models.)*
 
-### Q6. What is the Configuration Cache?
-**Answer:**
-Gradle records the graph of tasks and their inputs.
-If inputs haven't changed, Gradle **skips the configuration phase** entirely and jumps strictly to execution.
-Enable with: `org.gradle.configuration-cache=true`.
+### Q4. How does the Configuration Cache work?
+Gradle serializes the resolved task graph and task inputs after the Configuration phase. On subsequent builds where build scripts and inputs haven't changed, Gradle **skips the entire Configuration phase** and jumps straight to task Execution.
+- **Common violation:** Calling `project` or reading `System.getenv()` eagerly at execution time inside `doLast`, or using eager `tasks.create` / `project.task(...)`. Use `tasks.register(...)` and `Provider` APIs (`providers.environmentVariable(...)`).
 
-### Q7. How to debug a slow build?
-**Answer:**
-Run: `./gradlew assembleDebug --scan`.
-Generates a **Build Scan** URL.
-Inspect:
-1.  **Task Execution**: Which task took longest?
-2.  ** Critical Path**: Which chain of dependencies blocked others?
-3.  **Cache Misses**: Why was a task re-run?
+### Q5. How to debug a slow build?
+Run `./gradlew assembleDebug --scan` (or `--profile`) to inspect:
+1. Configuration vs Execution time.
+2. Critical Path (longest serial dependency chain blocking parallel workers).
+3. Cache misses (which task inputs changed unexpectedly, e.g., dynamic timestamps in `BuildConfig`).
 
-### Q8. What is `kapt` vs `ksp`?
-**Answer:**
-*   **kapt**: Kotlin Annotation Processing Tool. Generates Java stubs. Slow.
-*   **KSP**: Kotlin Symbol Processing. Direct parsing of Kotlin AST. **2x faster**. Use KSP for Room, Glide, Moshi.
+### Q6. Why migrate from `kapt` to `KSP`?
+- **`kapt`:** Generates Java stubs for Kotlin code so Java annotation processors (`javac`) can run—slow and hurts incremental builds.
+- **`KSP` (Kotlin Symbol Processing):** Parses Kotlin symbols directly (up to ~2x faster). Supported by Room, Hilt, Dagger, Moshi, and Koin Annotations.
 
 ---
 
-## Level 3: Dependencies & Version Catalogs
+## Level 3: Version Catalogs & Dependency Conflicts
 
-### Q9. What is a Version Catalog (`libs.versions.toml`)?
-**Answer:**
-Centralized place to manage dependencies.
-**Structure**:
+### Q7. How do you structure a Version Catalog (`gradle/libs.versions.toml`)?
+Include `[versions]`, `[libraries]`, `[bundles]`, and **`[plugins]`** so plugins and libraries share one source of truth across `:app` and `build-logic`:
+
 ```toml
 [versions]
-retrofit = "2.9.0"
+agp = "8.7.0"
+kotlin = "2.1.0"
+retrofit = "2.11.0"
 
 [libraries]
 retrofit = { module = "com.squareup.retrofit2:retrofit", version.ref = "retrofit" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version = "4.12.0" }
 
 [bundles]
 networking = ["retrofit", "okhttp"]
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 ```
-**Usage**: `implementation(libs.retrofit)`
 
-### Q10. How to handle Dependency Conflicts (Duplicate Classes)?
-**Answer:**
-*   **Force**: `implementation("com.example:lib:1.0") { force = true }`
-*   **Exclude**:
-    ```kotlin
-    implementation("com.example:lib:1.0") {
-        exclude(group = "org.json", module = "json")
-    }
-    ```
-*   **Strict**: Use BOM (Bill of Materials) to enforce versions.
-
----
-
-## Level 4: R8, ProGuard & Obfuscation
-
-### Q11. Difference between ProGuard and R8?
-**Answer:**
-*   **ProGuard**: Java tool. Shrinks, Obfuscates, Optimizes bytecode.
-*   **R8**: Google's replacement. Does everything ProGuard does + acts as the D8 compiler (Java -> Dex).
-*   **Advantage**: R8 is faster because it combines Desugaring, Shrinking, and Dexing in one step.
-
-### Q12. Why do we need `proguard-rules.pro`?
-**Answer:**
-To tell R8 **what NOT to obfuscate**.
-If you use Reflection (e.g., GSON, Retrofit), R8 will rename fields (`name` -> `a`), causing matching to fail.
-**Fix**: `-keep class com.example.models.** { *; }`
-
-### Q13. What is "Resource Shrinking"?
-**Answer:**
-Removes unused resources (images, layouts) from the APK.
-`isShrinkResources = true`.
-**Note**: Only works if `isMinifyEnabled = true` (Code shrinking) is also on.
-
----
-
-## Level 5: Custom Plugins & CI/CD
-
-### Q14. How to write a Custom Gradle Plugin?
-**Answer:**
-Create a `buildSrc` directory or a standalone module.
-Class implements `Plugin<Project>`.
+### Q8. How to resolve Dependency Conflicts?
+- **Use a BOM (Bill of Materials):** e.g., `implementation(platform(libs.androidx.compose.bom))`.
+- **`strictly(...)` (replacing deprecated `force = true`):**
 ```kotlin
-class MyPlugin : Plugin<Project> {
-    override fun apply(project: Project) {
-        project.task("hello") {
-            doLast { println("Hello Gradle") }
+implementation("com.example:lib") {
+    version { strictly("1.2.0") }
+}
+```
+- **`exclude`:** Exclude conflicting transitive modules cleanly (`exclude(group = "org.json", module = "json")`).
+
+---
+
+## Level 4: R8 Full Mode & Resource Shrinking
+
+### Q9. What is R8 Full Mode (AGP 8+ Default) vs Compatibility Mode?
+- **R8** performs code shrinking, obfuscation, optimization, desugaring, and DEX compilation in one pipeline.
+- **Full Mode (`android.enableR8.fullMode=true`):** Applies more aggressive optimizations—for example, it does **not** automatically keep default constructors or generic type signatures on classes unless explicitly kept by ProGuard/consumer rules! Reflection-heavy models (Gson) or missing keep rules can break unless using codegen (Kotlinx Serialization / Moshi codegen) or explicit `-keep` rules.
+
+### Q10. Why do we need `proguard-rules.pro` & Resource Shrinking?
+- Use `-keep` / `@Keep` to protect reflection/JNI entry points and keep generic signatures where required.
+- Enable **`isShrinkResources = true`** alongside **`isMinifyEnabled = true`** to strip unused drawables/layouts (`res/raw/keep.xml` can protect dynamically referenced resources).
+
+---
+
+## Level 5: Convention Plugins, Cacheable Tasks & CI/CD
+
+### Q11. How to write Convention Plugins (`build-logic`) & Cacheable Custom Tasks?
+Prefer an included composite build (`includeBuild("build-logic")` in `settings.gradle.kts`) over `buildSrc` so build cache invalidation stays isolated, and annotate custom tasks with **`@CacheableTask`** + lazy **`tasks.register`**:
+
+```kotlin
+@CacheableTask
+abstract class GenerateManifestNotesTask : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val inputDir: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        // Deterministic work using inputDir & outputDir
+    }
+}
+
+class AndroidFeatureConventionPlugin : Plugin<Project> {
+    override fun apply(target: Project) = with(target) {
+        pluginManager.apply("com.android.library")
+        tasks.register<GenerateManifestNotesTask>("generateManifestNotes") {
+            inputDir.set(layout.projectDirectory.dir("notes"))
+            outputDir.set(layout.buildDirectory.dir("generated/notes"))
         }
     }
 }
 ```
 
-### Q15. CI/CD Pipeline optimization?
-**Answer:**
-1.  **Cache Dependencies**: Cache `~/.gradle/caches`.
-2.  **Shallow Clone**: `git clone --depth 1`.
-3.  **Static Analysis Parallelization**: Run Lint, Detekt, and Tests in parallel jobs.
-
-### Q16. Real-Scenario: "Manifest Merger Failed".
-**Debug:**
-Usually two libraries declaring different values for the same attribute (e.g., `android:allowBackup`).
-**Fix:**
-Add `tools:replace="android:allowBackup"` in your App's Manifest.
+### Q12. CI/CD Optimization & Manifest Merger Conflicts
+- **CI Optimization:** Enable remote Gradle Build Cache, cache `~/.gradle/caches` and `~/.gradle/wrapper`, run Lint/Detekt/Unit Tests in parallel jobs, and pass `--no-daemon` only in ephemeral single-invocation containers if memory-constrained.
+- **Manifest Merger Failure:** When two libraries conflict on a manifest attribute (e.g., `android:allowBackup` or `android:exported`), override explicitly in your app's `AndroidManifest.xml` using `tools:replace="android:allowBackup"`.

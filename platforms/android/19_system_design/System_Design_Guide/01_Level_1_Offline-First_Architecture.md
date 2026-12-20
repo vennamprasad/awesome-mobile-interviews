@@ -134,9 +134,11 @@ Do not rely on an unpersisted coroutine launched in `viewModelScope` as the only
 Use **WorkManager** with constraints and exponential backoff:
 
 ```kotlin
-class SyncOutboxWorker(
-    appContext: Context,
-    workerParams: WorkerParameters,
+// Requires HiltWorkerFactory configuration in Application (implements Configuration.Provider)
+@HiltWorker
+class SyncOutboxWorker @AssistedInject constructor(
+    @Assisted appContext: Context,
+    @Assisted workerParams: WorkerParameters,
     private val db: AppDatabase,
     private val api: NotesApi
 ) : CoroutineWorker(appContext, workerParams) {
@@ -161,6 +163,9 @@ class SyncOutboxWorker(
                         } else if (response.code() == 409) {
                             // Conflict detected! Trigger merge strategy
                             handleConflict(mutation, response.errorBody())
+                        } else if (response.code() in 400..499) {
+                            // Unrecoverable client error -> avoid infinite retries
+                            db.outboxDao().markFailed(mutation.id)
                         } else {
                             // 5xx Server Error -> Retry with exponential backoff
                             return@withContext Result.retry()
@@ -189,6 +194,12 @@ class SyncOutboxWorker(
         }
 
         Result.success()
+    }
+
+    private suspend fun handleConflict(mutation: OutboxEntity, errorBody: ResponseBody?) {
+        // Parse server state from errorBody, apply LWW or field-level merge,
+        // update local NoteEntity, and mark/remove the resolved OutboxEntity.
+        db.outboxDao().markFailed(mutation.id)
     }
 }
 ```

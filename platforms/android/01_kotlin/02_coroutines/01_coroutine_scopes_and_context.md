@@ -1,212 +1,128 @@
-## 1. Coroutine Scopes
-**What They Are:**  
-Scopes define the lifecycle and context of coroutines. Structured concurrency ensures coroutines are canceled when their parent scope ends.  
+# ⚡ Coroutine Scopes, Context & Dispatchers
 
-**GlobalScope**:  
-- **Use Case**: Launches coroutines outside any lifecycle (e.g., background tasks that outlive an Activity).  
-- **Caution**: Avoid in Android apps (manual cancellation required; risk of memory leaks).  
-- **Example**:  
-  ```kotlin  
-  GlobalScope.launch {  
-      delay(1000L)  
-      println("GlobalScope: Not tied to lifecycle")  
-  }  
-  ```  
-**runBlocking**:  
-- **Use Case**: Blocks the current thread until coroutines finish (used in `main()` or tests).  
-- **Example**:  
-  ```kotlin  
-  fun main() = runBlocking {  
-      launch {  
-          delay(500L)  
-          println("runBlocking: Main thread waits")  
-      }  
-  }  
-  ```  
+## 1. Coroutine Context & Structured Concurrency
 
-**lifecycleScope (Android)**:  
-- **Use Case**: Tied to an Activity/Fragment lifecycle. Auto-canceled when destroyed.  
-- **Why It Matters**: Prevents memory leaks (no manual cancellation needed).  
-- **Example**:  
-  ```kotlin  
-  class MyActivity : AppCompatActivity() {  
-      override fun onCreate(savedInstanceState: Bundle?) {  
-          lifecycleScope.launch {  
-              fetchData() // Auto-canceled when Activity is destroyed  
-          }  
-      }  
-  }  
-  ```  
+Every coroutine runs in a **`CoroutineScope`** backed by a **`CoroutineContext`**—an indexed set of elements combining:
+- **`Job` / `SupervisorJob`:** Controls lifecycle, parent-child hierarchy, and cancellation propagation.
+- **`CoroutineDispatcher`:** Determines which thread or thread pool executes the coroutine.
+- **`CoroutineName`:** Optional debugging name.
+- **`CoroutineExceptionHandler`:** Handles uncaught exceptions in root `launch` coroutines.
 
-**viewModelScope**:  
-- **Use Case**: Tied to ViewModel lifecycle. Auto-canceled when ViewModel is cleared.  
-- **Why It Matters**: Ensures lifecycle-safe operations (e.g., long-running tasks in ViewModels).  
-- **Example**:  
-  ```kotlin  
-  class MyViewModel : ViewModel() {  
-      init {  
-          viewModelScope.launch {  
-              fetchData() // Auto-canceled when ViewModel is cleared  
-          }  
-      }  
-  }  
-  ```  
+**Structured concurrency** guarantees that a parent scope/job cannot complete until all its children complete, cancelling a parent automatically cancels all descendants, and an uncaught child failure cancels the parent (unless supervised via `SupervisorJob` or `supervisorScope`).
 
 ---
 
-### **2. `delay()` vs. `Thread.sleep()`**  
-**`delay()`**:  
-- **Behavior**: Suspends the coroutine without blocking the thread.  
-- **Use Case**: Non-blocking delays (e.g., animations, timed UI updates).  
-- **Example**:  
-  ```kotlin  
-  launch {  
-      delay(1000L)  
-      println("Non-blocking delay")  
-  }  
-  ```  
+## 2. Coroutine Scopes
 
-**`Thread.sleep()`**:  
-- **Behavior**: Blocks the entire thread (not coroutine-aware).  
-- **Caution**: Avoid on the main thread (causes ANRs in Android).  
+### `viewModelScope` (Android)
+- Tied to `ViewModel` lifecycle (`SupervisorJob() + Dispatchers.Main.immediate`). Automatically cancelled in `ViewModel.onCleared()`.
+```kotlin
+class MyViewModel(private val repository: UserRepository) : ViewModel() {
+    fun load() {
+        viewModelScope.launch {
+            val data = repository.fetchData()
+            _uiState.value = data
+        }
+    }
+}
+```
 
----
+### `lifecycleScope` & `repeatOnLifecycle` (Android)
+- `lifecycleScope` is tied to Activity/Fragment `Lifecycle` and cancelled in `ON_DESTROY`.
+- For UI Flow collection, pair `lifecycleScope` with `repeatOnLifecycle(Lifecycle.State.STARTED)` so collection stops when the UI goes to the background:
+```kotlin
+class MyActivity : AppCompatActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect { render(it) }
+            }
+        }
+    }
+}
+```
 
-### **3. Coroutine Cancellation When Main Thread Ends**  
-**Problem**:  
-Coroutines in `GlobalScope` outlive the main thread unless explicitly canceled.  
+### `runBlocking`
+- Bridges blocking and suspending worlds by **blocking the current thread** until all child coroutines finish. Use in `main()` or tests (prefer `runTest` for coroutine tests), **never** on Android's main thread.
+```kotlin
+fun main() = runBlocking {
+    launch(Dispatchers.IO) {
+        delay(500L)
+        println("IO work on ${Thread.currentThread().name}")
+    }
+    println("Main thread waits until child finishes")
+}
+```
 
-**Solution with `runBlocking`**:  
-```kotlin  
-fun main() = runBlocking {  
-    launch {  
-        delay(1000L)  
-        println("runBlocking ensures this runs")  
-    }  
-    delay(1500L) // Keep scope alive  
-}  
-```  
-**Why It Works**: `runBlocking` keeps the main thread alive until all child coroutines finish.  
-
----
-
-### **4. `runBlocking` Explained**  
-**Purpose**:  
-Bridges blocking and suspending code. Blocks the thread until all child coroutines finish.  
-
-**Example**:  
-```kotlin  
-fun main() = runBlocking {  
-    launch(Dispatchers.IO) {  
-        // Background task  
-        println("IO Dispatcher: ${Thread.currentThread().name}")  
-    }  
-    println("Main thread blocked until child completes")  
-}  
-```  
-**Why It Matters**: Essential for testing or blocking the main thread until async work completes.  
+### `GlobalScope` (Avoid in App Code)
+- Bound to no `Job` or lifecycle (`EmptyCoroutineContext`). Marked `@DelicateCoroutinesApi` because coroutines launched on it outlive screens, leak memory, and break structured concurrency. Prefer `viewModelScope`, `lifecycleScope`, or an application-scoped `CoroutineScope(SupervisorJob() + Dispatchers.Default)` injected via DI.
 
 ---
 
-### **5. `launch(Dispatchers.IO)` in `runBlocking`**  
-**`Dispatchers.IO`**:  
-- **Use Case**: For blocking IO tasks (e.g., disk/network).  
-- **Example**:  
-  ```kotlin  
-  launch(Dispatchers.IO) {  
-      val result = fetchDataFromNetwork()  
-      println("Result: $result")  
-  }  
-  ```  
-**Why It Matters**: Prevents blocking the main thread (critical for Android UI responsiveness).  
+## 3. Dispatchers
+
+| Dispatcher | Threading / Pool | Use Case |
+| :--- | :--- | :--- |
+| **`Dispatchers.Main`** | Android UI Looper thread | Updating Views / Compose state |
+| **`Dispatchers.Main.immediate`** | Executes immediately if already on Main thread | Default for `viewModelScope` and `lifecycleScope` (avoids extra frame dispatch) |
+| **`Dispatchers.IO`** | Elastic pool (min 64 threads or core count) | Blocking disk/file I/O, Room/SQLite, legacy blocking network APIs |
+| **`Dispatchers.Default`** | CPU-core-sized pool (min 2 threads) | CPU-bound work (JSON parsing, sorting, bitmap math, diffing) |
+| **`Dispatchers.Unconfined`** | Starts in caller thread, resumes in whatever thread suspended | Specialized framework/testing use only; avoid in production business logic |
 
 ---
 
-### **6. Job, withTimeout, and Cancellation**  
-**`Job` Interface**:  
-- **Function**: Manages coroutine lifecycle (cancel, join).  
-- **Example**:  
-  ```kotlin  
-  val job = launch {  
-      repeat(1000) { i ->  
-          println("Job: $i")  
-          delay(500L)  
-      }  
-  }  
-  job.cancel() // Cancel after 1.2s  
-  ```  
+## 4. `delay()` vs `Thread.sleep()`
 
-**`withTimeout`**:  
-- **Use Case**: Cancels coroutines exceeding a time limit.  
-- **Example**:  
-  ```kotlin  
-  withTimeout(1300L) {  
-      repeat(1000) {  
-          delay(400L)  
-          println("This repeats until timeout")  
-      }  
-  }  
-  ```  
+- **`delay()`**: Suspends the coroutine without blocking the underlying thread, freeing the thread for other coroutines.
+- **`Thread.sleep()`**: Blocks the OS thread completely and is not cooperatively cancellable; calling it on `Dispatchers.Main` causes frame drops and ANRs.
 
 ---
 
-### **7. `async/await` for Concurrent Tasks**  
-**`async`**:  
-- **Use Case**: Runs tasks concurrently and returns a result.  
-- **Example**:  
-  ```kotlin  
-  val result1 = async { fetchUser() }  
-  val result2 = async { fetchOrders() }  
-  println("Combined Result: ${result1.await()} + ${result2.await()}")  
-  ```  
-**Why It Matters**: Efficiently combines results from multiple network/API calls.  
+## 5. `Job`, Cancellation, and `withTimeout`
+
+```kotlin
+suspend fun demoCancellation() = coroutineScope {
+    val job = launch {
+        repeat(10) { i ->
+            println("Tick $i")
+            delay(500L)
+        }
+    }
+    delay(1_200L)
+    job.cancelAndJoin() // Cancels after ~1.2s and waits for cleanup
+}
+```
+
+### `withTimeout` / `withTimeoutOrNull`
+- `withTimeout(ms)` cancels the block and throws `TimeoutCancellationException` (a subclass of `CancellationException`) if exceeded.
+- `withTimeoutOrNull(ms)` returns `null` instead of throwing, which is often safer when timeouts shouldn't cancel an enclosing scope.
+
+```kotlin
+val result = withTimeoutOrNull(1_300L) {
+    api.fetchConfig()
+}
+```
 
 ---
 
-### **8. `lifecycleScope` & `viewModelScope` in Android**  
-**`lifecycleScope`**:  
-- **Use Case**: Tied to Activity/Fragment lifecycle. Auto-canceled when destroyed.  
-- **Example**:  
-  ```kotlin  
-  lifecycleScope.launch {  
-      val data = fetchData()  
-      updateUI(data)  
-  }  
-  ```  
+## 6. `async` / `await` Inside `coroutineScope`
 
-**`viewModelScope`**:  
-- **Use Case**: Tied to ViewModel lifecycle. Auto-canceled when cleared.  
-- **Example**:  
-  ```kotlin  
-  viewModelScope.launch {  
-      val result = processInBackground()  
-      _uiState.value = result  
-  }  
-  ```  
+Always launch parallel `async` children inside a `coroutineScope` (or `supervisorScope`) so structured concurrency cleans up siblings if one fails or the caller is cancelled:
+
+```kotlin
+suspend fun loadSummary(): Summary = coroutineScope {
+    val user = async { fetchUser() }
+    val orders = async { fetchOrders() }
+    Summary(user.await(), orders.await())
+}
+```
 
 ---
 
-### **Best Practices**  
-1. **Avoid `GlobalScope`**: Use lifecycle-aware scopes to prevent memory leaks.  
-2. **Use Appropriate Dispatchers**:  
-   - `Dispatchers.Main` for UI updates.  
-   - `Dispatchers.IO` for disk/network.  
-   - `Dispatchers.Default` for CPU-intensive tasks.  
-3. **Cancel Coroutines Explicitly**: Cancel jobs when no longer needed.  
-4. **Handle Exceptions**: Use `try/catch` with `async` or `CoroutineExceptionHandler`.  
+## Best Practices & Common Pitfalls
 
----
-
-### **Common Pitfalls**  
-- **Blocking the Main Thread**: Never use `Thread.sleep()` or long sync tasks on the main thread.  
-- **Ignoring Cancellation**: Failing to cancel coroutines leads to memory leaks.  
-- **Misusing Dispatchers**: Using `Dispatchers.Main` for IO tasks causes ANRs.  
-
----
-
-### **Conclusion**
-Kotlin Coroutines streamline asynchronous programming with structured concurrency. For Android, prioritize `lifecycleScope` and `viewModelScope` to ensure lifecycle safety. By mastering scopes, dispatchers, and cancellation, you can build responsive, efficient apps while avoiding common pitfalls.
-
----
-
-# Real-World Problems & Solutions
+1. **Avoid `GlobalScope` and unparented `CoroutineScope(Job())`:** Always tie coroutines to a managed lifecycle scope.
+2. **Switch dispatchers inside `suspend` functions:** Repository/data sources should be **main-safe** via `withContext(Dispatchers.IO)` or `withContext(Dispatchers.Default)` rather than forcing callers to remember dispatchers.
+3. **Understand exception rules:** `CoroutineExceptionHandler` only handles uncaught exceptions in **root `launch`** coroutines—it does **not** catch exceptions thrown by `async` (those surface on `await()` or cancel the parent `Job`) or nested child coroutines.
+4. **Never swallow `CancellationException`:** In `catch (e: Exception)` blocks, always check `if (e is CancellationException) throw e`.

@@ -1,6 +1,6 @@
 # 📚 Popular Android Third-Party Libraries
 
-> **Essential open-source networking, image loading, dependency injection, and utility libraries standard across Android production codebases.**
+> **Essential open-source networking, image loading, serialization, testing, and debugging libraries standard across modern Android production codebases.**
 
 ![Libraries](https://img.shields.io/badge/Android-Libraries-orange?style=for-the-badge&logo=android)
 ![OpenSource](https://img.shields.io/badge/Ecosystem-Open_Source-blue?style=for-the-badge)
@@ -11,18 +11,20 @@
 
 - **[Android Libraries Interview Guide](./01_android_libraries_guide.md)**
   - **Networking:**
-    - **[Retrofit](https://square.github.io/retrofit/):** REST client interface mapping, OkHttp converters (Moshi/Gson/KotlinX Serialization), custom CallAdapters.
-    - **[OkHttp](https://square.github.io/okhttp/):** HTTP/2 client, connection pooling, cache control headers, app vs network interceptors, certificate pinning.
+    - **[Retrofit](https://square.github.io/retrofit/):** REST client interface mapping, Retrofit converters (`converter-kotlinx-serialization`, Moshi, Gson), custom `CallAdapter`s.
+    - **[OkHttp](https://square.github.io/okhttp/):** HTTP/2 client, connection pooling, cache control headers, application vs network interceptors, certificate pinning.
   - **Image Loading:**
-    - **[Coil](https://coil-kt.github.io/coil/):** Modern Kotlin-first image loader built natively for Coroutines and Jetpack Compose.
-    - **[Glide](https://bumptech.github.io/glide/):** High-performance image loading with bitmap recycling and memory disk caching.
+    - **[Coil (Coil 3)](https://coil-kt.github.io/coil/):** Kotlin-first image loader (`io.coil-kt.coil3`) built on Coroutines, Compose (`AsyncImage`), KMP, and decoupled network backends (`coil-network-okhttp` / `coil-network-ktor3`).
+    - **[Glide](https://bumptech.github.io/glide/):** Mature View/Compose image loading with bitmap pooling and disk/memory caching.
   - **JSON Serialization:**
-    - **KotlinX Serialization:** Reflection-free compiler plugin serialization.
-    - **Moshi:** Modern JVM JSON library with codegen and streaming support.
+    - **Kotlinx Serialization:** Reflection-free compiler plugin serialization (supports KMP).
+    - **Moshi:** Modern JVM JSON library with KSP codegen and streaming support.
   - **Logging & Debugging:**
     - **Timber:** Extensible logging utility preventing debug logs leaking to release builds.
     - **LeakCanary:** Automatic memory leak detection in debug builds.
-    - **Flipper / Chucker:** On-device and desktop network inspection tools.
+    - **Android Studio Network Inspector / Chucker:** Built-in IDE HTTP profiling and on-device debug HTTP inspection *(note: Meta **Flipper** has been deprecated/archived).*
+
+*(For Dependency Injection, see [10. Dependency Injection](../10_dependency_injection/README.md); for Media3/ExoPlayer, see [14. Media & Video Streaming](../14_media_and_streaming/README.md).)*
 
 ---
 
@@ -31,6 +33,6 @@
 | Task | Recommended Modern Choice | Legacy / Alternative | Trade-off |
 | :--- | :--- | :--- | :--- |
 | **Networking** | Retrofit + OkHttp | Ktor Client | Ktor is multiplatform (KMP), while Retrofit is Android/JVM optimized. |
-| **JSON Parsing** | KotlinX Serialization | Moshi / Gson | KotlinX Serialization supports generated and reflection-free paths plus KMP. Moshi/Gson trade-offs depend on reflection mode, configuration, and runtime. |
-| **Image Loading** | Coil | Glide / Picasso | Coil is Kotlin-first and Compose-friendly. Network fetching depends on the configured HTTP client and adapter. |
+| **JSON Parsing** | Kotlinx Serialization | Moshi / Gson | Kotlinx Serialization supports compile-time codegen, null safety, and KMP; Gson relies on reflection and ignores Kotlin non-null/default semantics. |
+| **Image Loading** | Coil 3 | Glide / Picasso *(Legacy)* | Coil 3 is Kotlin/Compose-first with KMP support and explicit network engine artifacts. |
 | **Memory Leaks** | LeakCanary | Android Studio Profiler | LeakCanary runs automatically during QA/debug; profilers require manual heap dump analysis. |

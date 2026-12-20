@@ -1,6 +1,6 @@
-# 🎨 Android UX (User Experience) Interview Guide
-> **Targeted for Senior Android Developer / Product Engineer Roles**
-> **Note:** UX is not just design; it's about flow, feedback, and accessibility.
+# 🎨 Android UX (User Experience) & Material Design 3
+> **Targeted for Mid – Senior Android Developer / Product Engineer Roles**
+> **Note:** Covers Material 3 (Dynamic Color, tonal palettes, typography), Accessibility (a11y), Predictive Back, Edge-to-Edge, and Adaptive Large Screen / Foldable layouts.
 
 ![UX](https://img.shields.io/badge/Topic-UX_Design-FF61F6?style=for-the-badge&logo=materialdesign&logoColor=white)
 ![Accessibility](https://img.shields.io/badge/Focus-Accessibility-blue?style=for-the-badge)
@@ -9,60 +9,71 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Material Design (M2 vs M3)](#-1-material-design)
-- [2. Accessibility (a11y)](#-2-accessibility)
-- [3. Navigation Patterns](#-3-navigation)
-- [4. Dark Mode & Theming](#-4-theming)
-- [5. Feedback & Micro-interactions](#-5-feedback)
+- [1. Material Design 2 vs Material Design 3 (Material You)](#1-material-design-2-vs-material-design-3-material-you)
+- [2. Accessibility (a11y) in Views & Compose](#2-accessibility-a11y-in-views--compose)
+- [3. Navigation UX, Predictive Back & Edge-to-Edge](#3-navigation-ux-predictive-back--edge-to-edge)
+- [4. Dark Mode & System Theming](#4-dark-mode--system-theming)
+- [5. Large Screens, Foldables & Micro-Interactions](#5-large-screens-foldables--micro-interactions)
 
 ---
 
-## ✅ Overview
+## 1. Material Design 2 vs Material Design 3 (Material You)
 
-**User Experience (UX)** in Android is driven by Google's **Material Design** guidelines. It focuses on clean layouts, intuitive navigation, and responsive interactions.
+| Aspect | Material 2 (Legacy) | Material 3 (Modern) |
+| :--- | :--- | :--- |
+| **Color System** | `primary`, `secondary`, `background`, `surface` | Tonal palettes (`primary`, `primaryContainer`, `surfaceContainerLowest..Highest`, `outlineVariant`) |
+| **Personalization** | Static brand palette | **Dynamic Color** (`dynamicLightColorScheme` / `dynamicDarkColorScheme` on Android 12+ / API 31+) |
+| **Elevation** | Drop shadows only | Tonal surface color elevation + subtle shadows |
+| **Typography & Shapes** | `h1..body1..caption` | `displayLarge`, `headlineMedium`, `titleMedium`, `bodyLarge`, `labelSmall`; rounded pill shapes |
 
 ---
 
-## 🧩 Interview Questions (Q&A)
+## 2. Accessibility (a11y) in Views & Compose
 
-### 1. Material Design
+Designing for accessibility ensures users relying on **TalkBack**, Switch Access, Voice Access, and large fonts can navigate every flow reliably (and improves overall product quality and Play Store compliance).
 
-#### Material 2 vs Material 3 (You)?
-*   **Material 2:** Shadow-heavy, geometric, standard colors.
-*   **Material 3 (Material You):** Dynamic Color (extracts colors from user wallpaper), flat, large rounded corners, pill-shaped buttons. Personalized to the user.
+### Key Accessibility Requirements
+1. **Touch Target Size:** Minimum **`48dp x 48dp`** for all interactive controls (Compose Material components expand touch targets automatically via `minimumInteractiveComponentSize`).
+2. **Color Contrast (WCAG AA):** At least **4.5:1** for normal text and **3:1** for large text ($\ge 18\text{sp}$ or $\ge 14\text{sp}$ bold) and non-text UI components/icons.
+3. **Font Scaling:** Always use **`sp`** for text (Android 14+ applies **non-linear font scaling** up to 200% so headlines don't break layouts).
+4. **Meaningful Labels & Semantics:**
+   - **Views:** Set `android:contentDescription` on meaningful `ImageView`/`ImageButton`s (`@null` + `importantForAccessibility="no"` for decorative graphics), and use `accessibilityTraversalBefore`/`After` to fix reading order.
+   - **Compose:**
+```kotlin
+Card(
+    modifier = Modifier
+        .clickable(onClickLabel = "Open order details", onClick = onOpen)
+        .semantics(mergeDescendants = true) {} // Reads card title + subtitle as one unit
+) {
+    Text("Order #42", modifier = Modifier.semantics { heading() })
+    Text("Delivered today")
+}
+```
+5. **Testing:** Verify screens with **TalkBack** enabled, **Accessibility Scanner**, and Compose semantics tests (`onNodeWithContentDescription`).
 
-### 2. Accessibility (a11y)
+---
 
-#### Why is it important?
-Allows users with disabilities (vision, hearing, motor) to use your app. Correct implementation improves SEO/Search ranking too.
+## 3. Navigation UX, Predictive Back & Edge-to-Edge
 
-#### Key Implementations?
-1.  **`contentDescription`:** For ImageViews/Icons. "Submit Button" instead of "arrow_right.png".
-2.  **Touch Targets:** Minimum **48x48dp** for clickable elements.
-3.  **Color Contrast:** Text vs Background ratio (4.5:1 for normal text).
-4.  **TalkBack:** Test your app with screen reader enabled.
+- **Responsive Navigation:** Use `NavigationBar` (3–5 top-level destinations on compact phones), `NavigationRail` on medium/expanded screens (tablets/foldables), and `NavigationDrawer` when there are >5 top-level sections (`NavigationSuiteScaffold` automates switching).
+- **Predictive Back (Android 14+ / API 34+):** Opt in with `android:enableOnBackInvokedCallback="true"` and use Compose `PredictiveBackHandler` or `OnBackPressedDispatcher` (`OnBackPressedCallback`) so users see live peek animations back to Home or previous screens.
+- **Edge-to-Edge (Mandatory Default on Android 15 / API 35+):** Call `enableEdgeToEdge()` in `ComponentActivity.onCreate()` and apply `WindowInsets` (`Scaffold` `innerPadding`, `imePadding()`, `safeDrawingPadding()`) so content never draws underneath system navigation or status bars unintentionally.
 
-### 3. Navigation
+---
 
-#### Patterns?
-*   **Bottom Navigation:** Top-level destinations (3-5 items).
-*   **Navigation Drawer:** Many top-level destinations (>5) or secondary features.
-*   **Tabs:** Information of the same hierarchy.
-*   **Back Stack:** System Back button must logically return to previous state.
+## 4. Dark Mode & System Theming
 
-### 4. Theming
+- **Use `Theme.Material3.DayNight`** (Views) and **`isSystemInDarkTheme()`** (Compose) with `values-night` resources or M3 `darkColorScheme` tokens—avoid relying on legacy `android:forceDarkAllowed="true"` (Android 13+ uses `isLightTheme` / algorithmic darkening only as a fallback when no dark theme exists).
+- **Avoid pure `#000000` backgrounds** for layered Material surfaces unless designing an explicit AMOLED high-contrast mode: dark gray tonal surfaces (`#141218` / `surfaceContainer`) preserve depth hierarchy and reduce eye strain/haloing on OLED displays.
 
-#### Handling Dark Mode?
-*   **Force Dark:** `android:forceDarkAllowed="true"` (Quick fix, not recommended).
-*   **Custom Implementation:**
-    *   `values-night` resource folder.
-    *   Use Theme Attributes (`?attr/colorSurface`) instead of hardcoded colors (`#FFFFFF`).
-    *   Check `Configuration.UI_MODE_NIGHT_MASK`.
+---
 
-### 5. Feedback
+## 5. Large Screens, Foldables & Micro-Interactions
 
-#### Micro-interactions?
-Subtle animations or haptics that acknowledge user action.
-*   **Ripple Effect:** Standard click feedback.
-*   **Haptic Feedback:** `view.performHapticFeedback()`.
-*   **Snackbar/Toast:** transient messages. Use Snackbar for actionable messages (e.g., "Deleted. Undo?").
+### Large Screens & Foldables
+- **`WindowSizeClass` (`Compact`, `Medium`, `Expanded`):** Adapt layout structure dynamically (e.g., single-column list on `Compact`, two-pane **`ListDetailPaneScaffold`** on `Expanded`), never locking orientation or assuming phone aspect ratios.
+- **Jetpack `WindowManager` (`WindowInfoTracker`):** Observe `FoldingFeature` (`State.HALF_OPENED`, `Orientation.HORIZONTAL` / `VERTICAL`) to adjust camera/video controls cleanly around physical hinges (tabletop & book postures).
+
+### Micro-Interactions & Feedback
+- **Ripples & Haptics:** Standard Material ripples + `HapticFeedbackConstants` (`view.performHapticFeedback(...)` or `LocalHapticFeedback.current.performHapticFeedback(HapticFeedbackType.LongPress)`).
+- **Loading & Feedback:** Use **Snackbar** for transient feedback with optional actions (`Undo` / `Retry`), and deterministic skeleton shimmer placeholders instead of blocking full-screen spinners where layout structure is known.

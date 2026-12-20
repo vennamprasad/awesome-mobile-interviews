@@ -103,13 +103,13 @@ Abstracts reading data from a URI.
 *   `FileDataSource`: Reads from Local Storage.
 *   `AssetDataSource`: Reads from APK assets.
 
-### Q14. What is a `MediaSource`?
+### Q14. What is a `MediaSource` (and Media3 `MediaItem` Playlists)?
 **Answer:**
-Defines *structure* of media.
+Defines the *structure* of media (note: modern **AndroidX Media3** uses `androidx.media3.exoplayer.*` and `androidx.media3.common.MediaItem`):
 *   `ProgressiveMediaSource`: Generic files (MP4, MP3).
-*   `HlsMediaSource`: HLS streams (.m3u8).
-*   `DashMediaSource`: DASH streams (.mpd).
-*   `ConcatenatingMediaSource`: Plays multiple sources sequentially (Playlist).
+*   `HlsMediaSource`: HLS streams (`.mmu8` / `.m3u8`).
+*   `DashMediaSource`: DASH streams (`.mpd`).
+*   **Playlists (Replacing deprecated `ConcatenatingMediaSource`):** Use `player.setMediaItems(...)` / `player.addMediaItem(...)` directly on `ExoPlayer` instead of legacy `ConcatenatingMediaSource`.
 
 ### Q15. How does `TrackSelection` work for Adaptive Streaming?
 **Answer:**
@@ -132,9 +132,9 @@ Default values:
 **Answer:**
 A factory creating array of Renderers. You can subclass this to inject a **Custom Renderer** (e.g., an FFmpeg audio decoder extension).
 
-### Q19. How does `ConcatenatingMediaSource` handle seamless loops?
+### Q19. How does ExoPlayer handle seamless loops and playlists?
 **Answer:**
-It prepares the *next* video while the *current* video is playing. When current ends, the renderer instantly switches buffers to the next source, achieving gapless playback.
+Use `player.repeatMode = Player.REPEAT_MODE_ONE` (or `setMediaItems(...)` with `REPEAT_MODE_ALL`) instead of deprecated `ConcatenatingMediaSource`. ExoPlayer pre-buffers the next `MediaItem` while the current item is playing so transitions are gapless when decoder/track formats match.
 
 ### Q20. What is the structure of HLS in ExoPlayer?
 **Answer:**
@@ -159,15 +159,23 @@ Use `DownloadManager`.
 A wrapper around `UpstreamDataSource`.
 *   **Read**: Checks `SimpleCache`. If hit -> Return File. If miss -> Call Network -> Write to Cache -> Return Data.
 
-### Q23. How do you pre-cache the first 10 seconds of a video in a Feed (TikTok style)?
+### Q23. How do you pre-cache the first few megabytes or seconds of a video in a Feed (TikTok style)?
 **Answer:**
-Use `Preloading`.
-Create a `CacheDataSource` and call `dataSource.open(DataSpec(uri, 0, 10MB))`.
-Do this for the *next* few items in the feed list.
+Use Media3 **`DefaultPreloadManager`** / `PreloadMediaSource` (or **`CacheWriter`** on a background coroutine for byte-range prefetching):
+```kotlin
+val cacheDataSource = cacheDataSourceFactory.createDataSource()
+val dataSpec = DataSpec.Builder()
+    .setUri(uri)
+    .setLength(2L * 1024 * 1024) // Pre-cache first 2 MB
+    .build()
+CacheWriter(cacheDataSource, dataSpec, /* temporaryBuffer = */ null, /* progressListener = */ null).cache()
+```
+Preload the next 1–2 items ahead of the current feed position on `Dispatchers.IO`.
 
-### Q24. How to clear the Cache?
+### Q24. How to clear or release `SimpleCache`?
 **Answer:**
-Call `SimpleCache.release()`. Or use an `Evictor` (e.g., `LeastRecentlyUsedCacheEvictor(100MB)`) to automatically delete old files when full.
+- **`simpleCache.release()`** closes the cache index and releases the directory lock (call on teardown)—it does **not** delete cached media files!
+- To **delete** cached content, call **`simpleCache.removeResource(key)`** for a single item, **`SimpleCache.delete(cacheDir, databaseProvider)`** when no `SimpleCache` instance holds the lock, or configure `LeastRecentlyUsedCacheEvictor(maxBytes)` for automatic LRU eviction.
 
 ### Q25. Can you use OkHttp with ExoPlayer?
 **Answer:**
@@ -185,11 +193,11 @@ Yes. Use `OkHttpDataSource.Factory`.
 *   **CacheSpan**: A contiguous block of cached bytes for a specific file.
 *   **Evictor**: The logic deciding *which* Span to delete when disk is full (LRU usually).
 
-### Q28. How to handle "Seek" efficiently?
+### Q28. How to handle "Seek" efficiently (`SeekParameters`)?
 **Answer:**
-Video frames are I-frames (Keyframes) and P-frames (Diffs).
-*   **Exact Seek**: Decodes from previous I-frame to exact time (Slow).
-*   **Closest Sync**: Jumps to nearest I-frame (Fast). ExoPlayer uses `SeekParameters.CLOSEST_SYNC` by default.
+Video streams consist of I-frames (keyframes) and predicted P/B-frames:
+*   **Exact Seek (`SeekParameters.EXACT` — `SeekParameters.DEFAULT`):** ExoPlayer uses `SeekParameters.EXACT` by default (`DEFAULT == EXACT`), seeking to the preceding keyframe and decoding forward to the exact timestamp (frame-accurate, higher CPU cost during rapid scrubbing).
+*   **Sync Seek (`SeekParameters.CLOSEST_SYNC` / `PREVIOUS_SYNC`):** Jumps directly to the nearest keyframe without decoding intermediate frames—much faster for live timeline scrubbing (`player.setSeekParameters(SeekParameters.CLOSEST_SYNC)` while dragging, restoring `DEFAULT` on release).
 
 ### Q29. Why does existing buffer get discarded when switching qualities?
 **Answer:**
@@ -221,8 +229,8 @@ val item = MediaItem.Builder().setUri(uri).setDrmConfiguration(drmConfig).build(
 ### Q33. What is an Offline License?
 **Answer:**
 Allows playing DRM content without internet (Airplane mode).
-*   **Process**: Request `OfflineLicenseHelper.downloadLicense()`. Store the `keySetId` securely.
-*   **Playback**: Create player with `setDrmKeySetId(cachedKeySetId)`.
+*   **Process:** Request `OfflineLicenseHelper.downloadLicense()`. Store the returned `keySetId` securely.
+*   **Playback:** Attach the key set ID via `MediaItem.DrmConfiguration.Builder(C.WIDEVINE_UUID).setKeySetId(cachedKeySetId).build()`.
 
 ### Q34. Can you take screenshots of DRM content?
 **Answer:**
@@ -269,8 +277,7 @@ Don't use `PlayerView`'s default controls.
 
 ### Q42. How to integrate Ads (IMA)?
 **Answer:**
-Use the `exo-player-ima` extension.
-Wrap your `MediaSource` in an `AdsMediaSource`. It handles pausing content, playing VAST/VPAID ad, and resuming content.
+Use Media3's **`androidx.media3:media3-exoplayer-ima`** (`ImaAdsLoader`) paired with `DefaultMediaSourceFactory.setLocalAdInsertionComponents(...)` and `PlayerView`. It handles pausing main content, playing VAST/VMAP/VPAID ads, and resuming seamlessly.
 
 ### Q43. What is `Tunneling` mode?
 **Answer:**
@@ -278,16 +285,15 @@ Syncs audio and video directly in the hardware layer (Audio DSP and Video Decode
 **Pros**: Saves battery, better AV sync on TVs.
 **Cons**: Complex to support on all devices.
 
-### Q44. How to support FLAC or FFmpeg codecs?
+### Q44. How to support FLAC or FFmpeg software codecs?
 **Answer:**
-Depend on `extension-ffmpeg` or `extension-flac`.
-You must initialize `DefaultRenderersFactory` passing `EXTENSION_RENDERER_MODE_ON`.
+Bundle Media3 decoder extensions (`media3-decoder-flac` or an FFmpeg Media3 decoder module) and configure `DefaultRenderersFactory(context).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)`.
 
-### Q45. How to synchronize lyrics with audio?
+### Q45. How to synchronize subtitles or lyrics with audio?
 **Answer:**
-*   **Side-loaded**: Add a subtitle track (`MediaItem.Subtitle`).
-*   **Event Handling**: Listen to `onCues(List<Cue>)`.
-*   **Custom**: If JSON lyrics, parse loop and match `player.currentPosition` with timestamps.
+*   **Side-loaded:** Attach `MediaItem.SubtitleConfiguration.Builder(subtitleUri)...build()` to `MediaItem.Builder.setSubtitleConfigurations(...)` (replacing deprecated `MediaItem.Subtitle`).
+*   **Event Handling:** Listen to `Player.Listener.onCues(CueGroup)`.
+*   **Custom:** For synced JSON lyrics, poll `player.currentPosition` on a coroutine/frame ticker against parsed timestamps.
 
 ### Q46. Implementing "Picture in Picture" (PiP)?
 **Answer:**
@@ -299,9 +305,9 @@ You must initialize `DefaultRenderersFactory` passing `EXTENSION_RENDERER_MODE_O
 **Answer:**
 Use `SphericalGLSurfaceView`. ExoPlayer supports VR projection formats (Equirectangular).
 
-### Q48. What is `DownloadService` foreground requirement?
+### Q48. How do background playback and `DownloadService` work with Foreground Services?
 **Answer:**
-Downloads must run in a Foreground Service (Notification required) so the OS doesn't kill the process in doze mode.
+Both **`MediaSessionService`** (for background audio/media playback, paired with `MediaController` and notification controls) and **`DownloadService`** run inside typed Foreground Services (`android:foregroundServiceType="mediaPlayback"` or `"dataSync"` on Android 14+) so the OS preserves playback/downloads when the app leaves the foreground.
 
 ### Q49. How to get metadata (ID3 tags) from stream?
 **Answer:**
@@ -332,15 +338,15 @@ player.setAudioAttributes(attr, true) // handleAudioFocus = true
 **Fix:** Wrap call in `Handler(Looper.getMainLooper()).post { ... }`.
 
 ### Q53. App crashes with OOM (Out Of Memory) when scrolling a Feed of videos.
-**Debug:** You are creating a `new ExoPlayer()` for every Release row. Each player allocates buffers.
+**Debug:** You are creating a new `ExoPlayer.Builder(context).build()` for every `RecyclerView` row or Compose item. Each player allocates native codec/memory buffers.
 **Fix:**
-1.  **Recycling**: Only keep 1 or 2 Player instances globally. Attach/Detach them to Views as user scrolls (`PlayerView.setPlayer(null)`).
-2.  **Release**: Call `player.release()` instantly when holder is recycled.
+1.  **Pooling / Recycling:** Keep only 1 (or 2 for pre-warming) `ExoPlayer` instances globally, attaching/detaching surfaces as the user scrolls (`PlayerView.setPlayer(null)` / `AndroidView`).
+2.  **Release:** Call `player.release()` when the feed/screen is disposed.
 
 ### Q54. HLS Stream stalls repeatedly at 99%.
 **Debug:** A discontinuity in the HLS segments (Sequence number mismatch) or CDN failure for the specific segment.
 **Fix:** Check `onPlayerError`. If behind live window, call `player.seekToDefaultPosition()`.
 
 ### Q55. User hears audio glitch when looping a short video.
-**Debug:** `GAPLESS` support depends on device decoder.
-**Fix:** Use `Transcoding` to combine loop iterations into one longer file, or use `ConcatenatingMediaSource` with the same file added multiple times.
+**Debug:** `GAPLESS` looping depends on matching audio encoder padding and device decoder reset behavior.
+**Fix:** Use `player.repeatMode = Player.REPEAT_MODE_ONE` (or `player.setMediaItems(...)` with `REPEAT_MODE_ALL`), or transcode seamless loop padding into a single asset.

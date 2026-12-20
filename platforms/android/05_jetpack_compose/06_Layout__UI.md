@@ -23,9 +23,14 @@ fun ModifierExample() {
 ```
 
 **Common Modifiers:**
-- Layout: `size`, `padding`, `fillMaxWidth`, `weight`
-- Drawing: `background`, `border`, `clip`, `shadow`
+- Layout: `size`, `padding`, `fillMaxWidth`, `weight`, `imePadding`, `systemBarsPadding`
+- Drawing: `background`, `border`, `clip`, `shadow`, `graphicsLayer`
 - Interaction: `clickable`, `draggable`, `scrollable`
+- **Order matters:** `Modifier.padding(16.dp).background(Color.Blue)` puts transparent margin *outside* the blue background; `Modifier.background(Color.Blue).padding(16.dp)` paints blue *behind* the padding.
+
+**Flow & Pager Layouts (Compose Foundation):**
+- **`FlowRow` / `FlowColumn`:** Automatically wraps chips, tags, or badges onto the next line/column when space runs out.
+- **`HorizontalPager` / `VerticalPager`:** Native swipeable pages (`rememberPagerState { pageCount }`), replacing deprecated `accompanist-pager`.
 
 ---
 
@@ -106,14 +111,20 @@ Keys help Compose identify items across recompositions, enabling:
 - Performance optimization
 
 ```kotlin
+// ❌ Without key - poor performance & state loss on insert/reorder
 LazyColumn {
-    // ❌ Without key - poor performance
     items(users) { user ->
         UserCard(user)
     }
+}
 
-    // ✅ With key - optimized
-    items(users, key = { it.id }) { user ->
+// ✅ With stable key and contentType - preserves state & reuses compositions
+LazyColumn {
+    items(
+        items = users,
+        key = { it.id },
+        contentType = { it.cardType }
+    ) { user ->
         UserCard(user)
     }
 }
@@ -139,9 +150,9 @@ fun CustomLayout(
         // Measure children
         val placeables = measurables.map { it.measure(constraints) }
 
-        // Calculate layout size
-        val width = placeables.maxOf { it.width }
-        val height = placeables.sumOf { it.height }
+        // Calculate layout size safely (handles empty content)
+        val width = placeables.maxOfOrNull { it.width } ?: constraints.minWidth
+        val height = placeables.sumOf { it.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
 
         // Place children
         layout(width, height) {

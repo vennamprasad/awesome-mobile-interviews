@@ -4,7 +4,8 @@
 
 **Answer:**
 
-**Immutable Collections (Read-only):**
+**Read-Only Collection Interfaces (Not Truly Immutable):**
+> Note: `List`, `Set`, and `Map` are *read-only interfaces* (backed at runtime by mutable implementations such as `Arrays$ArrayList` or `ArrayList`—for truly persistent/immutable collections, use `kotlinx.collections.immutable`).
 ```kotlin
 // List - ordered, allows duplicates
 val list = listOf(1, 2, 3, 2)
@@ -101,8 +102,8 @@ val (evens, odds) = numbers.partition { it % 2 == 0 }
 ```kotlin
 numbers.sum() // 15
 numbers.average() // 3.0
-numbers.max() // 5
-numbers.min() // 1
+numbers.maxOrNull() // 5 (safe on empty collections; max() throws NoSuchElementException)
+numbers.minOrNull() // 1
 numbers.count() // 5
 numbers.count { it % 2 == 0 } // 2
 

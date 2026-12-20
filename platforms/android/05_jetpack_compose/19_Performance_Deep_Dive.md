@@ -1,223 +1,99 @@
-## **Performance Deep Dive**
+## **Performance Deep Dive: Phases, Slot Table, Compiler & Strong Skipping**
 
-### 60. What causes unnecessary recomposition and how to find it?
+> For practical everyday optimization tips, see [11. Performance & Optimization](./11_Performance__Optimization.md).
 
-**Answer:**
+### 60. The 3 Jetpack Compose Phases & Deferring State Reads
 
-**Common Causes:**
-1. Unstable parameters
-2. Creating new objects in composition
-3. Lambda recreation
-4. Reading state unnecessarily
+Every frame in Jetpack Compose runs up to **three phases**:
+1. **Composition:** Executes `@Composable` functions and builds/updates the tree of `LayoutNode`s (*what* UI to show).
+2. **Layout:** Runs measurement (`measure`) and placement (`placeRelative`) to compute sizes and `(x, y)` coordinates (*where* UI goes).
+3. **Drawing:** Renders pixels onto the `Canvas` (*what* pixels are drawn).
 
-**Detection Tools:**
-
-```kotlin
-// 1. Use Layout Inspector
-// Android Studio → Tools → Layout Inspector → Enable "Show Recomposition Counts"
-
-// 2. Manual logging
-@Composable
-fun TrackedComposable() {
-    val recompositionCount = remember { mutableStateOf(0) }
-
-    SideEffect {
-        recompositionCount.value++
-        Log.d("Recomposition", "Count: ${recompositionCount.value}")
-    }
-}
-
-// 3. Composition tracing
-@Composable
-fun MyScreen() {
-    CompositionLocalProvider(
-        LocalInspectionMode provides true
-    ) {
-        // Your content
-    }
-}
+```mermaid
+flowchart LR
+    C["1. Composition<br/>What UI to show"] --> L["2. Layout<br/>Measure & Place"]
+    L --> D["3. Drawing<br/>Canvas pixels"]
 ```
 
-**Fixing unstable parameters:**
+**State Reads Across Phases (Critical Optimization):**
+Compose tracks **where** a `State` value is read, not just where it is declared! Reading rapidly changing scroll/animation state during Composition forces Composition + Layout + Draw on every frame. **Defer reads to Layout or Draw** using lambda modifiers:
+
 ```kotlin
-// ❌ Unstable - List is not stable
-@Composable
-fun ItemList(items: List<Item>) { }
+// ❌ Reads `scrollState.value` in Composition -> recomposes on every scroll pixel
+Box(Modifier.offset(y = scrollState.value.dp))
 
-// ✅ Stable - Use ImmutableList or mark as Stable
-@Composable
-fun ItemList(items: ImmutableList<Item>) { }
+// ✅ Reads `scrollState.value` in Layout phase only -> skips Composition!
+Box(Modifier.offset { IntOffset(x = 0, y = -scrollState.value) })
 
-// Or use kotlinx.collections.immutable
-implementation("org.jetbrains.kotlinx:kotlinx-collections-immutable:0.3.5")
-
-@Composable
-fun ItemList(items: ImmutableList<Item>) { }
+// ✅ Reads `animatedAlpha` in Draw phase only -> skips Composition AND Layout!
+Box(Modifier.graphicsLayer { alpha = animatedAlpha })
 ```
 
 ---
 
-### 61. How to optimize LazyColumn performance?
+### 61. Slot Table & Positional Memoization Internals
 
-**Answer:**
+How does `remember` know which cached value belongs to which call site?
+- Compose stores composition state in a flat array-backed **Slot Table** (using a **Gap Buffer** for fast localized inserts/deletes when `if`/`else` branches toggle).
+- The Compose Compiler assigns each `@Composable` call site a **compile-time key** based on source location (plus runtime `key(...)` or Lazy `key = { it.id }` when items reorder in loops).
+- If items in a loop lack explicit keys, positional memoization keys them by index—inserting an item at index `0` shifts every subsequent item's `remember` state!
+
+---
+
+### 62. Optimizing `LazyColumn` & `CompositionLocal` Resolution
 
 ```kotlin
 @Composable
-fun OptimizedList(items: List<Item>) {
+fun OptimizedList(items: List<Item>, onItemClick: (String) -> Unit) {
     LazyColumn(
-        // 1. Use keys for stable item identity
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(
             items = items,
-            key = { item -> item.id }, // Essential!
-            contentType = { item -> item.type } // Optional: for different item types
+            key = { item -> item.id },         // Preserves item state & enables move animations
+            contentType = { item -> item.type } // Reuses compositions across matching types
         ) { item ->
-            // 2. Keep items small and focused
-            ItemCard(item)
+            ItemCard(item = item, onItemClick = onItemClick)
         }
     }
 }
 
 @Composable
-fun ItemCard(item: Item) {
-    // 3. Use remember for expensive calculations
-    val formattedDate = remember(item.timestamp) {
-        formatDate(item.timestamp)
-    }
-
-    // 4. Avoid creating lambdas
-    val onClick = remember { { handleClick(item.id) } }
+fun ItemCard(item: Item, onItemClick: (String) -> Unit) {
+    val formattedDate = remember(item.timestamp) { formatDate(item.timestamp) }
+    // Always key remember on item.id if capturing item fields manually!
+    val onClick = remember(item.id, onItemClick) { { onItemClick(item.id) } }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
     ) {
-        // 5. Use Text instead of TextView
-        Text(item.title)
-        Text(formattedDate)
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(item.title)
+            Text(formattedDate)
+        }
     }
 }
-
-// 6. For images, use Coil with proper caching
-@Composable
-fun ImageItem(url: String) {
-    AsyncImage(
-        model = ImageRequest.Builder(LocalContext.current)
-            .data(url)
-            .memoryCacheKey(url)
-            .diskCacheKey(url)
-            .crossfade(true)
-            .build(),
-        contentDescription = null,
-        modifier = Modifier.size(100.dp)
-    )
-}
 ```
+
+- **`CompositionLocal` performance:** Prefer `compositionLocalOf` for values that change (re-executes only readers) and `staticCompositionLocalOf` only for values that virtually never change (avoids tracking overhead, but changing it recomposes the entire `CompositionLocalProvider` subtree).
 
 ---
 
-### 62. What is Composition Local resolution and its performance impact?
+### 63. Compose Compiler Stability, Strong Skipping & Tracing
 
-**Answer:**
-
-CompositionLocal allows passing data through composition tree without explicit parameters.
-
-**Performance Considerations:**
-
+1. **Stability Inference & Strong Skipping Mode (Default in Kotlin 2.0.20+):**
+   - Previously, standard `List<T>`, `Set<T>`, or `Map<K, V>` parameters were treated as **unstable**, forcing a composable to always recompose when its parent recomposed.
+   - **Strong Skipping Mode** (enabled by default in Kotlin 2.0.20+) makes **all restartable composables skippable**: stable parameters are compared with `.equals()`, while unstable parameters (like `List<User>`) are compared with **instance identity (`===`)**, and lambdas with unstable captures are automatically memoized.
+   - Use **`ImmutableList`** (`kotlinx-collections-immutable`) or **`@Immutable`** when you want structural equality (`equals()`) skipping even when a new list instance with identical items is passed, or `@NonSkippableComposable` to opt out.
+2. **Compose Compiler Reports (Kotlin 2.0+ Gradle DSL):**
 ```kotlin
-// ❌ Creates recomposition on every change
-val LocalConfig = compositionLocalOf { Config() }
-
-// ✅ Better - static
-val LocalConfig = staticCompositionLocalOf { Config() }
-
-@Composable
-fun Parent() {
-    // Changes to config recompose all consumers
-    val config = remember { mutableStateOf(Config()) }
-
-    CompositionLocalProvider(LocalConfig provides config.value) {
-        Child() // Recomposes when config changes
-    }
-}
-
-// Performance tip: Split into multiple CompositionLocals
-val LocalTheme = staticCompositionLocalOf { Theme.Light }
-val LocalUser = compositionLocalOf<User?> { null }
-
-// Only components using LocalUser recompose when user changes
-```
-
-**When to use staticCompositionLocalOf:**
-- Value rarely/never changes (theme, resources)
-- Avoid tracking recomposition
-
-**When to use compositionLocalOf:**
-- Value changes and consumers should recompose
-
----
-
-### 63. How does Compose Compiler optimize code?
-
-**Answer:**
-
-The Compose Compiler performs several optimizations:
-
-**1. Skippable Functions**
-```kotlin
-// Skippable if parameters are stable
-@Composable
-fun UserCard(user: User) { // Skipped if user hasn't changed
-    Text(user.name)
-}
-
-// Non-skippable due to unstable parameter
-@Composable
-fun UserList(users: List<User>) { // Always recomposes
-    // ...
+composeCompiler {
+    reportsDestination = layout.buildDirectory.dir("compose_compiler")
+    metricsDestination = layout.buildDirectory.dir("compose_compiler")
 }
 ```
-
-**2. Restartable Functions**
-```kotlin
-// Compiler adds restart groups
-@Composable
-fun Counter() {
-    var count by remember { mutableStateOf(0) }
-    Button(onClick = { count++ }) {
-        Text("$count") // Only this recomposes
-    }
-}
-```
-
-**3. Comparison Propagation**
-```kotlin
-@Composable
-fun Display(value: Int) { // Compiler inserts equality check
-    if (currentValue != value) {
-        // Recompose
-    }
-}
-```
-
-**View optimization reports:**
-```gradle
-// build.gradle.kts
-android {
-    kotlinOptions {
-        freeCompilerArgs += listOf(
-            "-P",
-            "plugin:androidx.compose.compiler.plugins.kotlin:reportsDestination=" +
-                    project.buildDir.absolutePath + "/compose_metrics"
-        )
-        freeCompilerArgs += listOf(
-            "-P",
-            "plugin:androidx.compose.compiler.plugins.kotlin:metricsDestination=" +
-                    project.buildDir.absolutePath + "/compose_metrics"
-        )
-    }
-}
-```
+3. **Composition Tracing in Perfetto:** Add `androidx.compose.runtime:runtime-tracing` to record composable names directly in Perfetto system traces (whereas `LocalInspectionMode` simply tells composables they are running inside Android Studio Preview—it does **not** perform composition tracing).
+4. **Baseline Profiles:** Ship a `baseline-prof.txt` (via Macrobenchmark `BaselineProfileRule`) so ART pre-compiles Compose runtime and critical startup paths ahead of time, drastically reducing first-frame jank.

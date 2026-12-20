@@ -1,78 +1,90 @@
-## **10. Real-World Production Patterns**
+## **11. Production Patterns & Staff-Level Interview Scenarios**
 
-### **Pattern 1: Loading States with Flows**
+### **Pattern 1: Loading States Without Duplicate Collector Leaks**
+Calling `repository.getNews().collect { ... }` inside an unguarded `loadNews()` function starts a **brand-new concurrent collector** on every button tap or retry! Cancel the previous job (or drive loading via a `MutableSharedFlow`/`StateFlow` trigger + `flatMapLatest`).
+
 ```kotlin
-sealed class UiState<out T> {
-    object Idle : UiState<Nothing>()
-    object Loading : UiState<Nothing>()
+sealed interface UiState<out T> {
+    data object Idle : UiState<Nothing>()
+    data object Loading : UiState<Nothing>()
     data class Success<T>(val data: T) : UiState<T>()
     data class Error(val message: String) : UiState<Nothing>()
 }
 
-class NewsViewModel : ViewModel() {
+class NewsViewModel(private val repository: NewsRepository) : ViewModel() {
     private val _newsState = MutableStateFlow<UiState<List<News>>>(UiState.Idle)
     val newsState = _newsState.asStateFlow()
 
-    fun loadNews() {
-        viewModelScope.launch {
-            _newsState.value = UiState.Loading
+    private var loadJob: Job? = null
 
+    fun loadNews() {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _newsState.value = UiState.Loading
             repository.getNews()
-                .catch { e ->
-                    _newsState.value = UiState.Error(e.message ?: "Unknown error")
-                }
-                .collect { news ->
-                    _newsState.value = UiState.Success(news)
-                }
+                .catch { e -> _newsState.value = UiState.Error(e.message ?: "Unknown error") }
+                .collect { news -> _newsState.value = UiState.Success(news) }
         }
     }
 }
 ```
 
-### **Pattern 2: One-Time Events with SharedFlow**
+---
+
+### **Pattern 2: One-Time Navigation / Checkout Events (With Caveats)**
+Using a bare `MutableSharedFlow<CheckoutEvent>()` (`replay = 0`) drops events emitted while the UI is backgrounded (`repeatOnLifecycle(STARTED)`). For single-screen events, either **model the event inside `StateFlow`** or use a **`Channel(Channel.BUFFERED)`** consumed on `Dispatchers.Main.immediate`:
+
 ```kotlin
-class CheckoutViewModel : ViewModel() {
-    private val _checkoutEvents = MutableSharedFlow<CheckoutEvent>()
-    val checkoutEvents = _checkoutEvents.asSharedFlow()
+class CheckoutViewModel(private val paymentRepository: PaymentRepository) : ViewModel() {
+    private val _checkoutEffects = Channel<CheckoutEffect>(Channel.BUFFERED)
+    val checkoutEffects = _checkoutEffects.receiveAsFlow()
 
     fun processPayment() {
         viewModelScope.launch {
             try {
-                val result = paymentRepository.charge()
-                _checkoutEvents.emit(CheckoutEvent.PaymentSuccess(result))
+                val orderId = paymentRepository.charge()
+                _checkoutEffects.send(CheckoutEffect.PaymentSuccess(orderId))
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _checkoutEvents.emit(CheckoutEvent.PaymentFailed(e.message))
+                _checkoutEffects.send(CheckoutEffect.PaymentFailed(e.message))
             }
         }
     }
 }
-
-sealed class CheckoutEvent {
-    data class PaymentSuccess(val orderId: String) : CheckoutEvent()
-    data class PaymentFailed(val error: String?) : CheckoutEvent()
-}
 ```
 
-### **Pattern 3: Form Validation with Flows**
+---
+
+### **Pattern 3: Reactive Form Validation**
+
 ```kotlin
 class LoginViewModel : ViewModel() {
     val email = MutableStateFlow("")
     val password = MutableStateFlow("")
 
-    val isLoginEnabled: StateFlow<Boolean> = combine(
-        email,
-        password
-    ) { email, password ->
-        email.isValidEmail() && password.length >= 8
+    val isLoginEnabled: StateFlow<Boolean> = combine(email, password) { mail, pwd ->
+        mail.isValidEmail() && pwd.length >= 8
     }.stateIn(
         scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
+        started = SharingStarted.WhileSubscribed(5_000),
         initialValue = false
     )
 
     val emailError: StateFlow<String?> = email
         .debounce(500)
         .map { if (it.isNotEmpty() && !it.isValidEmail()) "Invalid email" else null }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 ```
+
+---
+
+### **Staff-Level Interview Questions & Pitfalls**
+
+1. **Why can `lifecycleScope.launch { flow.collect { ... } }` leak battery or crash?**
+   It keeps upstream location/database/WebSocket streams alive while the app is backgrounded (`onStop`). Use `repeatOnLifecycle(Lifecycle.State.STARTED)` (Views) or `collectAsStateWithLifecycle()` (Compose).
+2. **Why does `StateFlow` conflate updates, and when does that cause bugs?**
+   `StateFlow` only emits when `!old.equals(new)` and drops intermediate values for slow collectors. Never emit transient events (like snackbars) via a `StateFlow<Event?>` without explicit acknowledgment/IDs—if two errors occur before recomposition, or an error is overwritten immediately, one is lost.
+3. **Why is `SharingStarted.WhileSubscribed(5_000)` recommended over `Eagerly` or `Lazily`?**
+   `WhileSubscribed(5_000)` keeps the upstream flow alive for 5 seconds after the last subscriber disconnects (surviving brief screen rotation without restarting the API/DB call) while still shutting down expensive work when the user backgrounds the app.

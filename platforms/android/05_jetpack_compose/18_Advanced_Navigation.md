@@ -1,31 +1,34 @@
-## **Advanced Navigation**
+## **Advanced Navigation (Type-Safe Graphs, Deep Links & Multi-Backstack)**
 
-### 57. How to implement nested navigation?
+### 57. How to implement Type-Safe Nested Navigation?
 
 **Answer:**
+With Navigation 2.8+, annotate both nested graph containers and leaf destinations with `@Serializable` and group sub-graphs using `navigation<GraphRoute>(startDestination = ...)`:
 
 ```kotlin
+@Serializable data object MainRoute
+@Serializable data object ProfileGraph
+@Serializable data object ProfileDetailsRoute
+@Serializable data object ProfileSettingsRoute
+
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
 
-    NavHost(navController, startDestination = "main") {
-        composable("main") {
+    NavHost(navController = navController, startDestination = MainRoute) {
+        composable<MainRoute> {
             MainScreen(
-                onNavigateToProfile = { navController.navigate("profile") }
+                onNavigateToProfile = { navController.navigate(ProfileGraph) }
             )
         }
 
-        // Nested navigation graph
-        navigation(startDestination = "profile/details", route = "profile") {
-            composable("profile/details") {
+        navigation<ProfileGraph>(startDestination = ProfileDetailsRoute) {
+            composable<ProfileDetailsRoute> {
                 ProfileDetailsScreen(
-                    onNavigateToSettings = {
-                        navController.navigate("profile/settings")
-                    }
+                    onNavigateToSettings = { navController.navigate(ProfileSettingsRoute) }
                 )
             }
-            composable("profile/settings") {
+            composable<ProfileSettingsRoute> {
                 SettingsScreen()
             }
         }
@@ -35,83 +38,81 @@ fun AppNavigation() {
 
 ---
 
-### 58. How to handle deep links in Compose Navigation?
+### 58. How to handle Deep Links in Type-Safe Compose Navigation?
 
 **Answer:**
+Attach `navDeepLink<Route>(basePath = ...)` directly to `composable<Route>` so path/query parameters automatically map to the `@Serializable` properties:
 
 ```kotlin
+@Serializable
+data class ProductRoute(val productId: Int)
+
 @Composable
-fun AppNavigation() {
+fun ProductDeepLinkNavHost() {
     val navController = rememberNavController()
 
-    NavHost(navController, startDestination = "home") {
-        composable(
-            route = "product/{productId}",
-            arguments = listOf(
-                navArgument("productId") { type = NavType.IntType }
-            ),
+    NavHost(navController = navController, startDestination = MainRoute) {
+        composable<MainRoute> { MainScreen(onNavigateToProfile = {}) }
+
+        composable<ProductRoute>(
             deepLinks = listOf(
-                navDeepLink {
-                    uriPattern = "myapp://product/{productId}"
-                    action = Intent.ACTION_VIEW
-                },
-                navDeepLink {
-                    uriPattern = "https://myapp.com/product/{productId}"
-                }
+                navDeepLink<ProductRoute>(basePath = "https://myapp.com/product"),
+                navDeepLink<ProductRoute>(basePath = "myapp://product")
             )
         ) { backStackEntry ->
-            val productId = backStackEntry.arguments?.getInt("productId")
-            ProductScreen(productId)
+            val route: ProductRoute = backStackEntry.toRoute()
+            ProductScreen(productId = route.productId)
         }
     }
 }
-
-// In AndroidManifest.xml
-/*
-<activity>
-    <intent-filter>
-        <action android:name="android.intent.action.VIEW" />
-        <category android:name="android.intent.category.DEFAULT" />
-        <category android:name="android.intent.category.BROWSABLE" />
-        <data android:scheme="myapp" android:host="product" />
-        <data android:scheme="https" android:host="myapp.com" />
-    </intent-filter>
-</activity>
-*/
 ```
+
+*(Declare `<intent-filter android:autoVerify="true">` for `https://myapp.com` in `AndroidManifest.xml` with `.well-known/assetlinks.json` for verified App Links.)*
 
 ---
 
-### 59. How to implement bottom navigation with multiple back stacks?
+### 59. How to implement Bottom Navigation with Multiple Back Stacks?
 
 **Answer:**
+Derive the selected tab directly from **`navController.currentBackStackEntryAsState()`** (`currentDestination?.hierarchy`)—never duplicate it in a separate `rememberSaveable` index, or system Back presses and deep links will desynchronize the highlighted tab!
 
 ```kotlin
+enum class BottomNavItem(
+    val route: Any,
+    val icon: ImageVector,
+    val label: String
+) {
+    Home(HomeRoute, Icons.Default.Home, "Home"),
+    Search(SearchRoute, Icons.Default.Search, "Search"),
+    Profile(ProfileRoute, Icons.Default.Person, "Profile")
+}
+
 @Composable
-fun MainScreen() {
+fun MainBottomNavScreen() {
     val navController = rememberNavController()
-    var selectedTab by rememberSaveable { mutableStateOf(0) }
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination
 
     Scaffold(
         bottomBar = {
             NavigationBar {
-                BottomNavItem.values().forEachIndexed { index, item ->
+                BottomNavItem.entries.forEach { item ->
+                    val selected = currentDestination?.hierarchy?.any {
+                        it.hasRoute(item.route::class)
+                    } == true
+
                     NavigationBarItem(
-                        selected = selectedTab == index,
+                        selected = selected,
                         onClick = {
-                            selectedTab = index
                             navController.navigate(item.route) {
-                                // Pop to start destination
                                 popUpTo(navController.graph.findStartDestination().id) {
                                     saveState = true
                                 }
-                                // Avoid multiple copies
                                 launchSingleTop = true
-                                // Restore state
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(item.icon, item.label) },
+                        icon = { Icon(item.icon, contentDescription = item.label) },
                         label = { Text(item.label) }
                     )
                 }
@@ -119,20 +120,14 @@ fun MainScreen() {
         }
     ) { padding ->
         NavHost(
-            navController,
-            startDestination = BottomNavItem.Home.route,
+            navController = navController,
+            startDestination = HomeRoute,
             modifier = Modifier.padding(padding)
         ) {
-            composable(BottomNavItem.Home.route) { HomeScreen() }
-            composable(BottomNavItem.Search.route) { SearchScreen() }
-            composable(BottomNavItem.Profile.route) { ProfileScreen() }
+            composable<HomeRoute> { HomeScreen() }
+            composable<SearchRoute> { SearchScreen() }
+            composable<ProfileRoute> { ProfileScreen() }
         }
     }
-}
-
-enum class BottomNavItem(val route: String, val icon: ImageVector, val label: String) {
-    Home("home", Icons.Default.Home, "Home"),
-    Search("search", Icons.Default.Search, "Search"),
-    Profile("profile", Icons.Default.Person, "Profile")
 }
 ```

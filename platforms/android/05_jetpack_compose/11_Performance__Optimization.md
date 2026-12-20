@@ -1,114 +1,95 @@
-## **Performance & Optimization**
+## **Performance & Optimization (Practical Guide)**
 
-### 29. How to optimize recomposition?
+> For Compose Compiler internals, the 3 Compose phases (Composition / Layout / Draw), Slot Table, Snapshot isolation, and Strong Skipping details, see [19. Performance Deep Dive](./19_Performance_Deep_Dive.md).
+
+### 29. How to optimize recomposition in everyday UI code?
 
 **Answer:**
 
-**Best Practices:**
-
-1. **Hoist state properly**
+1. **Narrow recomposition scopes & defer state reads:**
+   `Column`, `Row`, and `Box` are `inline` functions—they do **not** create a separate recomposition scope! Instead, move frequently changing reads into a focused child composable or defer reads via a lambda (`() -> T`):
 ```kotlin
-// ❌ Bad - entire screen recomposes
+// ❌ Screen recomposes on every keystroke because `query` is read in Screen
 @Composable
-fun Screen() {
+fun BadScreen() {
     var query by remember { mutableStateOf("") }
     Column {
-        SearchBar(query) { query = it }
-        ResultsList(query)
+        SearchBar(query = query, onQueryChange = { query = it })
+        StaticBanner()
     }
 }
 
-// ✅ Good - only SearchBar recomposes
+// ✅ Isolate state inside a non-inline child OR defer reads via lambda
 @Composable
-fun Screen() {
+fun GoodScreen() {
     Column {
-        var query by remember { mutableStateOf("") }
-        SearchBar(query) { query = it }
-        ResultsList(query)
+        SearchHeader() // Owns `query` inside its own recomposition scope
+        StaticBanner() // Never recomposes when `query` changes
     }
+}
+
+@Composable
+private fun SearchHeader() {
+    var query by remember { mutableStateOf("") }
+    SearchBar(query = query, onQueryChange = { query = it })
 }
 ```
 
-2. **Use stable parameters**
+2. **Remember expensive calculations & pass `key`s:**
 ```kotlin
-// ❌ Creates new lambda every recomposition
 @Composable
-fun List() {
-    items.forEach { item ->
-        Item(onClick = { handleClick(item) })
+fun UserList(users: List<User>, query: String) {
+    val filteredUsers = remember(users, query) {
+        users.filter { it.name.contains(query, ignoreCase = true) }
     }
-}
-
-// ✅ Stable lambda
-@Composable
-fun List() {
-    val onClick = remember { { item: Item -> handleClick(item) } }
-    items.forEach { item ->
-        Item(onClick = { onClick(item) })
+    LazyColumn {
+        items(items = filteredUsers, key = { it.id }, contentType = { "user" }) { user ->
+            // Key `remember` on `user.id` when Strong Skipping isn't active or for explicit caching
+            val onClick = remember(user.id) { { openUser(user.id) } }
+            UserRow(user = user, onClick = onClick)
+        }
     }
 }
 ```
 
-3. **Use keys in lists**
-4. **Mark data classes as @Immutable or @Stable**
-5. **Use derivedStateOf for expensive calculations**
+3. **Use `derivedStateOf` only when inputs change faster than outputs** (e.g., `firstVisibleItemIndex > 0`).
+4. **Defer animation/scroll reads to Layout or Draw phases** (`Modifier.offset { ... }`, `Modifier.graphicsLayer { ... }`).
 
 ---
 
-### 30. What are `@Stable` and `@Immutable` annotations?
+### 30. What are `@Stable`, `@Immutable`, and Strong Skipping Mode?
 
 **Answer:**
-These annotations help the Compose compiler optimize recomposition.
-
-**@Immutable** - Values never change after construction
-```kotlin
-@Immutable
-data class User(val id: Int, val name: String)
-```
-
-**@Stable** - Values may change, but Compose will be notified
-```kotlin
-@Stable
-class ViewModel {
-    var state by mutableStateOf(State())
-}
-```
-
-**Effects:**
-- Compose can skip recomposition if parameters haven't changed
-- Better performance in lists
-- Reduced unnecessary renders
+- **`@Immutable`:** Promises that all public properties will never change after construction (e.g., data classes with `val` primitives or `ImmutableList`).
+- **`@Stable`:** Promises that either the type is immutable or Compose will be notified whenever public properties change (e.g., a state holder backed by `mutableStateOf`), and `equals()` is consistent.
+- **Strong Skipping Mode (Default since Kotlin 2.0.20+):** Previously, passing an unstable type like standard `List<User>` made a composable *unskippable*. With Strong Skipping enabled, **all restartable composables become skippable** (unstable parameters are compared by instance identity `===`, stable parameters by `.equals()`), and lambdas with unstable captures are automatically memoized by the compiler. Still prefer `ImmutableList` or `@Immutable` when structural equality (`equals`) matters across new list instances!
 
 ---
 
-### 31. How to debug performance issues in Compose?
+### 31. How to inspect and debug recomposition performance?
 
 **Answer:**
 
-**Tools:**
-
-1. **Layout Inspector** - Shows recomposition counts
-2. **Compose Compiler Metrics** - Generate reports
+1. **Android Studio Layout Inspector:** Enable **Show Recomposition Counts** (`Tools -> Layout Inspector`) to visually spot hot recomposing nodes and skipped counts.
+2. **Compose Compiler Reports & Metrics (Kotlin 2.0+ DSL):**
 ```kotlin
-// build.gradle.kts
-tasks.withType<KotlinCompile>().configureEach {
-    kotlinOptions {
-        freeCompilerArgs += listOf(
-            "-P", "plugin:androidx.compose.compiler.plugins.kotlin:reportsDestination=..."
-        )
-    }
+// module build.gradle.kts (with plugin `org.jetbrains.kotlin.plugin.compose`)
+composeCompiler {
+    reportsDestination = layout.buildDirectory.dir("compose_compiler")
+    metricsDestination = layout.buildDirectory.dir("compose_compiler")
 }
 ```
-
-3. **Recomposition Highlighting**
+3. **Safe Recomposition Counter (Never mutate `MutableState` inside `SideEffect`!):**
 ```kotlin
-@Composable
-fun DebugComposable() {
-    val count = remember { mutableStateOf(0) }
+private class Ref(var value: Int)
 
+@Composable
+fun LogCompositions(tag: String) {
+    val count = remember { Ref(0) }
     SideEffect {
         count.value++
-        println("Recomposed ${count.value} times")
+        Log.d("Recomposition", "$tag recomposed ${count.value} times")
     }
 }
 ```
+*(Mutating `mutableStateOf(0)` inside `SideEffect` if read anywhere in composition causes an infinite recomposition loop; using a plain non-snapshot `Ref` avoids invalidation.)*

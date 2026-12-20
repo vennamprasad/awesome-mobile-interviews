@@ -1,5 +1,5 @@
-# MVP
+# MVP Architecture (Legacy Reference)
 
-- [MVP Guide](./01_mvp.md)
+- [MVP Architecture Guide](./01_mvp.md)
 
-[Back to Android](../../README.md)
+[⬅️ Back to Architecture Hub](../README.md) | [🤖 Back to Android Hub](../../README.md)

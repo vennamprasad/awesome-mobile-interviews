@@ -41,8 +41,8 @@ nullableName?.let {
 **lateinit:**
 ```kotlin
 class MyActivity : Activity() {
-    // For var, non-null properties initialized later
-    lateinit var adapter: RecyclerView.Adapter
+    // For var, non-null, non-primitive properties initialized later
+    lateinit var adapter: RecyclerView.Adapter<*>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -72,8 +72,13 @@ class DataManager {
         expensiveComputation()
     }
 
+    val publicationLazy by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        // Multiple threads may compute concurrently, but the first completed value wins
+        expensiveComputation()
+    }
+
     val fastLazy by lazy(LazyThreadSafetyMode.NONE) {
-        // Not thread-safe, faster
+        // Not thread-safe, fastest (safe only when restricted to a single thread like Main)
         simpleComputation()
     }
 }
@@ -83,9 +88,9 @@ class DataManager {
 |---------|----------|------|
 | **Property type** | var | val |
 | **Nullability** | Non-null | Any |
-| **Types** | Only classes/objects | Any type |
-| **Initialization** | Explicit assignment | Computed on first access |
-| **Thread safety** | No (by default) | Yes (by default) |
+| **Types** | Non-primitive types only (no `Int`, `Boolean`, etc.) | Any type (primitives & objects) |
+| **Initialization** | Explicit assignment before first read | Computed on first access |
+| **Thread safety** | No | Yes by default (`SYNCHRONIZED`, `PUBLICATION`, or `NONE`) |
 | **Check initialized** | `::property.isInitialized` | Not needed |
 
 ---

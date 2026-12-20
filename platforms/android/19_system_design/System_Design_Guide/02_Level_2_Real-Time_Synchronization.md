@@ -79,6 +79,8 @@ sealed class SocketEvent {
     object Disconnected : SocketEvent()
 }
 
+// Configure heartbeat on the injected client:
+// OkHttpClient.Builder().pingInterval(30, TimeUnit.SECONDS).build()
 class ResilientWebSocketClient(
     private val client: OkHttpClient,
     private val request: Request,
@@ -86,6 +88,8 @@ class ResilientWebSocketClient(
 ) {
     private var webSocket: WebSocket? = null
     private var reconnectJob: Job? = null
+    @Volatile
+    private var isManuallyDisconnected = false
     private val _events = MutableSharedFlow<SocketEvent>(replay = 0, extraBufferCapacity = 64)
     val events: SharedFlow<SocketEvent> = _events.asSharedFlow()
 
@@ -94,6 +98,8 @@ class ResilientWebSocketClient(
     private val baseDelayMs = 1_000L
 
     fun connect() {
+        isManuallyDisconnected = false
+        if (webSocket != null) return
         val listener = object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 this@ResilientWebSocketClient.webSocket = webSocket
@@ -107,10 +113,12 @@ class ResilientWebSocketClient(
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 webSocket.close(1000, null)
+                this@ResilientWebSocketClient.webSocket = null
                 _events.tryEmit(SocketEvent.Disconnected)
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                this@ResilientWebSocketClient.webSocket = null
                 _events.tryEmit(SocketEvent.ConnectionError(t))
                 scheduleReconnect()
             }
@@ -120,12 +128,13 @@ class ResilientWebSocketClient(
     }
 
     private fun scheduleReconnect() {
+        if (isManuallyDisconnected) return
         val delay = calculateExponentialBackoffWithJitter(reconnectAttempt)
         reconnectAttempt++
         reconnectJob?.cancel()
         reconnectJob = reconnectScope.launch {
             delay(delay)
-            connect()
+            if (!isManuallyDisconnected) connect()
         }
     }
 
@@ -139,6 +148,9 @@ class ResilientWebSocketClient(
     }
 
     fun disconnect() {
+        isManuallyDisconnected = true
+        reconnectJob?.cancel()
+        reconnectJob = null
         webSocket?.close(1000, "Normal closure")
         webSocket = null
     }

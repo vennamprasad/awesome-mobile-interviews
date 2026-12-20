@@ -1,5 +1,5 @@
-# 📦 MVC Architecture Interview Guide
-> **Targeted for Senior Android Developer / Team Lead Roles**
+# 📦 MVC Architecture Interview Guide (Legacy Reference)
+> **Historical Reference — Targeted for Junior–Mid Engineers Maintaining or Refactoring Legacy Android Code**
 
 ![MVC](https://img.shields.io/badge/Architecture-MVC-blue?style=for-the-badge)
 ![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
@@ -66,9 +66,11 @@ class MainActivity : AppCompatActivity() {
 
         findViewById<Button>(R.id.addButton).setOnClickListener {
             // Controller updates Model based on View input
-            val newTask = Task(id = tasks.size + 1, title = "New Task")
+            val currentTasks = repository.getTasks()
+            val newTask = Task(id = currentTasks.size + 1, title = "New Task")
             repository.addTask(newTask)
-            recyclerView.adapter?.notifyDataSetChanged()
+            // Prefer ListAdapter.submitList(repository.getTasks().toList()) over notifyDataSetChanged()
+            adapter.submitList(repository.getTasks().toList())
         }
     }
 }
@@ -98,12 +100,12 @@ class MainActivity : AppCompatActivity() {
 * **Flow:** View accepts input -> Controller -> Model updates data -> Controller updates View.
 
 #### Q2: What are the main disadvantages of MVC in Android?
-* **Tight Coupling:** In standard Android, the `Activity` defines the layout *and* handles events, making it act as both View and Controller. This makes unit testing the "Controller" logic difficult because it is bound to Android, SDK.
+* **Tight Coupling:** In standard Android, the `Activity` defines the layout *and* handles events, making it act as both View and Controller. This makes unit testing the "Controller" logic difficult because it is bound to the Android SDK.
 * **Massive View Controller:** Activities tend to grow very large as they handle UI logic, business logic coordination, and lifecycle events.
 
 #### Q3: How does MVC differ from MVVM and MVI?
 * **MVC:** Controller drives the View.
-* **MVVM:** View observes the ViewModel (Data Binding/LiveData). Decoupled.
+* **MVVM:** View observes the `ViewModel` (`StateFlow` / `LiveData`). Decoupled and lifecycle-aware.
 * **MVI:** Unidirectional Data Flow. View receives immutable States.
 
 #### Q4: How do you handle communication between Model and Controller?

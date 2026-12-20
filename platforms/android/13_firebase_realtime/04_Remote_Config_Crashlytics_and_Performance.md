@@ -76,8 +76,8 @@ class RemoteConfigManager @Inject constructor(
             .setMinimumFetchIntervalInSeconds(3600)
             .build()
 
-        remoteConfig.setConfigSettingsAsync(configSettings)
-        remoteConfig.setDefaultsAsync(
+        val settingsTask = remoteConfig.setConfigSettingsAsync(configSettings)
+        val defaultsTask = remoteConfig.setDefaultsAsync(
             mapOf(
                 "is_new_ride_ui_enabled" to false,
                 "discount_banner_percent" to 0L,
@@ -85,10 +85,13 @@ class RemoteConfigManager @Inject constructor(
             )
         )
 
-        // 1. Initial background fetch and activate
-        remoteConfig.fetchAndActivate().addOnCompleteListener {
-            syncFlagsToState()
-        }
+        // 1. Wait for settings & defaults before initial fetchAndActivate to avoid racing
+        com.google.android.gms.tasks.Tasks.whenAllComplete(settingsTask, defaultsTask)
+            .addOnCompleteListener {
+                remoteConfig.fetchAndActivate().addOnCompleteListener {
+                    syncFlagsToState()
+                }
+            }
 
         // 2. Real-time config listener (instant updates without app restart)
         remoteConfig.addOnConfigUpdateListener(object : ConfigUpdateListener {
@@ -269,7 +272,7 @@ suspend fun loadOfflineMapCache() = traceExecution("load_map_cache_trace") {
 
 ### Q1. Why does setting `minimumFetchIntervalInSeconds(0)` in production cause severe throttling?
 **Answer:**  
-Firebase Remote Config enforces server-side rate limits. If a production app with hundreds of thousands of users sets the fetch interval to 0, devices spam Google's backend on every launch. Google Play Services responds with **HTTP 429 Too Many Requests**, causing the client to throw `FirebaseRemoteConfigFetchThrottledException` and freezing config fetches for up to several hours. For production, keep the interval at $\ge 3600$ seconds (1 hour) or rely on the real-time config update stream (`addOnConfigUpdateListener`).
+Firebase Remote Config enforces server-side rate limits. If a production app with hundreds of thousands of users sets the fetch interval to 0, devices spam Firebase's backend on every launch. Firebase Remote Config servers respond with **HTTP 429 Too Many Requests**, causing the client to throw `FirebaseRemoteConfigFetchThrottledException` and freezing config fetches for up to several hours. For production, keep the interval at $\ge 3600$ seconds (1 hour) or rely on the real-time config update stream (`addOnConfigUpdateListener`).
 
 ### Q2. What is the difference between Slow Frames and Frozen Frames in Android Vitals & Firebase Performance?
 **Answer:**  

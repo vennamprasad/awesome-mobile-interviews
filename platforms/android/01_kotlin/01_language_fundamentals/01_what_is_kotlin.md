@@ -20,8 +20,8 @@ Kotlin code is more concise and expressive. Data classes, type inference, and de
 **Java:**
 ```java
 public class User {
-    private String name;
-    private int age;
+    private final String name;
+    private final int age;
 
     public User(String name, int age) {
         this.name = name;
@@ -29,9 +29,7 @@ public class User {
     }
 
     public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
     public int getAge() { return age; }
-    public void setAge(int age) { this.age = age; }
 
     @Override
     public boolean equals(Object o) { /* ... */ }
@@ -70,9 +68,9 @@ Add functionality to existing classes without inheritance.
 
 **Kotlin:**
 ```kotlin
-fun String.isEmail(): Boolean {
-    return this.contains("@") && this.contains(".")
+fun String.isValidBasicEmail(): Boolean {
+    return android.util.Patterns.EMAIL_ADDRESS.matcher(this).matches()
 }
 
-"test@example.com".isEmail() // true
+"test@example.com".isValidBasicEmail() // true
 ```

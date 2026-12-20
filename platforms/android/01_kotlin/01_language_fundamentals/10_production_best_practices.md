@@ -136,12 +136,14 @@ value?.let {
 }
 ```
 
-**If-not-null-else shorthand:**
+**If-not-null-else shorthand (Caveat: if `let` returns `null`, `run` also executes!):**
 ```kotlin
 val result = value?.let {
-    // if not null
+    // Must return a non-null value, otherwise the Elvis fallback `run` runs too!
+    transform(it)
 } ?: run {
-    // if null
+    // if value was null OR transform(it) returned null
+    defaultValue()
 }
 ```
 
@@ -194,10 +196,10 @@ fun theAnswer() = 42
 **Call multiple methods on an object (with):**
 ```kotlin
 class Turtle {
-    fun penDown()
-    fun penUp()
-    fun turn(degrees: Double)
-    fun forward(pixels: Double)
+    fun penDown() {}
+    fun penUp() {}
+    fun turn(degrees: Double) {}
+    fun forward(pixels: Double) {}
 }
 
 val turtle = Turtle()

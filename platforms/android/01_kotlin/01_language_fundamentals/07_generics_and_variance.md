@@ -147,7 +147,7 @@ printList(listOf(1, 2, 3))
 printList(listOf("a", "b", "c"))
 
 // With multiple type parameters
-class Pair<A, B>
+class Pair<A, B>(val first: A, val second: B)
 
 val pair: Pair<*, *> = Pair(1, "one")
 

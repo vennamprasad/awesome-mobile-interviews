@@ -211,23 +211,35 @@ Synchronous IPC to system servers (`PackageManager`, `LocationManager`, `WindowM
 SELECT
   s.name,
   s.dur / 1e6 AS duration_ms,
-  t.name AS thread_name
+  t.name AS thread_name,
+  p.name AS process_name
 FROM slice s
 JOIN thread_track tt ON s.track_id = tt.id
 JOIN thread t ON tt.utid = t.utid
-WHERE s.name LIKE 'binder transaction'
-  AND t.name = 'com.example.app'
+JOIN process p ON t.upid = p.upid
+WHERE s.name LIKE 'binder transaction%'
+  AND p.name = 'com.example.app'
+  AND t.is_main_thread = 1
   AND s.dur > 5000000 -- More than 5ms
 ORDER BY s.dur DESC;
 ```
 
-### Query 3: Measure Exact App Startup Time (`reportFullyDrawn`)
+### Query 3: Measure Exact App Startup Time (`android_startup` stdlib & `reportFullyDrawn`)
 ```sql
+INCLUDE PERFETTO MODULE android.startup.startups;
+
+SELECT
+  package,
+  startup_type,
+  dur / 1e6 AS duration_ms
+FROM android_startups;
+
+-- Or inspect explicit reportFullyDrawn slices:
 SELECT
   name,
   dur / 1e6 AS duration_ms
 FROM slice
-WHERE name LIKE 'ActivityManager:reportFullyDrawn%'
+WHERE name LIKE '%reportFullyDrawn%'
 LIMIT 1;
 ```
 

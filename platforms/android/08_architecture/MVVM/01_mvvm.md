@@ -1,5 +1,5 @@
 # 🏗️ MVVM Architecture Interview Guide
-> **Targeted for Senior Android Developer / Team Lead Roles**
+> **Targeted for Mid – Senior Android Developer Roles**
 
 ![MVVM](https://img.shields.io/badge/Architecture-MVVM-blue?style=for-the-badge)
 ![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
@@ -8,101 +8,52 @@
 
 ## ✅ What is MVVM?
 
-**MVVM (Model-View-ViewModel)** is a software architectural pattern used in modern Android development. It enables a **separation of concerns** between the UI (View), the business logic/data (Model), and the intermediary (ViewModel).
-
-MVVM is ideal for **data binding**, **lifecycle-aware components**, and **unit testing** in Android applications.
+**MVVM (Model–View–ViewModel)** separates UI rendering (**View**: Compose or Activity/Fragment), presentation state & logic (**ViewModel**), and data/business operations (**Model**: Repositories/UseCases/Room/APIs). In modern Android, MVVM follows **Unidirectional Data Flow (UDF)**: state flows down via `StateFlow`, and user events flow up as method calls on `ViewModel`.
 
 ---
 
-## 🔄 MVVM Flow (Mermaid Diagram)
+## 🔄 MVVM Unidirectional Flow
 
 ```mermaid
 flowchart TD
-    A[User Interaction in View] --> B[View observes LiveData or StateFlow]
-    B --> C[ViewModel]
-    C --> D[Model: Repository/UseCase/DB/API]
-    D --> E[Returns data to ViewModel]
-    E --> F[ViewModel updates LiveData or StateFlow]
-    F --> G[View re-renders with new data]
+    V["View (Compose / XML)<br/>Collects StateFlow (collectAsStateWithLifecycle)"] -->|"1. Calls viewModel.onSearch(query)"| VM["ViewModel<br/>Survives Config Changes"]
+    VM -->|"2. Queries Repository / UseCase"| M["Model (Repository / Room / API)"]
+    M -->|"3. Returns Data / Flow"| VM
+    VM -->|"4. Updates MutableStateFlow"| V
 ```
 
 ---
 
-## 🧩 Components of MVVM
-
-| Component    | Responsibility                                                                 |
-|--------------|----------------------------------------------------------------------------------|
-| **Model**     | Handles data-related operations: network, DB, preferences, etc.                 |
-| **View**      | Displays UI. Observes `LiveData`, `StateFlow`, or `Compose` state.              |
-| **ViewModel** | Exposes data to the UI and handles business logic. Survives configuration changes. |
-
----
-
-## 🧠 Key Concepts
-
-- **Unidirectional Data Flow**: View observes state, but never pushes changes directly to the Model.
-- **LiveData / StateFlow / Compose State**: Used for reactive UI updates.
-- **Lifecycle Awareness**: ViewModel is lifecycle-aware and survives orientation changes.
-
----
-
-## 📱 Example Flow (Search UI)
-
-1. **User types** a query → View calls `viewModel.onSearch("query")`
-2. **ViewModel** calls repository `searchItems("query")`
-3. **Repository** fetches data from API or cache
-4. **Result** is returned to ViewModel
-5. **ViewModel** updates the `LiveData` or `StateFlow`
-6. **View** automatically re-renders UI with new list
-
----
-
-## ✅ Benefits of MVVM
-
-- Easy to **test ViewModel** separately.
-- Clean separation of UI and logic.
-- Works well with **Jetpack Compose**, **LiveData**, and **Kotlin Flows**.
-- **Lifecycle-aware** via ViewModel and other Jetpack components.
-
----
-
-## ⚠️ Drawbacks
-
-- May require boilerplate for `sealed classes`, `UIState`, `Events`.
-- Overuse of ViewModel for too much logic can cause a "fat ViewModel".
-- Requires understanding of reactive streams (LiveData, Flow, etc.)
-
----
-
-## 🔄 Comparison Summary
-
-| Pattern | Data Flow             | Lifecycle-Aware | Testability | UI Tech         |
-|--------|------------------------|------------------|-------------|------------------|
-| MVC    | Bidirectional          | ❌                | Medium      | Web/legacy apps  |
-| MVP    | View → Presenter → Model | ❌              | Good        | XML Android      |
-| MVVM   | View ←→ ViewModel ←→ Model | ✅             | Excellent   | XML & Compose    |
-| MVI    | Unidirectional (State) | ✅                | Excellent   | Jetpack Compose  |
-
----
-
-## 🛠️ Sample Code Snippets
-
-### ViewModel
+## 🛠️ Modern MVVM Example (Kotlin + `StateFlow` + `SavedStateHandle`)
 
 ```kotlin
+sealed interface SearchUiState {
+    data object Idle : SearchUiState
+    data object Loading : SearchUiState
+    data class Success(val items: List<String>) : SearchUiState
+    data class Error(val message: String) : SearchUiState
+}
+
 class SearchViewModel(
-    private val repository: SearchRepository
+    private val repository: SearchRepository,
+    private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow<SearchUiState>(SearchUiState.Idle)
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
 
+    private var searchJob: Job? = null
+
     fun onSearch(query: String) {
-        viewModelScope.launch {
+        savedStateHandle["last_query"] = query
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
             _uiState.value = SearchUiState.Loading
             try {
                 val results = repository.search(query)
                 _uiState.value = SearchUiState.Success(results)
+            } catch (e: CancellationException) {
+                throw e // Preserve structured cancellation
             } catch (e: Exception) {
                 _uiState.value = SearchUiState.Error(e.message ?: "Unknown error")
             }
@@ -111,26 +62,18 @@ class SearchViewModel(
 }
 ```
 
-### UI State
-
-```kotlin
-sealed class SearchUiState {
-    object Idle : SearchUiState()
-    object Loading : SearchUiState()
-    data class Success(val items: List<String>) : SearchUiState()
-    data class Error(val message: String) : SearchUiState()
-}
-```
+### Key Production Rules
+- **Lifecycle-aware collection:** Collect `uiState` with **`collectAsStateWithLifecycle()`** (Compose) or `repeatOnLifecycle(Lifecycle.State.STARTED)` (Views).
+- **Process death recovery:** `ViewModel` survives **configuration changes** only; pair with **`SavedStateHandle`** for small recovery keys (like `last_query`) across OS process death.
+- **Keep ViewModels UI-toolkit-free:** Never hold `Context`, `Activity`, or `View` references inside `ViewModel` to avoid memory leaks and keep JVM unit testing fast.
 
 ---
 
-## ✅ Summary
+## 🔄 Comparison Summary
 
-MVVM is the recommended architecture for **modern Android apps**, especially when using:
-
-- Jetpack Compose
-- Lifecycle-aware components
-- Kotlin coroutines and Flow
-- Clean Architecture
-
-It leads to **cleaner**, **testable**, and **maintainable** code.
+| Pattern | Data Flow | Lifecycle-Aware | State Type | Best Fit |
+| :--- | :--- | :---: | :--- | :--- |
+| **MVC** | Bidirectional | ❌ | Mutable | Legacy / small scripts |
+| **MVP** | View $\leftrightarrow$ Presenter $\rightarrow$ Model | ❌ | Mutable | Legacy XML Views |
+| **MVVM** | Unidirectional (`StateFlow` + callbacks) | ✅ | Immutable `UiState` (or `LiveData` in legacy XML) | Modern Android (Compose & XML) |
+| **MVI** | Strict UDF (`Intent` $\rightarrow$ Reducer $\rightarrow$ `State`) | ✅ | Single immutable `ViewState` | Complex stateful Compose screens |

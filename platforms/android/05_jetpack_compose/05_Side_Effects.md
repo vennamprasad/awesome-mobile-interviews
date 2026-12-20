@@ -250,6 +250,8 @@ fun loadNetworkImage(
         value = try {
             val bitmap = imageLoader.fetch(url)
             ImageResult.Success(bitmap)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             ImageResult.Error(e)
         }
@@ -276,7 +278,7 @@ fun PaginatedOrderList(
             // Read Compose state inside snapshotFlow block
             val totalItems = lazyListState.layoutInfo.totalItemsCount
             val lastVisibleItemIndex = lazyListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            lastVisibleItemIndex >= totalItems - 5 && totalItems > 0
+            totalItems > 0 && lastVisibleItemIndex >= (totalItems - 5).coerceAtLeast(0)
         }
         .distinctUntilChanged() // Only emit when boolean state actually toggles
         .filter { shouldLoad -> shouldLoad } // Only act when reaching the threshold

@@ -1,41 +1,58 @@
-## **7. Converting Callbacks to Flows**
+## **9. Converting Callbacks to Flows (`callbackFlow` & `awaitClose`)**
 
-### **Problem**: Legacy callback APIs need to work with Flows
+### **Problem**: Bridge legacy callback-based Android/SDK APIs into cold, cancellable Kotlin Flows
 
-**Using `callbackFlow`**:
+### **Location Listener Example**
+- Use `Looper.getMainLooper()` (or a dedicated handler `Looper`) so `requestLocationUpdates` works safely regardless of which dispatcher calls `.collect()`.
+- Always pair `callbackFlow` with **`awaitClose { ... }`** to unregister listeners when the collector cancels or fails.
+
 ```kotlin
 class LocationRepository(private val locationManager: LocationManager) {
 
+    @SuppressLint("MissingPermission")
     fun observeLocation(): Flow<Location> = callbackFlow {
         val callback = object : LocationListener {
             override fun onLocationChanged(location: Location) {
-                trySend(location)  // Send to flow
+                trySend(location)
             }
 
-            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-            override fun onProviderEnabled(provider: String) {}
             override fun onProviderDisabled(provider: String) {
-                close(Exception("Location provider disabled"))
+                close(IllegalStateException("Location provider disabled: $provider"))
             }
         }
 
-        // Register callback
         locationManager.requestLocationUpdates(
             LocationManager.GPS_PROVIDER,
-            1000L,
+            1_000L,
             10f,
-            callback
+            callback,
+            Looper.getMainLooper()
         )
 
-        // Cleanup when flow is canceled
         awaitClose {
             locationManager.removeUpdates(callback)
         }
     }
 }
+```
 
-// Firebase Firestore example
-fun observeDocument(docId: String): Flow<Document> = callbackFlow {
+### **Sensor & Firebase Firestore Examples**
+
+```kotlin
+fun SensorManager.observeAccelerometer(sensor: Sensor): Flow<FloatArray> = callbackFlow {
+    val listener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            trySend(event.values.copyOf())
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
+    registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+    awaitClose { unregisterListener(listener) }
+}
+
+fun observeDocument(firestore: FirebaseFirestore, docId: String): Flow<Document?> = callbackFlow {
     val listener = firestore.collection("docs")
         .document(docId)
         .addSnapshotListener { snapshot, error ->
@@ -43,10 +60,12 @@ fun observeDocument(docId: String): Flow<Document> = callbackFlow {
                 close(error)
                 return@addSnapshotListener
             }
-
-            snapshot?.let { trySend(it.toObject(Document::class.java)!!) }
+            // Safe conversion: snapshot may exist=false or fields may fail deserialization
+            trySend(snapshot?.takeIf { it.exists() }?.toObject(Document::class.java))
         }
 
     awaitClose { listener.remove() }
 }
 ```
+
+> **Tip:** Prefer `trySendBlocking` only when backpressure matters on a non-main thread; in UI/SDK callbacks, `trySend` is non-blocking (paired with `.buffer()` or `.conflate()` if emissions arrive rapidly).

@@ -113,27 +113,32 @@ import android.content.Intent
 import android.media.RingtoneManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import com.example.MainActivity
-import com.example.R
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @AndroidEntryPoint
 class AppFirebaseMessagingService : FirebaseMessagingService() {
 
-    @Inject lateinit var tokenSyncUseCase: SyncFcmTokenUseCase
-
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        // Token rotated (app reinstalled, restored on new device, instance ID cleared)
-        CoroutineScope(Dispatchers.IO).launch {
-            tokenSyncUseCase.uploadTokenToBackend(token)
-        }
+        // Delegate token upload to WorkManager so network/retry outlives the Service lifecycle
+        val request = OneTimeWorkRequestBuilder<SyncFcmTokenWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setInputData(workDataOf("fcm_token" to token))
+            .build()
+        WorkManager.getInstance(applicationContext).enqueueUniqueWork(
+            "sync_fcm_token",
+            ExistingWorkPolicy.REPLACE,
+            request
+        )
     }
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
@@ -206,19 +211,30 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
+    private val latestIntent = MutableStateFlow<Intent?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        latestIntent.value = intent
 
         setContent {
             val navController = rememberNavController()
+            val pendingIntent by latestIntent.collectAsStateWithLifecycle()
 
-            // Handle cold start deep link from notification
-            LaunchedEffect(Unit) {
-                intent?.let { handleNotificationIntent(it, navController) }
+            // Handles both cold-start (onCreate) and warm-start (onNewIntent) notification taps
+            LaunchedEffect(pendingIntent) {
+                pendingIntent?.let {
+                    handleNotificationIntent(it, navController)
+                    latestIntent.value = null
+                }
             }
 
             AppNavHost(navController = navController)
@@ -227,8 +243,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // Handle warm start deep link when MainActivity was already alive
         setIntent(intent)
+        latestIntent.value = intent
     }
 
     private fun handleNotificationIntent(intent: Intent, navController: NavHostController) {
@@ -255,10 +271,22 @@ graph LR
     C -->|Maintenance Window| D[Brief sync burst every X hours]
 ```
 
-### High Priority vs. Normal Priority
-- **Normal Priority (`"priority": "normal"`):** FCM messages are suppressed during Doze mode and only delivered during the next maintenance window.
-- **High Priority (`"priority": "high"`):** Bypasses Doze mode immediately. Android grants a temporary network access window and CPU wake.
-- **High-Priority Quota:** Android limits the number of high-priority messages an app can receive. If an app receives continuous high-priority pings that do not show a visible user notification, the OS **demotes** future messages to Normal priority.
+### FCM HTTP v1 API & Priority (`NORMAL` vs `HIGH`)
+
+> **Legacy API Shutdown Notice:** Google shut down the legacy FCM HTTP and XMPP APIs in 2024. Backends must send messages via the **FCM HTTP v1 API** (`https://fcm.googleapis.com/v1/projects/{project_id}/messages:send`) using short-lived **OAuth 2.0 Bearer tokens** from a Service Account (or the Firebase Admin SDK) and platform-nested JSON:
+> ```json
+> {
+>   "message": {
+>     "token": "<device_fcm_token>",
+>     "android": { "priority": "HIGH" },
+>     "data": { "order_id": "123" }
+>   }
+> }
+> ```
+
+- **Normal Priority (`"android": { "priority": "NORMAL" }`):** FCM messages are delayed during Doze mode until the next maintenance window.
+- **High Priority (`"android": { "priority": "HIGH" }`):** Bypasses Doze mode immediately for time-sensitive alerts (messages, incoming calls).
+- **High-Priority Quota:** Android monitors whether high-priority data messages result in user-visible notifications; abusing high priority for silent background sync causes the OS to deprioritize future messages to Normal priority.
 
 ---
 

@@ -1,72 +1,72 @@
-# 🔮 Realm Database Interview Guide
-> **Targeted for Senior Android Developer / Team Lead Roles**
-> **Note:** Realm is now MongoDB Realm.
+# 🔮 Realm Database Interview Guide (Legacy Reference)
+> **Legacy Reference — MongoDB Atlas Device Sync & Realm SDKs End-of-Life Notice**
+>
+> **Important Status Update:** MongoDB deprecated the Realm SDKs (Atlas Device SDKs) and Atlas Device Sync in September 2024, and **officially shut down / reached End-of-Life (EOL) for Atlas Device Sync on September 30, 2025**. Do not adopt MongoDB Realm for new greenfield Android projects; prefer **Room** (or SQLDelight for KMP) and custom/supported sync solutions. This guide is retained for engineers maintaining or migrating legacy Realm codebases.
 
-![Realm](https://img.shields.io/badge/Realm-MongoDB-green?style=for-the-badge&logo=mongodb&logoColor=white)
+![Realm](https://img.shields.io/badge/Realm-Legacy_%2F_EOL_Sync-orange?style=for-the-badge&logo=mongodb&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![NoSQL](https://img.shields.io/badge/NoSQL-Database-blue?style=for-the-badge)
 
 ---
 
 ## 📖 Table of Contents
-- [1. Basics & Key Concepts](#-1-what-is-realm-database-in-android)
-- [2. Operations (Write, Query)](#-4-how-do-you-perform-a-write-operation-in-realm)
-- [3. Advanced (Migrations, Threading)](#-7-how-do-you-handle-migrations-in-realm)
+- [1. Basics & Key Concepts](#1-what-is-realm-database-in-android)
+- [2. Operations (Write, Query)](#4-how-do-you-perform-a-write-operation-in-realm)
+- [3. Migrations, Threading & Legacy Realm-Java vs Realm-Kotlin](#7-how-do-you-handle-migrations-in-realm)
 
 ---
 
 ## 🧩 Interview Questions (Q&A)
 
 ### 1. What is Realm Database in Android?
-**Answer:** Realm is a mobile database that runs directly inside phones, tablets, or wearables. It is an alternative to SQLite and Core Data, offering object-oriented data storage and easy-to-use APIs.
+**Answer:** Realm is an embedded object database for mobile devices. Historically popular for zero-copy live objects and MongoDB Atlas Device Sync (now sunset as of September 30, 2025), core local Realm remains open-source on-device storage while modern Android projects favor **Room** or **SQLDelight**.
 
-### 2. How does Realm differ from SQLite?
-**Answer:** Realm uses objects for data storage instead of tables and rows. It provides a more intuitive API, supports reactive data change notifications, and is faster for many operations compared to SQLite.
+### 2. How does Realm differ from SQLite / Room?
+**Answer:** Realm stores native objects directly in a custom storage engine rather than relational SQLite tables, offering lazy-loaded live objects and change notifications without SQL queries—at the cost of a larger native binary footprint, thread-confined instances (in `realm-java`), and migration effort away from deprecated sync services.
 
 ### 3. How do you define a Realm model in Android?
-**Answer:** You define a model by creating a class that extends `RealmObject` and annotating fields with `@PrimaryKey` or `@Required` as needed.
+**Answer:** In modern **Realm Kotlin SDK** (`io.realm.kotlin`), implement `RealmObject` (unlike legacy `realm-java`, which extended `RealmObject` in Java classes):
 
-```java
-public class User extends RealmObject {
+```kotlin
+// Realm Kotlin SDK
+class User : RealmObject {
     @PrimaryKey
-    private int id;
-    private String name;
+    var id: Int = 0
+    var name: String = ""
 }
 ```
 
 ### 4. How do you perform a write operation in Realm?
-**Answer:** All write operations must be done inside a transaction:
+**Answer:** All writes must execute inside a write transaction (`realm.write { ... }` in Realm Kotlin, replacing legacy `realm.executeTransaction` callbacks):
 
-```java
-realm.executeTransaction(new Realm.Transaction() {
-    @Override
-    public void execute(Realm realm) {
-        User user = realm.createObject(User.class, 1);
-        user.setName("John");
-    }
-});
+```kotlin
+// Realm Kotlin SDK
+realm.write {
+    copyToRealm(User().apply {
+        id = 1
+        name = "John"
+    })
+}
 ```
 
 ### 5. How do you query data from Realm?
-**Answer:** You use Realm's query API:
-
-```java
-RealmResults<User> users = realm.where(User.class)
-                                .equalTo("name", "John")
-                                .findAll();
+**Answer:**
+```kotlin
+// Realm Kotlin SDK
+val users = realm.query<User>("name == $0", "John").find()
 ```
 
-### 6. What are the advantages of using Realm over other databases?
-**Answer:** Realm offers easy object mapping, fast performance, built-in data change notifications, and simple migration support.
+### 6. What are the trade-offs of Realm vs Room?
+**Answer:** Realm offers reactive live object graphs and concise object queries, whereas **Room** is first-party AndroidX Jetpack, has built-in KSP compile-time SQL verification, seamless `Flow` / Paging 3 integration, Room KMP support, and long-term Google support.
 
 ### 7. How do you handle migrations in Realm?
-**Answer:** You set a migration strategy using `RealmConfiguration` and implement the `RealmMigration` interface to handle schema changes.
+**Answer:** Increment `schemaVersion` in `RealmConfiguration.Builder` and supply an `AutomaticSchemaMigration` (Realm Kotlin) or `RealmMigration` (legacy `realm-java`) callback to transform added/renamed fields.
 
 ### 8. Is Realm thread-safe?
-**Answer:** Realm instances are not thread-safe. You must get a new Realm instance for each thread.
+**Answer:** In legacy `realm-java`, `Realm` instances and managed objects are strictly thread-confined—passing a managed `RealmObject` across threads throws `IllegalStateException`. Realm Kotlin SDK (`io.realm.kotlin`) relaxes cross-thread sharing for frozen objects and exposes Kotlin `Flow` via `.asFlow()`.
 
 ### 9. How do you close a Realm instance?
-**Answer:** Call `realm.close()` when you are done with the instance to free resources.
+**Answer:** Call `realm.close()` when the owning scope shuts down (or manage a singleton `Realm` instance in Realm Kotlin rather than opening/closing per call).
 
-### 10. Can Realm be used with LiveData or RxJava?
-**Answer:** Yes, Realm supports reactive extensions and can be integrated with RxJava and LiveData for observing data changes.
+### 10. How does Realm integrate with reactive UI?
+**Answer:** Realm Kotlin exposes `query.asFlow()` for Kotlin `StateFlow`/Jetpack Compose; legacy `realm-java` relied on `RealmChangeListener` / RxJava adapters.

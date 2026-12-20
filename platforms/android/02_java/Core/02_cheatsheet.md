@@ -60,14 +60,14 @@
 
 | Interface | Implementation | Get | Add | Contains | Remove | Notes |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| **List** | `ArrayList` | O(1) | O(1)* | O(n) | O(n) | Resizing is O(n). Fast read. |
-| | `LinkedList` | O(n) | O(1) | O(n) | O(1) | Doubly linked. Fast insert/del at ends. |
-| **Set** | `HashSet` | - | O(1) | O(1) | O(1) | Unordered. No duplicates. Uses HashMap internally. |
+| **List** | `ArrayList` | O(1) | O(1)* | O(n) | O(n) | Amortized O(1) append (resize is O(n)); positional `add(idx, val)` is O(n). |
+| | `LinkedList` | O(n) | O(1) | O(n) | O(1) | Doubly linked. O(1) at known ends/iterators; high per-node memory overhead. |
+| **Set** | `HashSet` | - | O(1)* | O(1)* | O(1)* | Unordered. Amortized O(1); worst-case O(log n) in Java 8+ treeified buckets. |
 | | `TreeSet` | - | O(log n) | O(log n) | O(log n) | Sorted (Red-Black Tree). |
-| | `LinkedHashSet` | - | O(1) | O(1) | O(1) | Insertion order preserved. |
-| **Map** | `HashMap` | O(1) | O(1) | O(1) | O(1) | Unordered K-V pairs. Allows 1 null key. |
+| | `LinkedHashSet` | - | O(1)* | O(1)* | O(1)* | Insertion order preserved. |
+| **Map** | `HashMap` | O(1)* | O(1)* | O(1)* | O(1)* | Amortized O(1); worst-case O(log n) with Java 8+ tree bins on hash collisions. |
 | | `TreeMap` | O(log n) | O(log n) | O(log n) | O(log n) | Sorted by Key. |
-| | `LinkedHashMap` | O(1) | O(1) | O(1) | O(1) | Order preserved (Insert or Access). |
+| | `LinkedHashMap` | O(1)* | O(1)* | O(1)* | O(1)* | Order preserved (Insert or Access — useful for `LruCache`). |
 
 ### Comparison
 *   **Comparable**: `compareTo(obj)` (Natural ordering, implemented by class).
@@ -131,9 +131,9 @@ optionalName.ifPresent(n -> print(n));
 
 ## 🧱 6. Memory Model
 
-### Stack vs Heap
-*   **Stack**: Stores method calls, local primitives, and *references* to objects. Thread-safe (each thread has own stack).
-*   **Heap**: Stores all Objects (and static members). Shared memory. subject to Garbage Collection.
+### Stack vs Heap & Class Metadata
+*   **Stack:** Stores method frames, local primitives, and *references* to objects. Thread-private.
+*   **Heap:** Stores all object instances and arrays (shared across threads; garbage collected). Static fields hold references to Heap objects, while class metadata lives in **Metaspace** (JVM) or ART dex/class runtime structures (Android).
 
 ### Garbage Collection Roots
 Objects reachable from:
@@ -187,3 +187,16 @@ try (BufferedReader br = new BufferedReader(new FileReader(path))) {
     return br.readLine();
 }
 ```
+
+---
+
+## 🤖 9. Android Compatibility & Kotlin Interop Quick Reference
+
+### Core Library Desugaring (D8 / AGP)
+*   Enables Java 8+ APIs (`java.time.*`, `Optional`, `Streams`, `CompletableFuture`) on Android devices running older API levels via `coreLibraryDesugaringEnabled = true` and `com.android.tools:desugar_jdk_libs`.
+
+### Essential Kotlin–Java Interop Annotations
+*   `@JvmOverloads`: Generates Java overloaded methods for Kotlin functions/constructors with default parameter values.
+*   `@JvmStatic`: Exposes `companion object` / `object` methods as true static methods to Java callers.
+*   `@JvmField`: Exposes a Kotlin property directly as a Java field without generating getter/setter methods.
+*   `@Throws(IOException::class)`: Declares checked exceptions in bytecode so Java callers can catch them (mandatory for Java interop since Kotlin has no checked exceptions).

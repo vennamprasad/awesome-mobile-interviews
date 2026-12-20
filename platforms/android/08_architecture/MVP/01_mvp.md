@@ -1,5 +1,5 @@
-# 🏛️ MVP Architecture Interview Guide
-> **Targeted for Senior Android Developer / Team Lead Roles**
+# 🏛️ MVP Architecture Interview Guide (Legacy Reference)
+> **Historical Reference — Targeted for Engineers Maintaining or Migrating Pre-Compose XML Codebases**
 
 ![MVP](https://img.shields.io/badge/Architecture-MVP-blue?style=for-the-badge)
 ![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
@@ -68,7 +68,7 @@ Presenter updates the View
 |--------|----------------------|--------------|-------------|---------------------------|
 | MVC    | Bidirectional         | Mutable      | Medium      | Legacy systems/web        |
 | MVP    | View → Presenter → Model | Mutable | Good        | Android (pre-Compose)     |
-| MVVM   | View ↔ ViewModel (LiveData) | Mutable | Very Good   | Modern Android XML        |
+| MVVM   | Unidirectional (`ViewModel` + `StateFlow`) | Usually Immutable `UiState` | Very Good   | Modern Android (Compose & XML) |
 | MVI    | Intent → Model → ViewState → View | Immutable | Excellent | Jetpack Compose/Redux    |
 
 ---
@@ -84,7 +84,13 @@ interface LoginView {
     fun navigateToHome()
 }
 
-// Presenter
+// Presenter (must attach/detach View to prevent memory leaks & NPEs)
 interface LoginPresenter {
+    fun attachView(view: LoginView)
+    fun detachView()
     fun onLoginClicked(email: String, password: String)
 }
+```
+
+### ⚠️ Lifecycle & Memory Leak Trap in MVP
+Unlike Jetpack `ViewModel`, an MVP `Presenter` is **not lifecycle-aware**. If a network callback finishes after `Activity.onDestroy()` and calls a strong `view` reference, it leaks the `Activity` (or crashes on detached Views). Always clear the `view` reference and cancel pending coroutines/disposables in `detachView()` (called from `onDestroy()` / `onDestroyView()`).

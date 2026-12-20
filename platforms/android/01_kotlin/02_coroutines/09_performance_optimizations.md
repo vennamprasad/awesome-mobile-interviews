@@ -1,45 +1,18 @@
-## **8. Performance Optimizations**
+## **9. Performance Optimizations & Thread Pool Tuning**
 
-### **Batch Processing with Channels**:
-```kotlin
-fun CoroutineScope.batchProcessor(
-    batchSize: Int = 10,
-    delayMs: Long = 1000L
-): SendChannel<Item> = Channel<Item>(Channel.UNLIMITED).also { channel ->
-    launch {
-        val batch = mutableListOf<Item>()
+### **1. Choosing `Dispatchers.Default` vs `Dispatchers.IO` & Avoiding Starvation**
 
-        while (!channel.isClosedForReceive) {
-            select<Unit> {
-                channel.onReceive { item ->
-                    batch.add(item)
-                    if (batch.size >= batchSize) {
-                        processBatch(batch.toList())
-                        batch.clear()
-                    }
-                }
+- **`Dispatchers.Default`** is sized to the number of CPU cores (minimum 2). **Never run blocking I/O** (`Thread.sleep`, synchronous file/socket reads, `CountDownLatch.await`) on `Dispatchers.Default`, or you will starve CPU-bound coroutines across the entire app.
+- **`Dispatchers.IO`** shares underlying OS threads with `Dispatchers.Default` (`kotlinx.coroutines` elasticity expands up to 64 threads or CPU count, whichever is larger) so switching `withContext(Dispatchers.IO)` from `Default` avoids unnecessary thread hops when threads are free.
+- **Limiting noisy subsystems:** Use `Dispatchers.IO.limitedParallelism(4)` to cap an image decoder or database worker pool without creating a brand-new `ExecutorService` or exhausting the shared 64-thread IO budget.
 
-                onTimeout(delayMs) {
-                    if (batch.isNotEmpty()) {
-                        processBatch(batch.toList())
-                        batch.clear()
-                    }
-                }
-            }
-        }
-    }
-}
+---
 
-// Usage
-val processor = viewModelScope.batchProcessor()
-processor.send(item1)
-processor.send(item2)  // Batched together for efficiency
-```
+### **2. Limiting Concurrent Work with `Semaphore`**
 
-**Limiting Concurrent Operations**:
 ```kotlin
 suspend fun downloadImages(urls: List<String>) {
-    val semaphore = Semaphore(3)  // Max 3 concurrent downloads
+    val semaphore = Semaphore(permits = 3) // Max 3 concurrent downloads
 
     coroutineScope {
         urls.map { url ->
@@ -49,6 +22,54 @@ suspend fun downloadImages(urls: List<String>) {
                 }
             }
         }.awaitAll()
+    }
+}
+```
+
+---
+
+### **3. Safe Batch Processing with Bounded `Channel` + `select`**
+
+Avoid `Channel.UNLIMITED` (which risks `OutOfMemoryError` if producers outpace consumers) and avoid deprecated `onReceive` / `isClosedForReceive` inside `select` (use `onReceiveCatching` and `Duration`-based `onTimeout` so closing the channel flushes any partial batch cleanly without throwing `ClosedReceiveChannelException`).
+
+```kotlin
+@OptIn(ExperimentalCoroutinesApi::class)
+fun CoroutineScope.batchProcessor(
+    batchSize: Int = 10,
+    flushInterval: Duration = 1.seconds,
+    onBatch: suspend (List<Item>) -> Unit
+): SendChannel<Item> = Channel<Item>(capacity = 256).also { channel ->
+    launch {
+        val batch = mutableListOf<Item>()
+        var open = true
+
+        while (open) {
+            select<Unit> {
+                channel.onReceiveCatching { result ->
+                    val item = result.getOrNull()
+                    if (item != null) {
+                        batch.add(item)
+                        if (batch.size >= batchSize) {
+                            onBatch(batch.toList())
+                            batch.clear()
+                        }
+                    } else {
+                        open = false // Channel closed: flush remaining items below
+                    }
+                }
+
+                onTimeout(flushInterval) {
+                    if (batch.isNotEmpty()) {
+                        onBatch(batch.toList())
+                        batch.clear()
+                    }
+                }
+            }
+        }
+
+        if (batch.isNotEmpty()) {
+            onBatch(batch.toList())
+        }
     }
 }
 ```

@@ -123,11 +123,14 @@ import com.google.android.gms.location.LocationCallback
 import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.Priority
+import com.google.android.gms.tasks.CancellationTokenSource
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.suspendCancellableCoroutine
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.resume
 
 interface LocationTracker {
     fun getLocationUpdates(intervalMs: Long): Flow<Location>
@@ -136,8 +139,7 @@ interface LocationTracker {
 
 @Singleton
 class DefaultLocationTracker @Inject constructor(
-    private val client: FusedLocationProviderClient,
-    private val context: Context
+    private val client: FusedLocationProviderClient
 ) : LocationTracker {
 
     @SuppressLint("MissingPermission")
@@ -175,10 +177,20 @@ class DefaultLocationTracker @Inject constructor(
 
     @SuppressLint("MissingPermission")
     override suspend fun getCurrentLocation(): Location? {
-        return kotlin.coroutines.suspendCoroutine { continuation ->
-            client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
-                .addOnSuccessListener { location -> continuation.resumeWith(Result.success(location)) }
-                .addOnFailureListener { continuation.resumeWith(Result.success(null)) }
+        val cancellationSource = CancellationTokenSource()
+        return suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { cancellationSource.cancel() }
+
+            client.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cancellationSource.token)
+                .addOnSuccessListener { location ->
+                    if (continuation.isActive) continuation.resume(location)
+                }
+                .addOnFailureListener {
+                    if (continuation.isActive) continuation.resume(null)
+                }
+                .addOnCanceledListener {
+                    if (continuation.isActive) continuation.cancel()
+                }
         }
     }
 }
@@ -196,7 +208,6 @@ package com.example.location.service
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -209,6 +220,7 @@ import com.example.location.data.LocationTracker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.catch
@@ -221,6 +233,7 @@ class LocationForegroundService : Service() {
 
     @Inject lateinit var locationTracker: LocationTracker
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var trackingJob: Job? = null
 
     companion object {
         const val ACTION_START = "ACTION_START"
@@ -245,6 +258,9 @@ class LocationForegroundService : Service() {
     }
 
     private fun startTracking() {
+        // Note: On Android 14+ (API 34+), verify ACCESS_FINE_LOCATION or ACCESS_COARSE_LOCATION
+        // is granted before calling startForeground(..., FOREGROUND_SERVICE_TYPE_LOCATION),
+        // otherwise the system throws SecurityException. Ensure POST_NOTIFICATIONS is requested on API 33+.
         val notification = buildNotification("Tracking your active route...")
         
         // Android 14 (API 34) requires explicit foregroundServiceType flag
@@ -259,8 +275,9 @@ class LocationForegroundService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
 
-        // Collect location updates at 3-second intervals
-        locationTracker.getLocationUpdates(3000L)
+        // Cancel any previous collector so repeated ACTION_START intents don't leak duplicate streams
+        trackingJob?.cancel()
+        trackingJob = locationTracker.getLocationUpdates(3000L)
             .catch { e -> e.printStackTrace() }
             .onEach { location ->
                 updateNotification("Lat: ${location.latitude.format(4)}, Lng: ${location.longitude.format(4)}")

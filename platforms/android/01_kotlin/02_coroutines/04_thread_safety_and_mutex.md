@@ -56,8 +56,8 @@ _uiState.update { state -> state.copy(count = state.count + 1) }
 ---
 
 ### **✅ Option 3: Confinement with `limitedParallelism(1)`**
-- `Dispatchers.Default.limitedParallelism(1)` guarantees that **at most one coroutine executes at a time** (mutual exclusion without locks).
-- **Important distinction:** `limitedParallelism(1)` enforces **sequential execution** (serializing access with happens-before memory visibility), **not thread affinity**—sequential blocks may run on different worker threads from the underlying pool. If you require strict single-thread affinity (e.g., for thread-affine native/SQLite handles), use `Dispatchers.IO.limitedParallelism(1)` only when serializing blocking calls or a dedicated single-thread dispatcher (`Executors.newSingleThreadExecutor().asCoroutineDispatcher()`, closed on teardown).
+- A shared `Dispatchers.Default.limitedParallelism(1)` view serializes non-suspending segments. Another coroutine can run when one suspends. Use a `Mutex` when exclusive access must span a suspension.
+- **Thread affinity:** Successive segments may run on different workers. This also applies to `Dispatchers.IO.limitedParallelism(1)`. For a thread-bound resource, use a dedicated single-thread dispatcher and close it on teardown.
 
 ```kotlin
 class BankAccount {

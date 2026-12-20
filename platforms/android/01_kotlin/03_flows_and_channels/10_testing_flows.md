@@ -55,25 +55,22 @@ fun `cold flow emits sequential values with virtual delay`() = runTest {
 ---
 
 ### **3. Testing `StateFlow` (especially `SharingStarted.WhileSubscribed`) Without Hanging**
-If you launch `viewModel.uiState.collect { ... }` in `runTest`'s main scope, `runTest` waits forever because `StateFlow` never completes! Use **`backgroundScope.launch(UnconfinedTestDispatcher(testScheduler))`** so the collector starts immediately, activates `WhileSubscribed`, records every emission, and is automatically cancelled when the test finishes:
+A regular child collecting an endless stream can cause a test timeout. Use `backgroundScope` for the subscriber that activates `WhileSubscribed`. Assert the current value after scheduled work runs. A slow collector may skip intermediate states.
 
 ```kotlin
 @OptIn(ExperimentalCoroutinesApi::class)
 @Test
-fun `StateFlow records Loading and Success states`() = runTest {
-    Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
-    try {
-        val viewModel = MyViewModel(fakeRepository)
-        val states = mutableListOf<UiState>()
-
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
-            viewModel.uiState.toList(states)
-        }
-
-        viewModel.loadData()
-        assertEquals(listOf(UiState.Idle, UiState.Loading, UiState.Success), states)
-    } finally {
-        Dispatchers.resetMain()
+fun `subscribed state reaches the latest value`() = runTest {
+    val source = MutableSharedFlow<Int>()
+    val state = source.stateIn(backgroundScope, SharingStarted.WhileSubscribed(), 0)
+    backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+        state.collect {}
     }
+    runCurrent() // Start the upstream subscription before emitting.
+
+    source.emit(1)
+    source.emit(2)
+    runCurrent()
+    assertEquals(2, state.value)
 }
 ```

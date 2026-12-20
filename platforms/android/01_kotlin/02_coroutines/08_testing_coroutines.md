@@ -69,4 +69,4 @@ class MyViewModelTest {
 
 ### **4. Inject Dispatchers & Use `backgroundScope` for Infinite Flows**
 - **Dispatcher injection caveat:** `runTest` only skips delays on dispatchers sharing its `TestCoroutineScheduler`. If production code hardcodes `withContext(Dispatchers.IO)` instead of accepting an injected `CoroutineDispatcher`, real thread-pool execution can introduce flakiness or skip virtual time.
-- **`backgroundScope`:** For long-running coroutines that never complete on their own (such as `StateFlow` collectors), launch them in `backgroundScope` inside `runTest` so `runTest` cancels them automatically when the test finishes instead of hanging for 10 seconds.
+- **`backgroundScope`:** Launch long-lived collectors here so `runTest` cancels them at teardown. An unfinished regular child can cause a timeout (60 seconds by default in the current API).

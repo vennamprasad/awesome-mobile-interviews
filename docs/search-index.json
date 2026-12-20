@@ -2833,7 +2833,7 @@
   },
   {
     "title": "10. Unit Testing Flows & StateFlow",
-    "summary": "10. Unit Testing Flows & `StateFlow` Problem : Asserting hot/cold stream emissions deterministically without hanging tests 1. Using Cash App's Turbine (`flow.test { ... }`) Turbine wraps collection in a dedicated test scope and provides `awaitItem()`, `awaitComplete()`, `awaitError()`, and `cancelAndIgnoreRemainingEvents()`: --- 2. Testing Cold Flows Without Turbine (`toList()`) --- 3. Testing `StateFlow` (especially `SharingStarted.WhileSubscribed`) Without Hanging If you launch `viewModel.uiSt",
+    "summary": "10. Unit Testing Flows & `StateFlow` Problem : Asserting hot/cold stream emissions deterministically without hanging tests 1. Using Cash App's Turbine (`flow.test { ... }`) Turbine wraps collection in a dedicated test scope and provides `awaitItem()`, `awaitComplete()`, `awaitError()`, and `cancelAndIgnoreRemainingEvents()`: --- 2. Testing Cold Flows Without Turbine (`toList()`) --- 3. Testing `StateFlow` (especially `SharingStarted.WhileSubscribed`) Without Hanging A regular child collecting an",
     "path": "platforms/android/01_kotlin/03_flows_and_channels/10_testing_flows.md",
     "category": "platforms"
   },

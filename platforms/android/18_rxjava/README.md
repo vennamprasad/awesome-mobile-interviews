@@ -16,7 +16,7 @@
   - **3. Operators:** Transforming (`map`, `flatMap`, `concatMap`, `switchMap`), Filtering (`filter`, `distinctUntilChanged`, `debounce`), and Combining (`zip`, `combineLatest`, `merge`).
   - **4. Schedulers & Threading:** `subscribeOn` (where upstream work runs, evaluated once) vs `observeOn` (where downstream observers receive events, switchable anytime), `Schedulers.io()`, `Schedulers.computation()`, and `AndroidSchedulers.mainThread()`.
   - **5. Subjects & Relays:** `PublishSubject`, `BehaviorSubject`, `ReplaySubject`, `AsyncSubject`, and RxRelay for non-terminal error-safe event buses.
-  - **6. Error Handling:** `onErrorReturn`, `onErrorResumeNext`, `retry`, and exponential backoff retry.
+  - **6. Error Handling:** `onErrorReturn`, `onErrorResumeNext`, `retry`, `retryWhen` (exponential backoff), and `RxJavaPlugins.setErrorHandler`.
 
 ---
 
@@ -24,11 +24,12 @@
 
 | RxJava Construct | Kotlin Flow Equivalent | Notes |
 | :--- | :--- | :--- |
-| `Observable<T>` | `Flow<T>` | Flow is cold by default and integrates natively with coroutine cancellation. |
-| `Single<T>` | `suspend fun (): T` | Direct coroutine suspend function replaces Single cleanly without reactive overhead. |
+| `Observable<T>` / `Flowable<T>` | `Flow<T>` | Flow is cold by default, handles backpressure natively via coroutine suspension, and integrates with cancellation. |
+| `Single<T>` | `suspend fun (): T` | Direct coroutine suspend function replaces Single cleanly without reactive overhead (use `kotlinx-coroutines-rx3` `.await()` / `.asFlow()` during migration). |
+| `Maybe<T>` | `suspend fun (): T?` | Nullable suspend return replaces `0` or `1` item `Maybe` semantics. |
 | `Completable` | `suspend fun (): Unit` | Suspend function returning Unit. |
-| `BehaviorSubject<T>` | `MutableStateFlow<T>` | Thread-safe, conflated, state-holding observable. |
-| `PublishSubject<T>` | `MutableSharedFlow<T>` | Broadcast event bus without conflation or initial value. |
+| `BehaviorSubject<T>` | `MutableStateFlow<T>` | Thread-safe, conflated, state-holding stream; unlike `BehaviorSubject`, requires an initial value, skips equal values, and never completes. |
+| `PublishSubject<T>` | `MutableSharedFlow<T>` | Broadcast hot stream (configurable `replay`/`extraBufferCapacity`); never completes or errors. |
 | `subscribeOn(Schedulers.io())` | `flowOn(Dispatchers.IO)` | Modifies the CoroutineContext of upstream flow producers. |
 | `observeOn(AndroidSchedulers.mainThread())` | `flow.collect { }` in `Main` | Flow operators run in the collector's scope unless shifted with `flowOn`. |
-| `CompositeDisposable.clear()` | Scope cancellation | `viewModelScope.cancel()` automatically cancels all active collection jobs. |
+| `CompositeDisposable.clear()` | `job.cancel()` / `repeatOnLifecycle` | Cancel individual UI collection `Job`s symmetrically (e.g., `onStop()`), while `viewModelScope` auto-cancels in `onCleared()` (never call `viewModelScope.cancel()` manually). |

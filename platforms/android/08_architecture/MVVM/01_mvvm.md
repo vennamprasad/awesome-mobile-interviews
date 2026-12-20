@@ -54,6 +54,10 @@ class SearchViewModel(
     fun onSearch(query: String) {
         savedStateHandle["last_query"] = query
         searchJob?.cancel()
+        if (query.isBlank()) {
+            _uiState.value = SearchUiState.Idle
+            return
+        }
         searchJob = viewModelScope.launch {
             _uiState.value = SearchUiState.Loading
             try {

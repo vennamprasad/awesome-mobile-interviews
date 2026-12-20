@@ -22,15 +22,15 @@
 ## 1. `View`, `ViewGroup`, `LayoutInflater` & Binding
 
 - **`View`:** Base class for all interactive UI widgets (`TextView`, `Button`, `ImageView`) occupying a rectangular area on screen and handling drawing and events.
-- **`ViewGroup`:** Subclass of `View` acting as an invisible container (`ConstraintLayout`, `LinearLayout`, `FrameLayout`, `RecyclerView`) that measures and positions child `View`s.
-- **`LayoutInflater`:** Parses compiled binary XML layout files and instantiates `View` objects via reflection (generated ViewBinding classes wrap `LayoutInflater.inflate()` to replace `findViewById()`). Avoid deep XML nesting to keep inflation and traversal fast.
+- **`ViewGroup`** is a View that contains and arranges children. Containers such as `FrameLayout` can also draw backgrounds.
+- **`LayoutInflater`** creates a view hierarchy from compiled XML. Factories can customize view creation. Generated view binding classes can inflate a layout or bind an existing hierarchy.
 
-### `findViewById` vs `ViewBinding` vs `DataBinding` (Legacy)
+### `findViewById` vs View Binding vs Data Binding
 | Approach | Null-Safe? | Type-Safe? | Build Impact | Status |
 | :--- | :---: | :---: | :--- | :--- |
 | **`findViewById`** | No | No | None | Legacy / low-level |
-| **`ViewBinding`** | Yes | Yes | Minimal (no annotation processing) | **Recommended** for XML Views |
-| **`DataBinding`** | Yes | Yes | Heavy (`kapt` codegen, slow builds, hard-to-debug XML expressions) | **Legacy / Discouraged** for new code |
+| **View Binding** | Missing views across variants are nullable | Typed references | No annotation processing | Use for direct view access |
+| **Data Binding** | Check nullable data and views | Generated bindings | Uses annotation processing | Useful for layout expressions and two-way binding |
 
 > **Fragment Memory Leak Rule:** In Fragments using `ViewBinding`, store `private var _binding: FragmentHomeBinding? = null`, assign it in `onCreateView()`, and set `_binding = null` in **`onDestroyView()`** so detached view trees can be garbage collected while the Fragment sits on the back stack.
 
@@ -39,11 +39,11 @@
 ## 2. Layout Performance, `ConstraintLayout` & Overdraw
 
 ### `ConstraintLayout` vs `LinearLayout` / `RelativeLayout`
-- **`ConstraintLayout`:** Uses a Cassowary linear constraint solver to build complex responsive layouts with a **flat view hierarchy** (chains, `Barrier`, `Guideline`, `Group`, `Flow`, aspect `dimensionRatio`), avoiding nested `LinearLayout`s.
-- **Double-Measurement Penalty:** Nesting `LinearLayout`s with `layout_weight` (or `RelativeLayout`) forces multiple measure passes per child (`2^depth` exponential blowup in deep trees).
+- **`ConstraintLayout`** can reduce nesting by positioning children with constraints, chains, barriers, guidelines and dimension ratios.
+- **Repeated measurement** can occur with weighted `LinearLayout` children and `RelativeLayout`. Nesting can compound the work. Profile the actual hierarchy before estimating its cost.
 - **XML Optimization Tags:**
-  - **`<merge>`:** Eliminates a redundant root `ViewGroup` when inflating into an existing parent of the same container type.
-  - **`<ViewStub>`:** Zero-cost placeholder inflated lazily only when `.inflate()` or `visibility = View.VISIBLE` is triggered (e.g., error banners, empty states).
+  - **`<merge>`** avoids a redundant wrapper by adding its children directly to the including parent. Check that the children’s layout parameters suit that parent.
+  - **`ViewStub`** is a lightweight placeholder. Calling `inflate()` or setting visibility to `VISIBLE` or `INVISIBLE` replaces the stub with the inflated layout.
 
 ### Overdraw & GPU Rendering
 **Overdraw** happens when the GPU paints the same screen pixel multiple times in a single frame (e.g., opaque window background + parent `LinearLayout` background + card background + text).
@@ -52,6 +52,8 @@
 ---
 
 ## 3. Measure, Layout & Draw Pipeline (`MeasureSpec`)
+
+A full traversal can follow this sequence. A redraw can reuse existing measurements and positions. The times shown are approximate refresh intervals.
 
 ```mermaid
 flowchart LR
@@ -62,12 +64,20 @@ flowchart LR
 
 ### `MeasureSpec` Modes
 A 32-bit packed `Int` combining a 2-bit **mode** and 30-bit **size** passed from parent to child in `onMeasure(widthMeasureSpec, heightMeasureSpec)`:
-- **`EXACTLY`:** Parent determined an exact size (`match_parent` or fixed `100dp`).
-- **`AT_MOST`:** Child can be as large as it wants up to the specified size (`wrap_content`).
-- **`UNSPECIFIED`:** No size constraint (used by `ScrollView` or `RecyclerView` children along the scroll axis).
+- **`EXACTLY`** requires the supplied size. A fixed child dimension typically yields this mode.
+- **`AT_MOST`** sets an upper bound. A parent can use it for `wrap_content` or even `match_parent` when its own size is bounded but undetermined.
+- **`UNSPECIFIED`** imposes no size constraint on that axis. A scrolling parent can use it to measure content.
 
 ### Custom View Measurement & State Saving
 ```kotlin
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.util.AttributeSet
+import android.view.View
+import kotlin.math.roundToInt
+
 class BadgeView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -78,68 +88,81 @@ class BadgeView @JvmOverloads constructor(
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.RED }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val desiredPx = (48 * resources.displayMetrics.density).toInt()
+        val diameter = (48f * resources.displayMetrics.density).roundToInt()
+        val desiredWidth = maxOf(suggestedMinimumWidth, diameter + paddingLeft + paddingRight)
+        val desiredHeight = maxOf(suggestedMinimumHeight, diameter + paddingTop + paddingBottom)
         setMeasuredDimension(
-            resolveSize(desiredPx, widthMeasureSpec),
-            resolveSize(desiredPx, heightMeasureSpec)
+            resolveSize(desiredWidth, widthMeasureSpec),
+            resolveSize(desiredHeight, heightMeasureSpec)
         )
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        val radius = minOf(width, height) / 2f
-        canvas.drawCircle(width / 2f, height / 2f, radius, bgPaint)
+        val contentWidth = width - paddingLeft - paddingRight
+        val contentHeight = height - paddingTop - paddingBottom
+        if (contentWidth <= 0 || contentHeight <= 0) return
+        val radius = minOf(contentWidth, contentHeight) / 2f
+        canvas.drawCircle(
+            paddingLeft + contentWidth / 2f,
+            paddingTop + contentHeight / 2f,
+            radius,
+            bgPaint
+        )
     }
 }
 ```
-- **`requestLayout()` vs `invalidate()`:** Call `invalidate()` when only appearance changed (runs Draw pass only); call `requestLayout()` when bounds/size changed (re-runs Measure $\rightarrow$ Layout $\rightarrow$ Draw up to `ViewRootImpl`).
-- **Custom View State:** Assign an `android:id` and override `onSaveInstanceState()` / `onRestoreInstanceState()` extending `View.BaseSavedState` so custom state survives process death and rotation.
+- **Updating a custom view** — Call `invalidate()` when appearance changes to schedule a redraw. If the desired size or layout changes, also call `requestLayout()` so the parent can measure and position children again.
+- **Custom view state** — Give the view a stable, unique ID and keep state saving enabled. For additional UI state, save the superclass state in a `View.BaseSavedState` subclass, parcel the extra fields and pass the parent state back to `super.onRestoreInstanceState`. Restoration depends on the host restoring the hierarchy. Persist durable data separately.
 
 ---
 
 ## 4. `RecyclerView` Recycling Internals & `DiffUtil` / `ListAdapter`
 
-### 4-Level Recycling Hierarchy
-When scrolling, `RecyclerView` tries to fetch a `ViewHolder` in order before calling `onCreateViewHolder()`:
-1. **Scrap (`mAttachedScrap` / `mChangedScrap`):** Views still attached to the `RecyclerView` during layout passes (no re-bind needed).
-2. **Hidden / Cached Views (`mCachedViews`, default size `2`):** Recently scrolled-off holders matched by position; returned **without calling `onBindViewHolder()`** if scrolled right back into view.
+### How RecyclerView finds a holder
+The following summarizes AndroidX implementation details for a typical request. Layout phase, item validity, stable IDs and prefetch can change which steps run.
+1. **Scrap** holds views available for reuse during layout. Pre-layout can consult changed scrap first.
+2. **Position and identity lookup** can check attached scrap, hidden children and cached holders. A holder may need rebinding if updated or invalid. Stable IDs provide another lookup path when enabled.
 3. **`ViewCacheExtension`:** Optional developer-provided custom cache.
-4. **`RecycledViewPool` (default `5` per `viewType`):** Scraped/reset holders keyed by `viewType`; **always calls `onBindViewHolder()`**. Can be shared across nested `RecyclerView`s (`setRecycledViewPool(sharedPool)`)!
+4. **`RecycledViewPool`** groups reusable holders by view type. A pooled holder normally needs binding for its new item. Share a pool only if the same type codes represent compatible holders across adapters. If no holder is available, RecyclerView can request a new one.
 
 ### `DiffUtil`, `ListAdapter`, `AsyncListDiffer` & Stable IDs
-- **Never call `notifyDataSetChanged()`** for incremental updates—it invalidates all views and breaks item animations.
-- **`DiffUtil`:** Computes the minimal edit script (Myers algorithm, $O(N + D^2)$) between old and new lists. Running `calculateDiff()` on large lists on the main thread drops frames.
-- **`ListAdapter` / `AsyncListDiffer`:** Automatically runs `DiffUtil` on a background executor and dispatches granular `notifyItemInserted`/`Removed`/`Changed` updates on the main thread.
+- Prefer specific update notifications. `notifyDataSetChanged()` forces visible items to be rebound and laid out again. Stable IDs can help RecyclerView infer some structural changes.
+- **`DiffUtil`** uses Myers’s algorithm for minimal insertions and removals. Expected time is $O(N + D^2)$ for total list size $N$ and edit length $D$. Detecting moves adds work proportional to additions times removals. Run large diffs off the main thread.
+- **`ListAdapter` and `AsyncListDiffer`** compute diffs between distinct non-null lists in the background and dispatch updates on the main thread by default. Submit new snapshots and keep compared fields unchanged while in use. Initial insertion and clearing can skip diffing.
 - **Stable IDs (`setHasStableIds(true)` + `getItemId(position)`):** Allows `RecyclerView` to track item identity across structural changes (note: `ListAdapter` with `DiffUtil` already handles stable animations well without needing `hasStableIds`, and mixing both incorrectly can confuse animations).
 
 ---
 
 ## 5. Touch Event Dispatch & Nested Scrolling
 
+This diagram follows a single-pointer `ACTION_DOWN` through a typical parent. The parent can try another eligible child if the first declines. For an enabled View with a touch listener, the listener gets the first chance to consume the event before `onTouchEvent`.
+
 ```mermaid
 flowchart TD
     A["Activity.dispatchTouchEvent(ev)"] --> B["Root ViewGroup.dispatchTouchEvent(ev)"]
     B --> C{"onInterceptTouchEvent(ev)?"}
-    C -->|"true (intercepted)"| D["ViewGroup.onTouchEvent(ev)"]
-    C -->|"false"| E["Child View.dispatchTouchEvent(ev)"]
-    E --> F["Child OnTouchListener / onTouchEvent(ev)"]
-    F -->|"false (not consumed)"| D
-    F -->|"true (consumed)"| G["Target receives remaining MOVE/UP events"]
+    C -->|"Yes"| D["Parent handles DOWN or declines"]
+    C -->|"No"| E{"Eligible child left?"}
+    E -->|"No"| D
+    E -->|"Yes"| F{"Child dispatch consumes DOWN?"}
+    F -->|"No"| E
+    F -->|"Yes"| G["Child becomes touch target until UP or CANCEL"]
 ```
 
 ### Key Touch Dispatch Rules
 - **`ACTION_DOWN` determines the target:** If no view returns `true` for `ACTION_DOWN`, subsequent `MOVE`/`UP` events are not delivered to that subtree.
 - **Interception:** A parent `ViewGroup` can intercept a gesture mid-stream inside `onInterceptTouchEvent()` (sending `ACTION_CANCEL` to the child).
-- **Resolving Gesture Conflicts (`requestDisallowInterceptTouchEvent(true)`):** A horizontal child carousel inside a vertical `RecyclerView` or `ViewPager2` calls `parent.requestDisallowInterceptTouchEvent(true)` once horizontal drag exceeds touch slop so the parent stops stealing the gesture.
-- **Nested Scrolling:** Modern scrolling containers implement `NestedScrollingChild3` and `NestedScrollingParent3` (`CoordinatorLayout`, `NestedScrollView`, `RecyclerView`) to cooperatively split scroll deltas (e.g., collapsing a `CollapsingToolbarLayout` before scrolling list items).
+- **Gesture conflicts** — A nested carousel can ask its parent to disallow interception on `ACTION_DOWN`. After touch slop, allow interception again for a perpendicular drag or when the child cannot scroll in that direction. Calling `requestDisallowInterceptTouchEvent(true)` after cancellation cannot reclaim the gesture.
+- **Nested scrolling** lets children and parents share scroll deltas. `RecyclerView` implements `NestedScrollingChild3`, `CoordinatorLayout` implements `NestedScrollingParent3` and `NestedScrollView` implements both.
 
 ---
 
 ## 6. Multi-Screen Support, Themes & Memory Leaks
 
 - **Units & Density:** Use **`dp`** for layout dimensions and **`sp`** for text (scales with user accessibility font settings, including non-linear font scaling in Android 14+). Provide vector drawables (`VectorDrawable`) instead of per-density PNGs wherever possible.
-- **Resource Qualifiers:** Use smallest-width qualifiers (`layout-sw600dp` for tablets/foldables) and `values-night` with Material 3 (`Theme.Material3.DayNight`) theme attributes (`?attr/colorSurface`) rather than hardcoded hex colors.
-- **Image Loading:** Use **Coil** or **Glide** (note: **Picasso** is legacy/minimally maintained) with lifecycle-aware request cancellation and downsampling.
+- **Resource qualifiers** — `layout-sw600dp` requires a smallest available width of at least 600 dp. Use `layout-w600dp` when current available width matters. Use `values-night` and theme attributes such as `?attr/colorSurface` for dark mode.
+- **Image loading** — Picasso is deprecated. Consider Coil or Glide with lifecycle-aware cancellation and appropriately sized images.
 - **View Memory Leaks:** Avoid storing `View` or `Activity` `Context` in static fields, singletons, or long-lived callbacks; cancel `ValueAnimator`s and unregister listeners in `onDetachedFromWindow()` or `onStop()`.
 
 ---
@@ -147,23 +170,34 @@ flowchart TD
 ## 7. View–Compose Interoperability & Incremental Migration
 
 ### Embedding Compose in XML / Views (`ComposeView`)
-In **Fragments**, configure `DisposeOnViewTreeLifecycleDestroyed` so composition matches `viewLifecycleOwner` instead of leaking or detaching across back-stack swaps; in **`RecyclerView` ViewHolders**, keep Compose UI `1.2+`'s default `DisposeOnDetachedFromWindowOrReleasedFromPool` so off-screen pooled items aren't tied to the outer Activity/Fragment lifecycle:
+In a Fragment view, tie the composition to the view tree’s lifecycle. For a `ComposeView` in a pooling container such as a current RecyclerView, the default `DisposeOnDetachedFromWindowOrReleasedFromPool` strategy supports reuse across temporary detachments.
 ```kotlin
-// Inside Fragment.onViewCreated()
+// Fragment.onViewCreated excerpt. Assume composeView is a ComposeView
+// and ProfileHeader is an app-defined no-argument composable.
 composeView.apply {
-    setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-    setContent { MyMaterial3Theme { ProfileHeader(...) } }
+    setViewCompositionStrategy(
+        androidx.compose.ui.platform.ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed
+    )
+    setContent { androidx.compose.material3.MaterialTheme { ProfileHeader() } }
 }
 ```
 
-### Embedding Views in Compose (`AndroidView` & `AndroidViewBinding`)
-- Initialize the `View` once inside `factory` (don't trigger side effects in both `factory` and `update`), apply state updates inside `update`, and clean up or reset pooled Views in `onReset` / `onRelease` when inside a `LazyColumn`:
+### Embedding Views in Compose (`AndroidView`)
+- Create each View in `factory` and bind its current state in `update`. With Compose UI 1.4+, a non-null `onReset` opts into reuse in compatible containers such as lazy lists. Reset transient state there. Use `onRelease` for final cleanup when Compose permanently releases the instance.
+- This small example clears the previous label on reset and binds the current label on each update. A Maps SDK `MapView` also requires forwarding host lifecycle events, including creation, start, resume, pause, stop and destruction. Calling only `onDestroy()` on release is insufficient.
 ```kotlin
-AndroidView(
-    factory = { context -> MapView(context) },
-    update = { view -> /* update state */ },
-    onRelease = { view -> view.onDestroy() }
-)
+import android.widget.TextView
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.viewinterop.AndroidView
+
+@Composable
+fun LegacyLabel(label: String) {
+    AndroidView(
+        factory = { context -> TextView(context) },
+        onReset = { view -> view.text = "" },
+        update = { view -> view.text = label }
+    )
+}
 ```
 
 ### When Should Existing View-Based Apps Adopt Compose Incrementally?

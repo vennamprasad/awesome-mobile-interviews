@@ -171,6 +171,7 @@ class AppFirebaseMessagingService : FirebaseMessagingService() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        // Note: On Android 8.0+ (API 26+), sound and priority are controlled by the NotificationChannel once created
         val soundUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
         val notificationBuilder = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -306,7 +307,7 @@ override fun onMessageReceived(remoteMessage: RemoteMessage) {
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .build()
 
-        WorkManager.getInstance(this).enqueue(syncRequest)
+        WorkManager.getInstance(applicationContext).enqueue(syncRequest)
     }
 }
 ```

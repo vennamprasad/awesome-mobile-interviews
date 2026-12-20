@@ -49,7 +49,7 @@ This document outlines the planned content and modules across the Awesome Mobile
 - [x] **AI Engineering for Mobile Developers**: The [12-topic AI curriculum](./engineering/ai/README.md) covers foundations, cloud integration, structured output, RAG, privacy, on-device AI, agents/tools, evaluation/operations, system design, testing, multimodal features, and AI UX.
 - [x] **Cross-Platform Deep Dives**: [Compose Multiplatform on iOS](./platforms/cross-platform/kmp/02_compose_multiplatform_on_ios.md), [Flutter rendering and Impeller](./platforms/cross-platform/flutter/02_impeller_performance.md), and [React Native's New Architecture](./platforms/cross-platform/react-native/02_bridgeless_and_turbomodules.md), with measurement, platform trade-offs, and migration concerns.
 - [x] **Spatial & Ambient Computing**: [visionOS spatial design](./engineering/emerging-tech/02_VisionOS_and_Spatial.md) and [Android XR & Wear OS](./engineering/emerging-tech/07_Android_XR_and_Wear_OS.md), including Android XR, watch apps, Tiles, and ambient surfaces.
-- [x] **Hands-On Interview Practice**: Added a reusable [practice hub](./interviews/practice/README.md) and a scored [offline-first paginated feed exercise](./interviews/practice/01_Offline_First_Paginated_Feed.md) with deterministic concurrency and failure scenarios.
+- [x] **Hands-On Interview Practice**: Added a reusable [practice hub](./Interviews/practice/README.md) and a scored [offline-first paginated feed exercise](./Interviews/practice/01_Offline_First_Paginated_Feed.md) with deterministic concurrency and failure scenarios.
 
 ## 🤝 How to Help
 If you are an expert in any of these areas, we would love your contribution!

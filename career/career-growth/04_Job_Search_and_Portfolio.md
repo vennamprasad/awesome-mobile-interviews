@@ -1,6 +1,6 @@
 # 🔎 Mobile Job Search & Portfolio Guide
 
-> This guide complements the [tactical mobile job-search and application playbook](../../interviews/02_Job_Search_Strategy.md). Use this page for portfolio, resume evidence, networking, referrals, and application positioning.
+> This guide complements the [tactical mobile job-search and application playbook](../../Interviews/02_Job_Search_Strategy.md). Use this page for portfolio, resume evidence, networking, referrals, and application positioning.
 
 > **Goal:** Generate relevant interviews and present a credible mobile engineering story.
 
@@ -127,4 +127,4 @@ For each key project, prepare:
 
 Keep interview answers focused. Ask clarification questions before solving, explain assumptions, and test edge cases.
 
-The broader interview strategy is also covered in the [Job Search Strategy](../../interviews/02_Job_Search_Strategy.md).
+The broader interview strategy is also covered in the [Job Search Strategy](../../Interviews/02_Job_Search_Strategy.md).

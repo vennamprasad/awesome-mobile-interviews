@@ -3475,7 +3475,7 @@
   },
   {
     "title": "💙 Flutter & Dart Cross-Platform Engineering",
-    "summary": "💙 Flutter & Dart Cross-Platform Engineering Staff-level guide to Flutter architecture, Dart language internals, Widget tree mechanics, state management, and native platform channels. Flutter Dart --- 📖 Available Guide - Flutter Senior Interview Guide - 1. Core Architecture: Flutter rendering pipeline and 3-tree architecture (Widget Tree, Element Tree, RenderObject Tree). - 2. Dart Concurrency: Event loops, Microtask queue, Event queue, and Isolates for CPU-heavy tasks. - 3. State Management: Pro",
+    "summary": "💙 Flutter & Dart Cross-Platform Engineering Staff-level guide to Flutter architecture, Dart language internals, Widget tree mechanics, state management, and native platform channels. Flutter Dart --- 📖 Available Guide - Flutter Senior Interview Guide - 1. Core Architecture: Flutter rendering pipeline and 3-tree architecture (Widget Tree, Element Tree, RenderObject Tree). - 2. Dart Concurrency: Event loops, Microtask queue, Event queue, and Isolates for CPU-heavy tasks. - 3. State Management: `se",
     "path": "platforms/cross-platform/flutter/README.md",
     "category": "platforms"
   },
@@ -3511,7 +3511,7 @@
   },
   {
     "title": "⚛️ React Native Engineering for Mobile Leads",
-    "summary": "⚛️ React Native Engineering for Mobile Leads Comprehensive interview and architecture guide: React Native New Architecture (JSI, Fabric, TurboModules), bridge deprecation, and Native bridge optimization. ReactNative NewArch --- 📖 Available Guide - React Native Senior Interview Guide - Section 1: Core Fundamentals & New Architecture: Legacy serialized Bridge vs JSI, Fabric rendering, Codegen, TurboModules, and the Hermes JavaScript engine. - Section 2: State Management: Redux Toolkit, Zustand, Re",
+    "summary": "⚛️ React Native Engineering for Mobile Leads Comprehensive interview and architecture guide: React Native New Architecture (JSI, Fabric, TurboModules), bridge deprecation, and Native bridge optimization. ReactNative NewArch --- 📖 Available Guide - React Native Senior Interview Guide - Section 1: Core Fundamentals & New Architecture: Legacy serialized Bridge vs JSI, Fabric rendering, Codegen, TurboModules, and the Hermes JavaScript engine. - Section 2: State Management: Redux Toolkit, Zustand, an",
     "path": "platforms/cross-platform/react-native/README.md",
     "category": "platforms"
   },

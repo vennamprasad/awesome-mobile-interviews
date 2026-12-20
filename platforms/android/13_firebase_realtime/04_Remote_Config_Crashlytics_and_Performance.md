@@ -94,10 +94,13 @@ class RemoteConfigManager @Inject constructor(
             }
 
         // 2. Real-time config listener (instant updates without app restart)
+        // Note: Filter configUpdate.updatedKeys or defer activation for UI flags that shouldn't shift mid-screen.
         remoteConfig.addOnConfigUpdateListener(object : ConfigUpdateListener {
             override fun onUpdate(configUpdate: ConfigUpdate) {
-                remoteConfig.activate().addOnCompleteListener {
-                    syncFlagsToState()
+                remoteConfig.activate().addOnCompleteListener { task ->
+                    if (task.isSuccessful) {
+                        syncFlagsToState()
+                    }
                 }
             }
 
@@ -277,4 +280,4 @@ Firebase Remote Config enforces server-side rate limits. If a production app wit
 ### Q2. What is the difference between Slow Frames and Frozen Frames in Android Vitals & Firebase Performance?
 **Answer:**  
 - **Slow Frames:** Any frame that takes longer than **16.6 ms** to render (exceeding the 60 Hz display refresh window, or 8.3 ms on 120 Hz screens). Causes visible animation jitter (stuttering).
-- **Frozen Frames:** Any frame that takes longer than **700 ms** to render. The user perceives the app as completely unresponsive or hanging, often leading directly to an ANR (Application Not Responding) dialog.
+- **Frozen Frames:** Any frame that takes longer than **700 ms** to render. The user perceives the app as stalled/unresponsive; sustained main-thread stalls exceeding **5 seconds** trigger an ANR (Application Not Responding) dialog.

@@ -121,6 +121,8 @@ sealed class Resource<out T> {
 
 Firestore maintains an internal SQLite database on the Android device. In modern Firestore SDK releases, you can configure **Persistent Cache** vs **Memory Cache** explicitly.
 
+> **Firebase Android BoM & KTX Note (BoM v34.0.0+):** Separate `-ktx` artifacts (`firebase-firestore-ktx`, `firebase-database-ktx`, etc.) were deprecated and removed in Firebase Android BoM v34.0.0. Depend on main modules (`com.google.firebase:firebase-firestore`) via the Firebase BoM and import Kotlin APIs directly (`import com.google.firebase.Firebase`, `import com.google.firebase.firestore.firestore`).
+
 ```kotlin
 package com.example.firebase.config
 
@@ -211,6 +213,8 @@ suspend fun bookCabSeat(driverId: String, riderId: String): Boolean {
             transaction.update(driverRef, "passengers", com.google.firebase.firestore.FieldValue.arrayUnion(riderId))
             true
         }.await()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         false
     }
@@ -303,7 +307,10 @@ service cloud.firestore {
           && request.resource.data.status == "ACCEPTED"
           && request.resource.data.driverId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'driverId'])) ||
-        (resource.data.driverId == request.auth.uid && request.resource.data.status in ["IN_TRANSIT", "COMPLETED"])
+        (resource.data.driverId == request.auth.uid
+          && ((resource.data.status == "ACCEPTED" && request.resource.data.status == "IN_TRANSIT")
+            || (resource.data.status == "IN_TRANSIT" && request.resource.data.status == "COMPLETED"))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
       );
     }
   }

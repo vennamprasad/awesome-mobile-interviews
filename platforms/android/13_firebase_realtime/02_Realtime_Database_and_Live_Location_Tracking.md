@@ -153,10 +153,10 @@ class DriverLocationPublisher @Inject constructor(
     private val database: FirebaseDatabase
 ) {
 
-    fun startPublishing(tripId: String, locationFlow: Flow<Location>, scope: CoroutineScope) {
+    fun startPublishing(tripId: String, locationFlow: Flow<Location>, scope: CoroutineScope): kotlinx.coroutines.Job {
         val tripLocationRef = database.getReference("/trips/$tripId/driverLocation")
 
-        locationFlow
+        return locationFlow
             .onEach { location ->
                 val payload = mapOf(
                     "latitude" to location.latitude,
@@ -254,7 +254,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -266,9 +265,10 @@ import com.google.android.gms.maps.model.CameraPosition
 import com.google.maps.android.SphericalUtil
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
 
 @Composable
 fun LiveRideTrackingScreen(

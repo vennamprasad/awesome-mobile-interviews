@@ -172,7 +172,7 @@ final class ProductListViewController: UIViewController {
     }
 
     func updateUI(products: [Product]) {
-        // Computes linear diff in background thread automatically
+        // Computes diff on the calling actor/queue (@MainActor in Swift 6); prepare large datasets off-main first
         var snapshot = NSDiffableDataSourceSnapshot<Section, Product>()
         snapshot.appendSections([.main])
         snapshot.appendItems(products)

@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. App States](#1-app-states)
-- [2. The Delegates](#2-appdelegate-vs-scenedelegate)
-- [3. Main Run Loop](#3-main-run-loop)
+- [Q1. What are the 5 executions states of an iOS App?](#q1-what-are-the-5-executions-states-of-an-ios-app)
+- [Q2. AppDelegate vs SceneDelegate?](#q2-appdelegate-vs-scenedelegate)
+- [Q3. Key Lifecycle Methods?](#q3-key-lifecycle-methods)
+- [Q4. What is the Main Run Loop?](#q4-what-is-the-main-run-loop)
 
 ---
 

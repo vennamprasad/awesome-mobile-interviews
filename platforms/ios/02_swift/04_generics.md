@@ -7,10 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Generic Functions](#1-generic-functions)
-- [2. Type Constraints](#2-type-constraints)
-- [3. Opaque Types (`some`)](#3-opaque-types-some)
-- [4. Existential Types (`any`)](#4-existential-types-any)
+- [Q1. Why use Generics?](#q1-why-use-generics)
+- [Q2. Example of a Generic Function?](#q2-example-of-a-generic-function)
+- [Q3. What are Type Constraints?](#q3-what-are-type-constraints)
+- [Q4. `some View` vs `any View`?](#q4-some-view-vs-any-view)
 
 ---
 

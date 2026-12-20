@@ -95,13 +95,15 @@ final class PinnedSessionDelegate: NSObject, URLSessionDelegate {
             return
         }
 
-        // 4. Extract Public Key Data and Compute SHA-256
-        guard let publicKeyData = SecKeyCopyExternalRepresentation(serverPublicKey, nil) as Data? else {
+        // 4. Extract Public Key Data, Prepend SPKI ASN.1 Header, and Compute Base64 SHA-256
+        guard let publicKeyData = SecKeyCopyExternalRepresentation(serverPublicKey, nil) as Data?,
+              let spkiHeader = spkiHeader(for: serverPublicKey) else {
             completionHandler(.cancelAuthenticationChallenge, nil)
             return
         }
 
-        let computedHash = SHA256.hash(data: publicKeyData).compactMap { String(format: "%02x", $0) }.joined()
+        let spkiData = spkiHeader + publicKeyData
+        let computedHash = Data(SHA256.hash(data: spkiData)).base64EncodedString()
 
         // 5. Compare with Pinned Hash
         if computedHash == pinnedPublicKeyHash {
@@ -109,6 +111,33 @@ final class PinnedSessionDelegate: NSObject, URLSessionDelegate {
         } else {
             // Pinning mismatch - possible MITM attack!
             completionHandler(.cancelAuthenticationChallenge, nil)
+        }
+    }
+
+    private func spkiHeader(for key: SecKey) -> Data? {
+        guard let attributes = SecKeyCopyAttributes(key) as? [CFString: Any],
+              let keyType = attributes[kSecAttrKeyType] as? String,
+              let keySize = attributes[kSecAttrKeySizeInBits] as? Int else {
+            return nil
+        }
+        switch (keyType, keySize) {
+        case (kSecAttrKeyTypeECSECPrimeRandom as String, 256):
+            // ASN.1 SPKI header for EC P-256 (secp256r1)
+            return Data([
+                0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2A, 0x86,
+                0x48, 0xCE, 0x3D, 0x02, 0x01, 0x06, 0x08, 0x2A,
+                0x86, 0x48, 0xCE, 0x3D, 0x03, 0x01, 0x07, 0x03,
+                0x42, 0x00
+            ])
+        case (kSecAttrKeyTypeRSA as String, 2048):
+            // ASN.1 SPKI header for RSA 2048-bit
+            return Data([
+                0x30, 0x82, 0x01, 0x22, 0x30, 0x0D, 0x06, 0x09,
+                0x2A, 0x86, 0x48, 0x86, 0xF7, 0x0D, 0x01, 0x01,
+                0x01, 0x05, 0x00, 0x03, 0x82, 0x01, 0x0F, 0x00
+            ])
+        default:
+            return nil
         }
     }
 }
@@ -128,7 +157,7 @@ ATS enforces strict connection standards:
 <!-- ❌ NEVER do this in production: -->
 <!-- <key>NSAllowsArbitraryLoads</key><true/> -->
 
-<!-- ✅ DO THIS: Target only specific legacy staging domains: -->
+<!-- ✅ DO THIS: Target only specific legacy domains (avoid deprecated NSTemporaryException* keys): -->
 <key>NSAppTransportSecurity</key>
 <dict>
     <key>NSExceptionDomains</key>
@@ -137,10 +166,8 @@ ATS enforces strict connection standards:
         <dict>
             <key>NSIncludesSubdomains</key>
             <true/>
-            <key>NSTemporaryExceptionAllowsInsecureHTTPLoads</key>
+            <key>NSExceptionAllowsInsecureHTTPLoads</key>
             <true/>
-            <key>NSTemporaryExceptionMinimumTLSVersion</key>
-            <string>TLSv1.2</string>
         </dict>
     </dict>
 </dict>
@@ -176,39 +203,43 @@ sequenceDiagram
 ```swift
 actor TokenManager {
     private var accessToken: String?
-    private var refreshToken: String?
+    private var accessTokenExpiresAt: Date?
+    private var refreshTokenValue: String?
     private var refreshTask: Task<String, Error>?
 
-    func validToken() async throws -> String {
+    func validToken(forceRefreshAfterUnauthorized failedToken: String? = nil) async throws -> String {
         // If a refresh is already in-flight, await the SAME task
         if let existingTask = refreshTask {
             return try await existingTask.value
         }
 
-        if let token = accessToken, !isExpired(token) {
+        if let token = accessToken,
+           token != failedToken,
+           !isExpired() {
             return token
         }
 
         // Launch refresh task cooperatively
         let task = Task<String, Error> {
             defer { refreshTask = nil } // Clear task when completed
-            return try await performNetworkTokenRefresh()
+            return try await performNetworkTokenRefresh(using: refreshTokenValue)
         }
-        
+
         refreshTask = task
         return try await task.value
     }
 
-    private func performNetworkTokenRefresh() async throws -> String {
-        // HTTP Call to /oauth/token
+    private func performNetworkTokenRefresh(using currentRefreshToken: String?) async throws -> String {
+        // HTTP Call to /oauth/token using currentRefreshToken
         let newToken = "new_bearer_token_abc123"
         self.accessToken = newToken
+        self.accessTokenExpiresAt = Date().addingTimeInterval(3600)
         return newToken
     }
 
-    private func isExpired(_ token: String) -> Bool {
-        // Token expiration verification
-        false
+    private func isExpired() -> Bool {
+        guard let expiresAt = accessTokenExpiresAt else { return true }
+        return Date() >= expiresAt
     }
 }
 ```
@@ -221,7 +252,7 @@ actor TokenManager {
 - **UserDefaults:** Stored in plaintext `.plist` on disk. Accessible via iTunes backup or rooted/jailbroken devices.
 - **Keychain Services:** Hardware-encrypted using AES-256 with keys stored in the **Secure Enclave**.
   - Accessible only when device is unlocked (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`).
-  - Supports biometric requirement (`kSecAccessControlBiometryAny`).
+  - Supports biometric requirement (`SecAccessControlCreateFlags.biometryAny`).
 
 ---
 

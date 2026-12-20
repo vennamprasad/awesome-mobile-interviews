@@ -1,15 +1,16 @@
 # 🔑 Keychain Services
 > **Targeted for Senior iOS Developers**
-> **Note:** Secure secure storage for secrets.
+> **Note:** Secure storage for secrets.
 
 ![Keychain](https://img.shields.io/badge/Storage-Keychain-black?style=for-the-badge&logo=apple&logoColor=white)
 
 ---
 
 ## 📖 Table of Contents
-- [1. Security](#1-security)
-- [2. Access Control](#2-access-control)
-- [3. Sharing Data](#3-sharing-data)
+- [Q1. How is Keychain different from UserDefaults?](#q1-how-is-keychain-different-from-userdefaults)
+- [Q2. How to use it?](#q2-how-to-use-it)
+- [Q3. Sharing Keychain between apps?](#q3-sharing-keychain-between-apps)
+- [Q4. Biometric Protection?](#q4-biometric-protection)
 
 ---
 
@@ -17,7 +18,7 @@
 
 **Answer:**
 - **Encrypted**: Data is encrypted by the OS.
-- **Persistent**: Can persist even after the app is uninstalled (if configured).
+- **Persistent**: Persists by default even after the app is uninstalled and reinstalled.
 - **Secure**: Designed for Passwords, Certificates, and Tokens.
 
 ### Q2. How to use it?
@@ -35,5 +36,4 @@ If two apps share the same App ID Prefix (Team ID) and have the entitlement for 
 ### Q4. Biometric Protection?
 
 **Answer:**
-You can set an access control flag `.userPresence` or `.biometryCurrentSet`.
-The Keychain will **require** FaceID/TouchID before revealing the item to your app.
+You can set an access control flag like `.userPresence` (biometry **or** device passcode fallback) or `.biometryCurrentSet` / `.biometryAny` (strictly requires Face ID / Touch ID).

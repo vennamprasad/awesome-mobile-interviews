@@ -7,10 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. The Ecosystem](#the-ecosystem)
-- [2. Key Frameworks](#key-frameworks)
-- [3. Swift vs Objective-C](#swift-vs-objective-c)
-- [4. Developer Tools](#developer-tools)
+- [Q1. What comprises the iOS Ecosystem?](#q1-what-comprises-the-ios-ecosystem)
+- [Q2. Distinguish between Cocoa and Cocoa Touch.](#q2-distinguish-between-cocoa-and-cocoa-touch)
+- [Q3. Why Swift over Objective-C?](#q3-why-swift-over-objective-c)
+- [Q4. What is the Human Interface Guidelines (HIG)?](#q4-what-is-the-human-interface-guidelines-hig)
 
 ---
 
@@ -36,7 +36,7 @@
 - **Safety**: Swift is type-safe and handles `nil` securely (Optionals).
 - **Performance**: Faster execution (LLVM compiler optimization).
 - **Modern Syntax**: Concise, readable, functional patterns (Map/Filter/Reduce).
-- **Memory Management**: ARC works for everything (Objective-C required manual handling in ancient times).
+- **Memory Management**: ARC automatically manages Swift class, actor, and closure references (value types don't need reference counting, and unsafe C pointers remain manual; Objective-C also adopted ARC in 2011).
 
 ### Q4. What is the Human Interface Guidelines (HIG)?
 

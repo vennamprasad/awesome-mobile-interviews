@@ -154,11 +154,13 @@ final class FlowCoordinator: NSObject, Coordinator, UINavigationControllerDelega
         didShow viewController: UIViewController,
         animated: Bool
     ) {
-        // Read the "from" view controller that was popped
+        // Read the "from" view controller that was popped (nil for animated: false transitions)
         guard let fromViewController = navigationController.transitionCoordinator?.viewController(forKey: .from) else {
             return
         }
 
+        // Note: In production, manage delegate ownership at a single root Router or support
+        // animated: false pops (e.g., tracking stacked controllers rather than overwriting delegate).
         // If the navigation stack no longer contains the fromViewController, it was popped!
         if !navigationController.viewControllers.contains(fromViewController) {
             if let orderVC = fromViewController as? OrderDetailViewController {
@@ -178,14 +180,14 @@ Coordinators excel at handling Universal Links (`https://example.com/orders/123`
 ```swift
 extension AppCoordinator {
     func handleDeepLink(url: URL) -> Bool {
-        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: true),
-              let host = components.host else {
+        let segments = url.pathComponents.filter { $0 != "/" }
+        guard segments.count >= 2 else {
             return false
         }
 
-        switch host {
+        switch segments[0] {
         case "orders":
-            guard let orderId = components.queryItems?.first(where: { $0.name == "id" })?.value else { return false }
+            let orderId = segments[1]
             // 1. Pop back to main navigation root
             navigationController.popToRootViewController(animated: false)
             // 2. Route coordinator to specific child screen
@@ -203,7 +205,7 @@ extension AppCoordinator {
 
 ## 6. Modern SwiftUI Coordinator / Navigation Router
 
-In SwiftUI (iOS 16+), the coordinator pattern translates into an **Observable Navigation Router** managing a typed `NavigationPath`:
+In SwiftUI (**iOS 17+** for `@Observable` and `.environment(_:)`; use `ObservableObject` with `NavigationStack` on iOS 16), the coordinator pattern translates into an **Observable Navigation Router** managing a typed `NavigationPath`:
 
 ```swift
 import SwiftUI

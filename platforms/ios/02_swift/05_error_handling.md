@@ -7,10 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Throwing Errors](#1-throwing-errors)
-- [2. Do-Try-Catch](#2-do-try-catch)
-- [3. Result Type](#3-result-type)
-- [4. Never & FatalError](#4-never--fatalerror)
+- [Q1. How do you define a custom error?](#q1-how-do-you-define-a-custom-error)
+- [Q2. `try` vs `try?` vs `try!`?](#q2-try-vs-try-vs-try)
+- [Q3. What is the `Result` type?](#q3-what-is-the-result-type)
+- [Q4. `fatalError()` vs `assert()`?](#q4-fatalerror-vs-assert)
 
 ---
 

@@ -10,9 +10,9 @@
 
 | Order | Topic | Description |
 | :---: | :--- | :--- |
-| **01** | **[iOS Ecosystem Overview](./01_ios_overview.md)** | Apple Darwin OS, LLVM/SwiftC compiler pipeline, Mach-O binary format, and App Bundle structure. |
+| **01** | **[iOS Ecosystem Overview](./01_ios_overview.md)** | iOS ecosystem layers, Cocoa vs. Cocoa Touch, Swift vs. Objective-C, and HIG fundamentals. |
 | **02** | **[iOS Architecture Layers](./02_ios_architecture.md)** | Cocoa Touch, Media, Core Services, and Core OS kernel layers. |
-| **03** | **[App & Scene Lifecycle](./03_app_and_scene_lifecycle.md)** | `AppDelegate` vs `SceneDelegate`, SwiftUI `@main App` protocol, state transitions (`active`, `inactive`, `background`, `suspended`). |
+| **03** | **[App & Scene Lifecycle](./03_app_and_scene_lifecycle.md)** | `AppDelegate` vs `SceneDelegate`, app execution states (`active`, `inactive`, `background`, `suspended`), lifecycle methods, and the Main Run Loop. |
 
 ---
 

@@ -7,10 +7,11 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Basics](#1-basics)
-- [2. Configuration](#2-configuration)
-- [3. Background Downloads](#3-background-downloads)
-- [4. Real-World Scenarios](#4-real-world-scenarios)
+- [Q1. `URLSession` Configurations?](#q1-urlsession-configurations)
+- [Q2. Types of Tasks?](#q2-types-of-tasks)
+- [Q3. Caching Policies?](#q3-caching-policies)
+- [Q4. Parsing JSON?](#q4-parsing-json)
+- [5. Real-World Scenarios](#5-real-world-scenarios)
 
 ---
 
@@ -34,7 +35,7 @@
 **Answer:**
 Defined in `URLRequest.cachePolicy`.
 - `.useProtocolCachePolicy`: Follows HTTP headers (Default).
-- `.ignoreLocalCacheData`: Force fetch from server.
+- `.reloadIgnoringLocalCacheData`: Force fetch from server.
 - `.returnCacheDataElseLoad`: Use cache if available, else load.
 - `.returnCacheDataDontLoad`: Offline mode (fail if not cached).
 
@@ -44,6 +45,10 @@ Defined in `URLRequest.cachePolicy`.
 Use `JSONDecoder`.
 ```swift
 let (data, response) = try await URLSession.shared.data(from: url)
+guard let httpResponse = response as? HTTPURLResponse,
+      (200..<300).contains(httpResponse.statusCode) else {
+    throw URLError(.badServerResponse)
+}
 let user = try JSONDecoder().decode(User.self, from: data)
 ```
 
@@ -61,7 +66,7 @@ This forces `URLSession` to talk to the server, ensuring fresh data.
 
 **Answer:**
 Standard `dataTask` or `uploadTask` is suspended when the app suspends.
-**Fix**: Use a **Background Configuration** (`URLSessionConfiguration.background`).
+**Fix**: Use a **Background Configuration** (`URLSessionConfiguration.background(withIdentifier: "com.app.upload")`) with a file-based `uploadTask(with:fromFile:)` and a delegate-based `URLSession`.
 The OS takes over the upload task. Even if your app dies, the OS finishes the upload and wakes up your app (calls `handleEventsForBackgroundURLSession` in AppDelegate) to tell you it's done.
 
 ### Q7. Scenario: Implementing Multipart/Form-Data (Image Upload)?
@@ -85,9 +90,19 @@ Inside, explore `challenge.protectionSpace.serverTrust`. Extract the certificate
 **NWPathMonitor** (Network framework).
 Do not rely on a failed request. Monitor the state proactively.
 ```swift
-let monitor = NWPathMonitor()
-monitor.pathUpdateHandler = { path in
-    if path.status == .satisfied { print("Online") }
+import Network
+
+// Retain `monitor` as a property on your service/manager so it stays alive
+final class NetworkReachability {
+    private let monitor = NWPathMonitor()
+    private let queue = DispatchQueue(label: "com.app.networkMonitor")
+
+    func start() {
+        monitor.pathUpdateHandler = { path in
+            if path.status == .satisfied { print("Online") }
+        }
+        monitor.start(queue: queue)
+    }
 }
 ```
 

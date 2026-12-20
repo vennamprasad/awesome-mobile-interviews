@@ -7,10 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Core OS Layer](#1-core-os-layer)
-- [2. Core Services Layer](#2-core-services-layer)
-- [3. Media Layer](#3-media-layer)
-- [4. Cocoa Touch Layer](#4-cocoa-touch-layer)
+- [Q1. What are the 4 abstraction layers of iOS?](#q1-what-are-the-4-abstraction-layers-of-ios)
+- [Q2. What is the Foundation Framework?](#q2-what-is-the-foundation-framework)
+- [Q3. What is the Sandbox?](#q3-what-is-the-sandbox)
+- [Q4. What is a Bundle?](#q4-what-is-a-bundle)
 
 ---
 

@@ -11,7 +11,7 @@
 | Order | Topic | Description |
 | :---: | :--- | :--- |
 | **01** | **[Grand Central Dispatch (GCD)](./01_gcd.md)** | Serial vs Concurrent queues, `sync` vs `async`, `DispatchGroup`, `DispatchWorkItem`, `DispatchSemaphore`, and Quality of Service (QoS). |
-| **02** | **[Operation & OperationQueue](./02_operations.md)** | Task dependencies, state machines, priority, cancellation, and custom asynchronous `Operation` subclasses. |
+| **02** | **[Operation & OperationQueue](./02_operations.md)** | `Operation` vs. GCD, task dependencies, `maxConcurrentOperationCount`, and sync vs. async `Operation` subclassing. |
 | **03** | **[Modern Swift Concurrency](./03_async_await_structured_concurrency.md)** | Structured concurrency, `async/await`, `Task`, `TaskGroup`, cooperative cancellation, and `AsyncSequence`. |
 | **04** | **[Thread Safety, Actors & Swift 6](./04_thread_safety_actors_swift6.md)** | Data races vs race conditions, `os_unfair_lock`, GCD Barriers, Actors, Actor Reentrancy Hazard, `Sendable`, and Swift 6 strict mode. |
 

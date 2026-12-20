@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Queries](#1-queries)
-- [2. Handling Flakiness](#2-handling-flakiness)
-- [3. Robot Pattern](#3-robot-pattern)
+- [Q1. How to find an element?](#q1-how-to-find-an-element)
+- [Q2. Wait for Existence?](#q2-wait-for-existence)
+- [Q3. What is the Robot Pattern?](#q3-what-is-the-robot-pattern)
+- [Q4. Speeding up UI Tests?](#q4-speeding-up-ui-tests)
 
 ---
 

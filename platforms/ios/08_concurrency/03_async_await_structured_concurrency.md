@@ -7,10 +7,11 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Actors](#1-actors)
-- [2. Sendable Protocol](#2-sendable)
-- [3. TaskGroup](#3-taskgroup)
-- [4. Real-World Scenarios](#4-real-world-scenarios)
+- [Q1. What is an Actor?](#q1-what-is-an-actor)
+- [Q2. `@MainActor`?](#q2-mainactor)
+- [Q3. Explain `Sendable`.](#q3-explain-sendable)
+- [Q4. `ThrowingTaskGroup`?](#q4-throwingtaskgroup)
+- [5. Real-World Scenarios](#5-real-world-scenarios)
 
 ---
 
@@ -20,13 +21,13 @@
 A reference type (like class) that protects its mutable state. 
 - Only one task can access the actor's state at a time (Serial access).
 - Prevents Data Races.
-- Calls to an actor must be `await`ed.
+- External calls to actor-isolated members must be `await`ed (internal synchronous calls and `nonisolated` members do not require `await`).
 
 ### Q2. `@MainActor`?
 
 **Answer:**
 A global actor singleton that represents the Main Thread.
-Annotating a class, function, or property with `@MainActor` ensures it *always* runs on the main thread.
+Annotating a class, function, or property with `@MainActor` isolates it to the main actor so it runs on the main thread (unless individual members opt out with `nonisolated`).
 ```swift
 @MainActor
 class ViewModel: ObservableObject {
@@ -38,8 +39,8 @@ class ViewModel: ObservableObject {
 
 **Answer:**
 A marker protocol indicating that a type is safe to pass between concurrent boundaries (Threads/Actors).
-- **Value types** (structs/enums) are automatically Sendable.
-- **Classes** are Sendable only if they are final and have immutable properties (or internal locking).
+- **Value types** (structs/enums): Non-public types whose stored properties / associated values are all `Sendable` get implicit `Sendable` conformance (`public` value types must explicitly declare `: Sendable`).
+- **Classes**: Sendable only if marked `: Sendable` and `final` with immutable (`let`) `Sendable` properties, or `@MainActor`-isolated, or `@unchecked Sendable` with internal synchronization (e.g., `Mutex` / `OSAllocatedUnfairLock`).
 - Closures marked `@Sendable` cannot capture mutable local variables.
 
 ### Q4. `ThrowingTaskGroup`?
@@ -47,7 +48,7 @@ A marker protocol indicating that a type is safe to pass between concurrent boun
 **Answer:**
 Allows dynamic creation of tasks (e.g., looping through an array of URLs and fetching them all in parallel).
 ```swift
-await withThrowingTaskGroup(of: Data.self) { group in
+try await withThrowingTaskGroup(of: Data.self) { group in
     for url in urls {
         group.addTask { try await fetch(url) }
     }
@@ -84,8 +85,13 @@ Use **CheckedContinuation**.
 func fetchUser() async throws -> User {
     return try await withCheckedThrowingContinuation { continuation in
         legacyFetch { result, error in
-            if let e = error { continuation.resume(throwing: e) }
-            else { continuation.resume(returning: result!) }
+            if let e = error {
+                continuation.resume(throwing: e)
+            } else if let result {
+                continuation.resume(returning: result)
+            } else {
+                continuation.resume(throwing: URLError(.unknown))
+            }
         }
     }
 }
@@ -146,7 +152,7 @@ You can define your own Global Actor if you want a specific subsystem (e.g., dat
 
 **Answer:**
 Swift 6 enables "Complete Strict Concurrency Checking".
-It produces warnings/errors for every possible race condition (passing non-Sendable types).
+It turns data-race warnings into compile-time errors when passing non-`Sendable` state across isolation boundaries (preventing data races, though logic-level race conditions across `await` points still require careful design).
 A strict audit of your codebase is required (lots of `@Sendable` annotations needed).
 
 ### Q15. Scenario: `AsyncSequence`?

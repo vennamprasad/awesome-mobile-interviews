@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Common Rejections](#1-common-rejections)
-- [2. Guidelines](#2-guidelines)
-- [3. Expedited Review](#3-expedited-review)
+- [Q1. Top reasons for Rejection?](#q1-top-reasons-for-rejection)
+- [Q2. App Tracking Transparency (ATT)?](#q2-app-tracking-transparency-att)
+- [Q3. Can I ask for an Expedited Review?](#q3-can-i-ask-for-an-expedited-review)
+- [Q4. Developer Response?](#q4-developer-response)
 
 ---
 
@@ -18,7 +19,7 @@
 **Answer:**
 1.  **Crashes**: App crashes on launch (reviewers test on iPad even if iPhone only!).
 2.  **Incomplete Info**: Missing demo account credentials.
-3.  **Guideline 2.1 (Performance)**: Placeholder content ("Lorem Ipsum").
+3.  **Guideline 2.1 (App Completeness)**: Placeholder content ("Lorem Ipsum") or broken flows.
 4.  **Guideline 3.1.1 (Payments)**: Trying to unlock features without using In-App Purchase (IAP).
 5.  **Privacy Policy**: Missing or invalid URL.
 
@@ -38,4 +39,4 @@ Yes, but sparingly.
 ### Q4. Developer Response?
 
 **Answer:**
-If rejected, you can communicate with the reviewer in Resolution Center. Often, clarifications ("This feature is hidden here...") can resolve the rejection without a new binary upload.
+If rejected, you can communicate with App Review directly in App Store Connect (formerly Resolution Center). Often, clarifications ("This feature is hidden here...") can resolve the rejection without a new binary upload.

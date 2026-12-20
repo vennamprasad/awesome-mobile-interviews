@@ -216,12 +216,12 @@ struct HomeFeedView: View {
 
     private func handleIncomingDeepLink(_ url: URL) {
         // e.g. https://myapp.com/products/shoe_984
-        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: true),
-              let host = components.host else { return }
+        guard let components = URLComponents(url: url, resolvingAgainstBaseURL: true) else { return }
+        let pathSegments = components.path.split(separator: "/")
 
-        if host == "products", let productId = components.path.split(separator: "/").last {
+        if pathSegments.first == "products", pathSegments.count >= 2 {
             // Push directly to product detail without clearing current history!
-            router.navigate(to: .productDetail(productId: String(productId)))
+            router.navigate(to: .productDetail(productId: String(pathSegments[1])))
         }
     }
 }

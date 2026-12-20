@@ -13,7 +13,7 @@
 - [2. Universal Mobile Client Architecture](#2-universal-mobile-client-architecture)
 - [3. Deep-Dive Subsystem: Production Image Loading Pipeline](#3-deep-dive-subsystem-production-image-loading-pipeline)
 - [4. Deep-Dive Subsystem: Offline-First Sync & Mutation Queue](#4-deep-dive-subsystem-offline-first-sync--mutation-queue)
-- [5. API Protocol Selection Matrix (REST vs. GraphQL vs. gRPC vs. WebSocket)](#5-api-protocol-selection-matrix-rest-vs-graphql-vs-grpc-vs-websocket)
+- [5. API Protocol Selection Matrix (REST vs. GraphQL vs. gRPC vs. WebSocket)](#5-api-protocol-selection-matrix)
 - [6. Case Study: Designing an Offline-First Infinite Feed (Instagram / X)](#6-case-study-designing-an-offline-first-infinite-feed-instagram--x)
 - [7. Staff-Level Interview Rubric & Failure Traps](#7-staff-level-interview-rubric--failure-traps)
 
@@ -47,7 +47,7 @@ A scalable enterprise iOS app is organized into strict unidirectional layers:
 ```mermaid
 graph TD
     subgraph UI Layer
-        A[SwiftUI View / UIViewController] <--> B[ViewModel / StateFlow / @Observable]
+        A[SwiftUI View / UIViewController] <--> B[ViewModel / @Observable / ObservableObject]
     end
 
     subgraph Domain Layer Pure Swift
@@ -99,7 +99,7 @@ sequenceDiagram
 import UIKit
 import ImageIO
 
-func downsampleImage(at imageURL: URL, to pointSize: CGSize, scale: CGFloat = UIScreen.main.scale) -> UIImage? {
+func downsampleImage(at imageURL: URL, to pointSize: CGSize, scale: CGFloat) -> UIImage? {
     let imageSourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
     guard let imageSource = CGImageSourceCreateWithURL(imageURL as CFURL, imageSourceOptions) else {
         return nil
@@ -167,6 +167,6 @@ Every queued request generates a UUID `idempotency_key` client-side. If the requ
 
 ### ❌ Fatal Traps in Mobile System Design:
 1. **Treating Mobile Like a Web App:** Assuming permanent gigabit Wi-Fi and unlimited RAM.
-2. **Ignoring App Backgrounding:** Not explaining what happens when iOS suspends the app after 30 seconds.
+2. **Ignoring App Backgrounding:** Not explaining what happens when iOS suspends the app within ~5 seconds of backgrounding (or ~30 seconds with `beginBackgroundTask`).
 3. **Ignoring Memory Footprints:** Loading 100 raw 4K images into an array, triggering an immediate OS **Jetsam memory crash**.
 4. **No Error Handling or Offline Strategy:** Assuming network requests always succeed on the first try.

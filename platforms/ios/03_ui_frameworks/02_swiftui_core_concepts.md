@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Modifiers & Order](#1-modifiers--order)
-- [2. Environment](#2-environment)
-- [3. Preference Keys](#3-preference-keys)
+- [Q1. Why does Modifier order matter?](#q1-why-does-modifier-order-matter)
+- [Q2. What is `@Environment`?](#q2-what-is-environment)
+- [Q3. `ViewBuilder`?](#q3-viewbuilder)
+- [Q4. Layout System in one sentence?](#q4-layout-system-in-one-sentence)
 
 ---
 
@@ -28,14 +29,14 @@ Text("Hello")
     .background(.red) // 1. Adds red background around text
     .padding()      // 2. Adds padding around (red background + text)
 ```
-They produce efficient visual differences.
+They produce different visual results.
 
 ### Q2. What is `@Environment`?
 
 **Answer:**
 A way to read system-provided values or injected dependencies.
-- System: `.colorScheme` (Dark mode), `.locale`, `.presentationMode` (Dismiss).
-- Injected: Custom classes injected via `.environmentObject()`.
+- System: `.colorScheme` (Dark mode), `.locale`, `.dismiss` (replaces `.presentationMode`, deprecated in iOS 15).
+- Injected: `@Observable` classes injected via `.environment(_:)` and read with `@Environment(MyType.self)` (iOS 17+), or legacy `ObservableObject` classes via `.environmentObject()`.
 
 ### Q3. `ViewBuilder`?
 

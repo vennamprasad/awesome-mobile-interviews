@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Components](#1-components)
-- [2. Networking with Combine](#2-networking-with-combine)
-- [3. Operators](#3-operators)
+- [Q1. Core Components?](#q1-core-components)
+- [Q2. Why is Combine useful for Networking?](#q2-why-is-combine-useful-for-networking)
+- [Q3. `PassthroughSubject` vs `CurrentValueSubject`?](#q3-passthroughsubject-vs-currentvaluesubject)
+- [Q4. `AnyCancellable`?](#q4-anycancellable)
 
 ---
 
@@ -28,10 +29,22 @@ Fetch -> Retry -> Decode -> Map Error -> Receive on Main Thread -> Assign to UI.
 ```swift
 URLSession.shared.dataTaskPublisher(for: url)
     .retry(3)
-    .map { $0.data }
+    .tryMap { output in
+        guard let http = output.response as? HTTPURLResponse,
+              (200..<300).contains(http.statusCode) else {
+            throw URLError(.badServerResponse)
+        }
+        return output.data
+    }
     .decode(type: User.self, decoder: JSONDecoder())
     .receive(on: DispatchQueue.main)
-    .sink(...)
+    .sink(
+        receiveCompletion: { _ in },
+        receiveValue: { [weak self] user in
+            self?.user = user
+        }
+    )
+    .store(in: &cancellables)
 ```
 
 ### Q3. `PassthroughSubject` vs `CurrentValueSubject`?

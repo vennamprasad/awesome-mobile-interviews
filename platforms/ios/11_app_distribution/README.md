@@ -11,9 +11,9 @@
 | Order | Topic | Description |
 | :---: | :--- | :--- |
 | **01** | **[Certificates & Provisioning Profiles](./01_certificates_and_profiles.md)** | Development vs Distribution certificates, App IDs, Entitlements, and signing identities. |
-| **02** | **[TestFlight Distribution](./02_testflight.md)** | Internal vs External tester groups, build expiration, public test links, and crash feedback. |
-| **03** | **[CI/CD & Fastlane](./03_ci_cd_fastlane.md)** | Fastlane lanes (`match`, `gym`, `pilot`), GitHub Actions, Xcode Cloud, and automated releases. |
-| **04** | **[App Store Review & Monetization](./04_app_store_review.md)** | Apple Review Guidelines (2.1, 4.8, 5.1.1), StoreKit 2 in-app purchases, and auto-renewable subscriptions. |
+| **02** | **[TestFlight Distribution](./02_testflight.md)** | Internal vs External tester groups, 90-day build expiration, export compliance, and Phased Release. |
+| **03** | **[CI/CD & Fastlane](./03_ci_cd_fastlane.md)** | Xcode Cloud vs. CI runners, version automation (`agvtool`/Fastlane), `fastlane match`, and dSYM uploads. |
+| **04** | **[App Store Review & Monetization](./04_app_store_review.md)** | Common App Store rejections (Guideline 2.1, 3.1.1), App Tracking Transparency (ATT), Expedited Review, and App Store Connect responses. |
 
 ---
 

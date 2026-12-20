@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. When to use?](#1-when-to-use)
-- [2. What to store?](#2-what-to-store)
-- [3. Performance](#3-performance)
+- [Q1. What is UserDefaults?](#q1-what-is-userdefaults)
+- [Q2. Is it secure?](#q2-is-it-secure)
+- [Q3. Performance Implications?](#q3-performance-implications)
+- [Q4. `UserDefaults.standard.synchronize()`?](#q4-userdefaultsstandardsynchronize)
 
 ---
 

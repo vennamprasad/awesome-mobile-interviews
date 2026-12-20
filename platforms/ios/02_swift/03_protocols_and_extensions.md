@@ -7,10 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Protocols](#1-protocols)
-- [2. Protocol Oriented Programming](#2-pop)
-- [3. Extensions](#3-extensions)
-- [4. Associated Types](#4-associated-types)
+- [Q1. What is a Protocol?](#q1-what-is-a-protocol)
+- [Q2. What is Protocol Oriented Programming (POP)?](#q2-what-is-protocol-oriented-programming-pop)
+- [Q3. Explain `associatedtype`.](#q3-explain-associatedtype)
+- [Q4. Extensions vs Subclassing?](#q4-extensions-vs-subclassing)
 
 ---
 

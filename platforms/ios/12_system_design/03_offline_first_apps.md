@@ -116,6 +116,13 @@ final class NoteItem {
 ```swift
 @MainActor
 final class NoteRepository {
+    private struct NotePayload: Codable {
+        let id: String
+        let title: String
+        let content: String
+        let updatedAt: Date
+    }
+
     private let modelContext: ModelContext
     private let syncEngine: SyncEngine
 
@@ -140,8 +147,9 @@ final class NoteRepository {
         // 1. Insert note into local DB
         modelContext.insert(note)
 
-        // 2. Insert corresponding mutation into Outbox within same transaction
-        let payload = try JSONEncoder().encode(note)
+        // 2. Encode a Codable DTO and insert mutation into Outbox within the same transaction
+        let dto = NotePayload(id: noteId, title: title, content: content, updatedAt: now)
+        let payload = try JSONEncoder().encode(dto)
         let outbox = OutboxRecord(
             entityType: "NOTE",
             entityId: noteId,
@@ -176,9 +184,9 @@ If a user deletes a note while offline:
 
 ---
 
-## ⚙️ Guaranteed Background Execution: `BackgroundTasks` Framework
+## ⚙️ Deferred Background Execution: `BackgroundTasks` Framework
 
-iOS restricts background execution heavily to conserve battery. Use the **`BackgroundTasks`** framework (`BGAppRefreshTask` and `BGProcessingTask`) to drain the outbox when the app is suspended:
+iOS restricts background execution heavily to conserve battery (and tasks are non-deterministic—never guaranteed if the user force-quits the app or disables Background App Refresh). Use the **`BackgroundTasks`** framework (`BGAppRefreshTask` and `BGProcessingTask`) to drain the outbox when the system schedules background time:
 
 ```swift
 import BackgroundTasks
@@ -192,7 +200,10 @@ final class BackgroundSyncManager {
             forTaskWithIdentifier: Self.syncTaskId,
             using: nil
         ) { task in
-            guard let processingTask = task as? BGProcessingTask else { return }
+            guard let processingTask = task as? BGProcessingTask else {
+                task.setTaskCompleted(success: false)
+                return
+            }
             self.handleSyncTask(processingTask)
         }
     }
@@ -213,8 +224,9 @@ final class BackgroundSyncManager {
     private func handleSyncTask(_ task: BGProcessingTask) {
         scheduleSync() // Schedule next execution
 
-        let syncOperation = Task {
+        let syncOperation = Task { () -> Bool in
             await SyncEngine.shared.drainOutbox()
+            return !Task.isCancelled
         }
 
         task.expirationHandler = {
@@ -222,8 +234,8 @@ final class BackgroundSyncManager {
         }
 
         Task {
-            _ = await syncOperation.result
-            task.setTaskCompleted(success: true)
+            let succeeded = await syncOperation.value
+            task.setTaskCompleted(success: succeeded)
         }
     }
 }
@@ -258,5 +270,4 @@ When the same note is edited offline on an iPhone and simultaneously edited on a
 ### Q2: "How do you trigger instant background syncing without waiting for Apple's arbitrary `BGTaskScheduler` windows?"
 * **Answer**:
   - `BGTaskScheduler` is non-deterministic; iOS runs it based on battery level, user habits, and charging state.
-  - To trigger an immediate sync when new server data is available, send a **Silent Remote Push Notification** (`content-available: 1` with no alert, badge, or sound) via APNs.
-  - The OS wakes the app in the background for **up to 30 seconds**, during which the app executes `SyncEngine.drainOutbox()`, fetches delta changes, and updates the local SwiftData store.
+  - When new server data is available, a **Silent Remote Push Notification** (`content-available: 1` with no alert, badge, or sound) can nudge iOS to wake the app briefly in the background (typically up to ~30 seconds) so it runs `SyncEngine.drainOutbox()`, fetches delta changes, and updates the local SwiftData store. (Note: Silent pushes are discretionary and rate-limited by APNs/iOS, and are suppressed in Low Power Mode, if Background App Refresh is off, or after a user force-quit.)

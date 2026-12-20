@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Humble Object Pattern](#1-humble-object)
-- [2. Singleton Problem](#2-singleton-problem)
-- [3. Composition Root](#3-composition-root)
+- [Q1. Why is MVC hard to test?](#q1-why-is-mvc-hard-to-test)
+- [Q2. What is the Humble Object Pattern?](#q2-what-is-the-humble-object-pattern)
+- [Q3. Should you test Singletons?](#q3-should-you-test-singletons)
+- [Q4. Composition Root?](#q4-composition-root)
 
 ---
 
@@ -29,10 +30,10 @@ The VC becomes "Humble" - it does nothing but forward events and update UI. We t
 **Answer:**
 **Testing Singletons is hard** because state persists between tests. (Test A sets UserID, Test B expects nil but finds UserID).
 **Fix**: Don't use `shared` instances directly. Inject them.
-`init(api: API = API.shared)`. In tests, pass `MockAPI()`.
+`init(api: APIService = API.shared)` (where both `API` and `MockAPI` conform to protocol `APIService`). In tests, pass `MockAPI()`.
 
 ### Q4. Composition Root?
 
 **Answer:**
 The place where the graph of objects is assembled (usually `AppCoordinator` or `SceneDelegate`).
-The goal is to have **Zero** `new Class()` calls inside your business logic classes. Everything is passed in.
+The goal is to have **Zero** direct `Class()` dependency instantiations inside your business logic classes. Everything is passed in.

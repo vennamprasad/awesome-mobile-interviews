@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Xcode Cloud](#1-xcode-cloud)
-- [2. Fastlane Match](#2-fastlane-match)
-- [3. Versioning](#3-versioning)
+- [Q1. Xcode Cloud vs Others (Bitrise, CircleCI)?](#q1-xcode-cloud-vs-others-bitrise-circleci)
+- [Q2. Automating Version Numbers?](#q2-automating-version-numbers)
+- [Q3. What is Fastlane Match?](#q3-what-is-fastlane-match)
+- [Q4. dSYM Uploads?](#q4-dsym-uploads)
 
 ---
 
@@ -24,7 +25,7 @@
 **Answer:**
 Using `agvtool` (Apple Generic Versioning Tool).
 - **xcconfig**: `MARKETING_VERSION` (1.0), `CURRENT_PROJECT_VERSION` (42).
-- **Fastlane**: `increment_build_number()` automatically bumps the build number based on TestFlight's latest upload or git commit count.
+- **Fastlane**: `increment_build_number` wraps `agvtool` to bump `CURRENT_PROJECT_VERSION` by 1; pair it explicitly with `latest_testflight_build_number` (`increment_build_number(build_number: latest_testflight_build_number + 1)`) or `number_of_commits` to base it on TestFlight or git history.
 
 ### Q3. What is Fastlane Match?
 
@@ -37,5 +38,5 @@ Command: `fastlane match development` / `fastlane match appstore`.
 
 **Answer:**
 Required for Crashlytics/Sentry to symbolicate crashes.
-- If Bitcode is enabled (deprecated), you must download dSYMs from App Store Connect first.
-- If Bitcode is disabled, upload the dSYM generated during the CI Build directly to Crashlytics.
+- Historically with Bitcode (deprecated in Xcode 14 and removed in Xcode 16 / App Store Connect), you downloaded dSYMs from App Store Connect first.
+- On modern Xcode versions without Bitcode, upload the `.dSYM` archive generated during the CI build directly to Crashlytics or Sentry.

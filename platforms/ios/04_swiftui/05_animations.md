@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Implicit vs Explicit](#1-implicit-vs-explicit)
-- [2. Transitions](#2-transitions)
-- [3. Matched Geometry](#3-matched-geometry)
+- [Q1. Implicit (`.animation`) vs Explicit (`withAnimation`)?](#q1-implicit-animation-vs-explicit-withanimation)
+- [Q2. What is a Transition?](#q2-what-is-a-transition)
+- [Q3. `matchedGeometryEffect`?](#q3-matchedgeometryeffect)
+- [Q4. Custom Timing Curves?](#q4-custom-timing-curves)
 
 ---
 

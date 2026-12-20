@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Internal vs External](#1-internal-vs-external)
-- [2. Beta Review](#2-beta-review)
-- [3. Feedback](#3-feedback)
+- [Q1. Internal vs External Testers?](#q1-internal-vs-external-testers)
+- [Q2. How long do builds last?](#q2-how-long-do-builds-last)
+- [Q3. Export Compliance?](#q3-export-compliance)
+- [Q4. Phased Release?](#q4-phased-release)
 
 ---
 

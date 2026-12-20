@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Identifying Leaks](#1-identifying-leaks)
-- [2. Debug Memory Graph](#2-debug-memory-graph)
-- [3. Zombie Objects](#3-zombie-objects)
+- [Q1. Common causes of Leaks?](#q1-common-causes-of-leaks)
+- [Q2. Debug Memory Graph?](#q2-debug-memory-graph)
+- [Q3. How to fix a Closure Leak?](#q3-how-to-fix-a-closure-leak)
+- [Q4. What are Zombie Objects?](#q4-what-are-zombie-objects)
 
 ---
 
@@ -46,6 +47,6 @@ button.onTap = { [weak self] in
 ### Q4. What are Zombie Objects?
 
 **Answer:**
-(Mostly Objective-C/Unsafe Swift).
-When a deallocated object is accessed.
+(Applies to Objective-C `NSObject` subclasses; not pure Swift classes).
+When a deallocated Objective-C-backed object is accessed.
 enable **Zombie Objects** in Scheme > Diagnostics. The runtime keeps deallocated objects alive as "Zombies" to catch invalid access and print a helpful error instead of random crashing.

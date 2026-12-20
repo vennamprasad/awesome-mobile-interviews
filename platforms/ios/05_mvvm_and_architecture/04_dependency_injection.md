@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Types of DI](#1-types-of-di)
-- [2. Why use protocols?](#2-why-use-protocols)
-- [3. Container Libraries](#3-container-libraries)
+- [Q1. Why Dependency Injection?](#q1-why-dependency-injection)
+- [Q2. Types of Injection?](#q2-types-of-injection)
+- [Q3. What is a DI Container?](#q3-what-is-a-di-container)
+- [Q4. Property Wrappers for DI?](#q4-property-wrappers-for-di)
 
 ---
 
@@ -46,4 +47,4 @@ Tools like `Resolver` or custom wrappers (`@Injected`) allow syntax like:
 @Injected var network: NetworkService
 ```
 Pros: Clean syntax.
-Cons: Hides dependencies (implicit), hard to debug layout issues if resolution fails.
+Cons: Hides dependencies (implicit), hard to debug runtime resolution failures.

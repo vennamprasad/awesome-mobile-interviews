@@ -118,7 +118,7 @@ final class PerformanceMonitor: NSObject, MXMetricManagerSubscriber {
         }
     }
 
-    // Delivers real-time diagnostic payloads when app crashes or hangs
+    // Delivers diagnostic payloads immediately on the next app launch (iOS 15+)
     func didReceive(_ payloads: [MXDiagnosticPayload]) {
         for payload in payloads {
             if let hangDiagnostics = payload.hangDiagnostics {
@@ -138,16 +138,8 @@ final class PerformanceMonitor: NSObject, MXMetricManagerSubscriber {
 
 ### Q1: "How do you profile and measure pre-main launch time in Xcode?"
 * **Answer**:
-  - In Xcode, go to **Product $\to$ Scheme $\to$ Edit Scheme $\to$ Run $\to$ Arguments $\to$ Environment Variables**.
-  - Add the environment variable: `DYLD_PRINT_STATISTICS = 1`.
-  - When the app launches, Xcode prints the exact pre-main breakdown to the console:
-    ```text
-    Total pre-main time: 312.42 milliseconds (100.0%)
-             dylib loading time: 142.12 milliseconds (45.4%)
-            rebase/binding time:  48.20 milliseconds (15.4%)
-                ObjC setup time:  62.10 milliseconds (19.8%)
-               initializer time:  60.00 milliseconds (19.2%)
-    ```
+  - Use **Xcode $\to$ Product $\to$ Profile (`Cmd + I`)** on a **Release build** and select the **App Launch** Instruments template to inspect both pre-main (`dyld`, static initializers) and post-main launch phases, and monitor **Xcode Organizer $\to$ Launch Time** for production metrics.
+  - *(Legacy note: The `DYLD_PRINT_STATISTICS = 1` environment variable was removed on iOS 15+ with `dyld4` and no longer prints pre-main summaries on modern iOS devices.)*
 
 ### Q2: "What is iOS Jetsam, and how does it prioritize which apps to kill when memory runs out?"
 * **Answer**:

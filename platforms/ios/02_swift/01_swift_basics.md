@@ -7,10 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Variables & Constants](#1-variables--constants)
-- [2. Optionals](#2-optionals)
-- [3. Control Flow](#3-control-flow)
-- [4. Functions](#4-functions)
+- [Q1. `let` vs `var`?](#q1-let-vs-var)
+- [Q2. What are Optionals?](#q2-what-are-optionals)
+- [Q3. Explain `guard` vs `if`.](#q3-explain-guard-vs-if)
+- [Q4. What is a Tuple?](#q4-what-is-a-tuple)
 - [5. Real-World Scenarios](#5-real-world-scenarios)
 
 ---
@@ -65,7 +65,7 @@ Useful for returning multiple values from a function without creating a struct.
 **Switch from Array to Set.**
 - **Array**: `contains()` is **O(n)** (Linear). It checks every item one by one.
 - **Set**: `contains()` is **O(1)** (Constant). It hashes the value and jumps directly to a memory bucket.
-- **Trade-off**: Sets are unordered. If order matters, use `NSOrderedSet` (O(1) lookup, O(n) insert).
+- **Trade-off**: Sets are unordered. If order matters, use `OrderedSet` (from Swift Collections, `O(1)` lookup) or Foundation's `NSMutableOrderedSet` / `NSOrderedSet`.
 
 ### Q6. Scenario: You need to ensure a lock is released or a file is closed, regardless of how the function exits (return or error).
 
@@ -119,11 +119,12 @@ for i in stride(from: 0, to: 20, by: 5) {
 **Answer:**
 Pattern matching with `let`.
 ```swift
-enum Result {
+enum NetworkResult {
     case success(data: String)
     case failure(error: Error)
 }
 
+let result: NetworkResult = .success(data: "OK")
 switch result {
 case .success(let data):
     print("Got data: \(data)")
@@ -138,18 +139,20 @@ case .failure(let error):
 1.  **Multiple patterns**: `case .a, .b: doSomething()`
 2.  **`fallthrough`**: explicitly continues to the next case (Swift switch doesn't fall through by default).
     ```swift
+    switch mode {
     case .legacy:
         print("Legacy warning")
         fallthrough
     case .standard:
         process()
+    }
     ```
 
 ### Q12. Scenario: Which performs better for string concatenation: `+` operator or String Interpolation?
 
 **Answer:**
 **String Interpolation** (`"\(a) \(b)"`) is generally preferred for readability and is optimized by the compiler.
-For massive implementation (loops), use `StringBuilder` pattern (appending to a generic string buffer) to avoid creating temporary string objects for every `+` operation.
+For large loops, mutate a `var` `String` using `.append(_:)` / `+=` (which mutates its copy-on-write buffer in place when uniquely referenced) or collect parts in `[String]` and call `.joined()`.
 
 ### Q13. Scenario: What is `Void` in Swift?
 

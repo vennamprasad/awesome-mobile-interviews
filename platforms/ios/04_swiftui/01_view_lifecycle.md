@@ -182,5 +182,5 @@ FeedItemCard: @self, @identity, _viewModel changed.
 ### Q2: "What is the difference between `@State` and `@StateObject` lifecycle retention?"
 * **Answer**:
   - **`@State`**: Value-type lifecycle storage managed directly by SwiftUI's AttributeGraph. Kept alive as long as the view's identity exists, even when the view struct is reconstructed.
-  - **`@StateObject`** (Pre-iOS 17): Instantiates and persists a reference-type `ObservableObject` instance throughout the lifetime of the view identity. Unlike `@ObservedObject` (which re-creates the instance every time the parent view re-evaluates its body), `@StateObject` guarantees the instance is created exactly once.
+  - **`@StateObject`** (Pre-iOS 17): Instantiates and persists a reference-type `ObservableObject` instance throughout the lifetime of the view identity. Unlike an object instantiated inline with `@ObservedObject` (which is re-created whenever the parent view re-evaluates its body and re-initializes the child view), `@StateObject` guarantees the instance is created once per view identity.
   - *(Note: In iOS 17+, Apple replaced `@StateObject` with the `@Observable` macro paired simply with `@State private var viewModel = ViewModel()`)*.

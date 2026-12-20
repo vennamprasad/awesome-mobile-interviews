@@ -58,7 +58,7 @@ Choose the 2 or 3 hardest technical challenges in the system and demonstrate sta
    - Outbox Pattern, Room + WorkManager background synchronization, and tombstoning deletions.
 2. **Memory & Performance Profiling**:
    - Downsampling bitmaps with `inSampleSize` and `BitmapPool` (`inBitmap`) to prevent OOM.
-   - Throttling high-frequency streams with `Flow.conflate()` or `sample(16ms)`.
+   - Throttling high-frequency streams with `Flow.conflate()` or `@OptIn(FlowPreview::class) sample(16.milliseconds)`.
 3. **Network Resiliency & Connection Management**:
    - WebSocket exponential backoff with full jitter and heartbeat ping-pong frames.
 

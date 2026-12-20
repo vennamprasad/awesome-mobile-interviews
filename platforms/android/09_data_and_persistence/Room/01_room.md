@@ -151,7 +151,7 @@ Room.databaseBuilder(context, AppDatabase::class.java, "secure-db")
 ### 18. What strategies do you use for versioning and migration in production apps?
 
 - Plan migrations ahead and test thoroughly.
-- Use fallback strategies like `fallbackToDestructiveMigration` only for non-critical data.
+- Use fallback strategies like `fallbackToDestructiveMigration(dropAllTables = true)` *(the zero-arg overload was deprecated in Room 2.7.0+)* only for non-critical cache/local data.
 - Maintain migration scripts and automate migration testing.
 
 ### 19. How do you optimize Room queries for performance?

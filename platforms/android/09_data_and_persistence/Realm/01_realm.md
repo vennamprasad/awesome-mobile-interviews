@@ -19,7 +19,7 @@
 ## 🧩 Interview Questions (Q&A)
 
 ### 1. What is Realm Database in Android?
-**Answer:** Realm is an embedded object database for mobile devices. Historically popular for zero-copy live objects and MongoDB Atlas Device Sync (now sunset as of September 30, 2025), core local Realm remains open-source on-device storage while modern Android projects favor **Room** or **SQLDelight**.
+**Answer:** Realm is an embedded object database for mobile devices. Historically popular for zero-copy live objects and MongoDB Atlas Device Sync (sunset on September 30, 2025 alongside MongoDB's deprecation of the official Realm SDKs in September 2024), the open-source local repository remains only for legacy maintenance while modern Android projects favor **Room** or **SQLDelight**.
 
 ### 2. How does Realm differ from SQLite / Room?
 **Answer:** Realm stores native objects directly in a custom storage engine rather than relational SQLite tables, offering lazy-loaded live objects and change notifications without SQL queries—at the cost of a larger native binary footprint, thread-confined instances (in `realm-java`), and migration effort away from deprecated sync services.

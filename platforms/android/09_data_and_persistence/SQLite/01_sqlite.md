@@ -98,4 +98,4 @@ SELECT * FROM users WHERE email IS NULL;
 ```
 
 ### 23. What happens on `ALTER TABLE` schema changes?
-SQLite supports `ALTER TABLE ... RENAME TO`, `ADD COLUMN`, `RENAME COLUMN`, and `DROP COLUMN` (SQLite 3.35+). Changing column types or constraints requires creating a new table, copying rows, dropping the old table, and renaming.
+SQLite supports `ALTER TABLE ... RENAME TO`, `ADD COLUMN`, `RENAME COLUMN`, and `DROP COLUMN` (added upstream in SQLite 3.35.0, which on Android platform SQLite is only available starting in **Android 14 / API 34+** since API 31–33 bundle SQLite 3.32.2). Unless targeting `minSdk >= 34` or using a bundled SQLite driver (`BundledSQLiteDriver`), dropping or altering column types/constraints safely requires creating a new table, copying rows, dropping the old table, and renaming.

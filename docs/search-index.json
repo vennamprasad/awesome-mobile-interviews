@@ -3055,19 +3055,19 @@
   },
   {
     "title": "Debugging & Troubleshooting",
-    "summary": "Debugging & Troubleshooting 71. Common Compose issues and solutions Answer: Issue 1: Excessive Recomposition or Unkeyed `remember` in Loops Issue 2: Mutating a Standard Collection Inside `mutableStateOf` Issue 3: `LaunchedEffect` Restarts Unexpectedly on Changing Keys `LaunchedEffect(Unit)` and `LaunchedEffect(true)` behave identically (both are constant keys that run once on enter). Bugs happen when you pass a frequently changing key (such as `query` in `LaunchedEffect(query) { snapshotFlow { q",
+    "summary": "Debugging & Troubleshooting 71. Common Compose issues and solutions Answer: Issue 1: Excessive Recomposition or Unkeyed `remember` in Loops Issue 2: Mutating a Standard Collection Inside `mutableStateOf` Issue 3: `LaunchedEffect` Restarts Unexpectedly on Changing Keys `LaunchedEffect(Unit)` and `LaunchedEffect(true)` each launch once per entry into composition. `LaunchedEffect(query)` cancels and relaunches when the key compares unequal. Use it for work tied to a particular query. For a continui",
     "path": "platforms/android/05_jetpack_compose/22_Debugging__Troubleshooting.md",
     "category": "platforms"
   },
   {
     "title": "Architecture & Best Practices",
-    "summary": "Architecture & Best Practices 74. What is the recommended architecture for Compose apps? Answer: Recommended: MVVM / UDF (Unidirectional Data Flow) — state flows down from `ViewModel` via `StateFlow`, events flow up via callbacks, and navigation/side-effect triggers stay cleanly separated from business logic. Key Principles: 1. Single source of truth: Screen state owned by `ViewModel` (`StateFlow`). 2. Unidirectional data flow: State down, events up; keep `NavController` out of `ViewModel` and l",
+    "summary": "Architecture & Best Practices 74. What is the recommended architecture for Compose apps? Answer: Use unidirectional data flow. The ViewModel exposes screen state and the UI sends events through callbacks. This excerpt assumes a Hilt host, main-thread events and a main-safe suspending repository that reports recoverable failures as `IOException`. Import `kotlinx.coroutines.ensureActive`. The filter, item and UI helpers are app-defined. Key Principles: 1. Single source of truth: Screen state owned",
     "path": "platforms/android/05_jetpack_compose/23_Architecture__Best_Practices.md",
     "category": "platforms"
   },
   {
     "title": "Summary",
-    "summary": "Summary Key Concepts to Master: - State & Snapshot System — `remember`, `rememberSaveable`, `StateFlow` (`collectAsStateWithLifecycle`), `derivedStateOf`, `produceState`, `snapshotFlow`, MVCC Snapshot isolation. - 3-Phase Pipeline & Performance — Composition - Layout - Draw, phase-deferred reads (`offset { }`, `graphicsLayer { }`), Slot Table, Strong Skipping Mode (Kotlin 2.0.20+), `@Stable`/`@Immutable`, Baseline Profiles. - Side Effects & Lifecycle — `LaunchedEffect`, `DisposableEffect`, `reme",
+    "summary": "Summary Key Concepts to Master: - State & Snapshot System — `remember`, `rememberSaveable`, `StateFlow` (`collectAsStateWithLifecycle`), `derivedStateOf`, `produceState`, `snapshotFlow`, MVCC Snapshot isolation. - 3-Phase Pipeline & Performance — Composition - Layout - Draw, phase-deferred reads (`offset { }`, `graphicsLayer { }`), Slot Table, Strong Skipping Mode (enabled by default since Kotlin 2.0.20), `@Stable`/`@Immutable`, Baseline Profiles. - Side Effects & Lifecycle — `LaunchedEffect`, `",
     "path": "platforms/android/05_jetpack_compose/24_Summary.md",
     "category": "platforms"
   },

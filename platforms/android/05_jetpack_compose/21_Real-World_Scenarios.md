@@ -152,13 +152,17 @@ fun SearchScreen(viewModel: SearchViewModel = hiltViewModel()) {
 ### 69. How to implement multi-selection in lists (Theme-Aware)?
 
 **Answer:**
-
+Treat the list and selection as one screen state. The owner supplies unique, stable `Int` IDs, drops missing IDs from the selection when data changes and handles deletion. Persist deletions in the data layer. Save only small selections if restoration is needed. This excerpt uses `androidx.compose.foundation.lazy.items` and `androidx.compose.foundation.selection.toggleable`.
 ```kotlin
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-fun MultiSelectList(initialItems: List<Item>) {
-    var items by remember { mutableStateOf(initialItems) }
-    var selectedIds by rememberSaveable { mutableStateOf(setOf<Int>()) }
+fun MultiSelectList(
+    items: List<Item>,
+    selectedIds: Set<Int>,
+    onSelectionChange: (Set<Int>) -> Unit,
+    onDelete: (Set<Int>) -> Unit,
+    onOpen: (Int) -> Unit
+) {
     val isSelectionMode = selectedIds.isNotEmpty()
 
     Scaffold(
@@ -167,15 +171,12 @@ fun MultiSelectList(initialItems: List<Item>) {
                 TopAppBar(
                     title = { Text("${selectedIds.size} selected") },
                     navigationIcon = {
-                        IconButton(onClick = { selectedIds = emptySet() }) {
+                        IconButton(onClick = { onSelectionChange(emptySet()) }) {
                             Icon(Icons.Default.Close, contentDescription = "Clear selection")
                         }
                     },
                     actions = {
-                        IconButton(onClick = {
-                            items = items.filter { it.id !in selectedIds }
-                            selectedIds = emptySet()
-                        }) {
+                        IconButton(onClick = { onDelete(selectedIds) }) {
                             Icon(Icons.Default.Delete, contentDescription = "Delete selected")
                         }
                     }
@@ -192,14 +193,12 @@ fun MultiSelectList(initialItems: List<Item>) {
                     isSelectionMode = isSelectionMode,
                     onShortClick = {
                         if (isSelectionMode) {
-                            selectedIds = toggleSelection(item.id, selectedIds)
+                            onSelectionChange(toggleSelection(item.id, selectedIds))
+                        } else {
+                            onOpen(item.id)
                         }
                     },
-                    onLongClick = {
-                        if (!isSelectionMode) {
-                            selectedIds = setOf(item.id)
-                        }
-                    }
+                    onLongClick = { onSelectionChange(setOf(item.id)) }
                 )
             }
         }
@@ -225,14 +224,29 @@ fun SelectableItem(
         modifier = Modifier
             .fillMaxWidth()
             .background(backgroundColor)
-            .combinedClickable(onClick = onShortClick, onLongClick = onLongClick)
+            .then(
+                if (isSelectionMode) {
+                    Modifier.toggleable(
+                        value = isSelected,
+                        role = Role.Checkbox,
+                        onValueChange = { onShortClick() }
+                    )
+                } else {
+                    Modifier.combinedClickable(
+                        onClick = onShortClick,
+                        onLongClickLabel = "Start selection",
+                        onLongClick = onLongClick
+                    )
+                }
+            )
+            .heightIn(min = 48.dp)
             .padding(16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isSelectionMode) {
             Checkbox(
                 checked = isSelected,
-                onCheckedChange = { onShortClick() }
+                onCheckedChange = null
             )
         }
         Text(item.title, modifier = Modifier.padding(start = 8.dp))
@@ -248,7 +262,7 @@ private fun toggleSelection(id: Int, current: Set<Int>): Set<Int> =
 ### 70. How to implement the modern Photo Picker & Camera capture in Compose?
 
 **Answer:**
-Use Android's privacy-preserving **Photo Picker** (`ActivityResultContracts.PickVisualMedia` / `PickMultipleVisualMedia`) instead of broad `GetContent` or storage permissions, and create temporary camera files off the main thread (`Dispatchers.IO`):
+Use `PickVisualMedia` or `PickMultipleVisualMedia` for photos and videos. `GetContent` also lets the user choose individual content without granting broad storage access. Restoring the URI does not restore an expired grant. For long-running work, request persistable read access where supported and handle unavailable content. These independent excerpts assume AndroidX Activity 1.7+, Coil's `AsyncImage` and the `androidx.compose.foundation.lazy.grid.items` extension for the grid.
 
 ```kotlin
 @Composable
@@ -258,7 +272,7 @@ fun ImagePickerScreen() {
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
-        imageUri = uri
+        if (uri != null) imageUri = uri
     }
 
     Column(
@@ -286,8 +300,9 @@ fun ImagePickerScreen() {
 }
 
 @Composable
-fun MultipleImagePicker(maxItems: Int = 5) {
-    // `Uri` is Parcelable (not Serializable), so generic List<Uri> needs a custom Saver or String list in Bundles
+fun MultipleImagePicker() {
+    val maxItems = 5 // Use a supported limit greater than one.
+    // Encode the small selection explicitly as URI strings.
     var imageUris by rememberSaveable(
         stateSaver = listSaver(
             save = { list -> list.map { it.toString() } },
@@ -300,7 +315,7 @@ fun MultipleImagePicker(maxItems: Int = 5) {
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(maxItems = maxItems)
     ) { uris: List<Uri> ->
-        imageUris = uris
+        if (uris.isNotEmpty()) imageUris = uris.distinct().take(maxItems)
     }
 
     Column {
@@ -331,36 +346,58 @@ fun MultipleImagePicker(maxItems: Int = 5) {
     }
 }
 
+// Camera excerpt. Register a non-exported FileProvider subclass with
+// authority ${applicationId}.provider and grantUriPermissions="true".
+// Its android.support.FILE_PROVIDER_PATHS XML should expose only
+// <cache-path name="captures" path="captures/" />.
+// Assumes delegation to an external camera without declaring CAMERA.
+// Clean up abandoned files and copy keepers to durable storage.
 @Composable
 fun CameraCapture() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var pendingUri by rememberSaveable { mutableStateOf<Uri?>(null) }
     var capturedImageUri by rememberSaveable { mutableStateOf<Uri?>(null) }
-
+    var preparing by remember { mutableStateOf(false) }
+    var failure by remember { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
     ) { success ->
-        if (success) {
-            capturedImageUri = pendingUri
-        }
+        if (success) capturedImageUri = pendingUri
+        pendingUri = null
     }
 
     Column {
-        Button(onClick = {
-            scope.launch {
-                val uri = withContext(Dispatchers.IO) {
-                    val photoFile = File.createTempFile("IMG_", ".jpg", context.cacheDir)
-                    FileProvider.getUriForFile(
-                        context,
-                        "${context.packageName}.provider",
-                        photoFile
-                    )
+        failure?.let { Text(it) }
+        Button(
+            enabled = !preparing && pendingUri == null,
+            onClick = {
+                if (preparing || pendingUri != null) return@Button
+                preparing = true
+                failure = null
+                scope.launch {
+                    try {
+                        val uri = withContext(Dispatchers.IO) {
+                            val dir = File(context.cacheDir, "captures")
+                            if (!dir.mkdirs() && !dir.isDirectory) {
+                                throw java.io.IOException("Cannot create capture directory")
+                            }
+                            val file = File.createTempFile("IMG_", ".jpg", dir)
+                            FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
+                        }
+                        pendingUri = uri
+                        launcher.launch(uri)
+                    } catch (e: java.io.IOException) {
+                        failure = "Cannot prepare photo storage"
+                    } catch (e: android.content.ActivityNotFoundException) {
+                        pendingUri = null
+                        failure = "No camera app available"
+                    } finally {
+                        preparing = false
+                    }
                 }
-                pendingUri = uri
-                launcher.launch(uri)
             }
-        }) {
+        ) {
             Text("Take Photo")
         }
 

@@ -3,10 +3,10 @@
 ### 74. What is the recommended architecture for Compose apps?
 
 **Answer:**
-**Recommended: MVVM / UDF (Unidirectional Data Flow)** — state flows down from `ViewModel` via `StateFlow`, events flow up via callbacks, and navigation/side-effect triggers stay cleanly separated from business logic.
+Use unidirectional data flow. The ViewModel exposes screen state and the UI sends events through callbacks. This excerpt assumes a Hilt host, main-thread events and a main-safe suspending repository that reports recoverable failures as `IOException`. Import `kotlinx.coroutines.ensureActive`. The filter, item and UI helpers are app-defined.
 
 ```kotlin
-// 1. Immutable UI State
+// 1. Publish snapshots and use immutable Item and Filter values.
 data class HomeUiState(
     val isLoading: Boolean = false,
     val items: List<Item> = emptyList(),
@@ -34,6 +34,7 @@ class HomeViewModel @Inject constructor(
         loadItems()
     }
 
+    @androidx.annotation.MainThread
     fun onEvent(event: HomeUiEvent) {
         when (event) {
             is HomeUiEvent.FilterChanged -> {
@@ -45,16 +46,19 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun loadItems() {
-        loadJob?.cancel() // Prevent rapid filter changes from resolving out of order
+        loadJob?.cancel()
+        val filter = _uiState.value.selectedFilter
         loadJob = viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             try {
-                val items = repository.getItems(_uiState.value.selectedFilter)
-                _uiState.update { it.copy(items = items, isLoading = false) }
+                val items = repository.getItems(filter)
+                coroutineContext.ensureActive()
+                _uiState.update { it.copy(items = items.toList(), isLoading = false) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                _uiState.update { it.copy(error = e.message ?: "Load failed", isLoading = false) }
+            } catch (e: java.io.IOException) {
+                coroutineContext.ensureActive()
+                _uiState.update { it.copy(error = "Load failed", isLoading = false) }
             }
         }
     }
@@ -108,13 +112,13 @@ private fun HomeScreenContent(
 **Answer:**
 
 1. **Hoist State Appropriately:** Hoist shared state to the lowest common ancestor (or `ViewModel` for business logic) while keeping transient visual state local.
-2. **Keep Composables Small, Focused & Pure:** Accept a trailing `modifier: Modifier = Modifier` parameter on reusable UI components, and never execute side effects directly in the composable body.
-3. **Use Stable Keys & Phase Deferral in Lists:** Always pass `key` and `contentType` in `LazyColumn`/`LazyVerticalGrid`, and defer scroll/animation state reads to Layout/Draw phases (`offset { }`, `graphicsLayer { }`).
-4. **Collect Lifecycle-Aware:** Always use `collectAsStateWithLifecycle()` on Android instead of `collectAsState()`.
+2. **Reusable UI elements** — Accept `modifier: Modifier = Modifier` as the first optional parameter and apply it to the root. Run side effects in event handlers or appropriate effect APIs.
+3. **Lazy layouts** — Use stable, unique, Bundle-compatible keys for movable rows. Specify `contentType` for mixed row types. Defer reads with `offset { }` or `graphicsLayer { }` when only placement or layer properties change.
+4. **Flow collection** — Prefer `collectAsStateWithLifecycle()` for Android screen state. Collection normally stops below `STARTED`. Use `collectAsState()` when the composition alone should govern collection.
 5. **Design for Accessibility (`a11y`):**
-   - Ensure interactive targets are at least **`48.dp x 48.dp`** (Material components enforce this automatically).
+   - Reserve at least **48 × 48 dp** per touch target. Check custom controls and spacing because expanded hit areas can overlap.
    - Provide `contentDescription` on meaningful icons/images (`null` for decorative ones), mark section headers with `Modifier.semantics { heading() }`, and use `Modifier.clickable(role = Role.Button, onClickLabel = "...")` or `Button`/`IconButton` (never attach `Role.Button` to a non-clickable `Text`!).
-   - Group multi-text list cards with `Modifier.semantics(mergeDescendants = true) {}` so TalkBack reads a card as one coherent announcement.
+   - Group related text with `Modifier.semantics(mergeDescendants = true) {}`. A nested button can remain independently focusable. Inspect the semantics tree and verify TalkBack navigation.
 6. **Multi-Configuration Previews:**
 ```kotlin
 @Preview(name = "Light Mode")
@@ -127,5 +131,5 @@ fun UserCardPreview() {
     }
 }
 ```
-7. **Modularization:** Split `:feature:*`, `:core:ui`, and `:core:designsystem` so feature screens compile cleanly in parallel and reuse design tokens.
+7. **Modularization** — Independent feature modules can build in parallel when enabled. Keep shared design tokens in a common module and avoid unnecessary dependencies between features.
 8. **Baseline Profiles & Testing:** Ship a `BaselineProfileRule` profile and cover critical flows with `createComposeRule()`, `StateRestorationTester`, and screenshot tests (Roborazzi/Paparazzi).

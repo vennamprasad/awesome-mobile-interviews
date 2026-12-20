@@ -1,6 +1,6 @@
-# 🗡️ Dagger Interview Guide
+# 🗡️ Dagger 2 Interview Guide
 > **Targeted for Senior Android Developer / Team Lead Roles**
-> **Note:** Dagger 2 is the industry standard for DI in Android, though Hilt (built on top of Dagger) is now recommended for new projects.
+> **Note:** Dagger 2 is a compile-time DI framework; **Hilt** (built on Dagger) is recommended for most Android apps, while pure Dagger 2 remains common in custom multi-module or library graphs.
 
 ![Dagger](https://img.shields.io/badge/Google-Dagger_2-orange?style=for-the-badge&logo=google&logoColor=white)
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
@@ -9,37 +9,33 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Core Concepts](#-1-what-is-dependency-injection)
-- [2. Components & Modules](#-3-what-are-the-main-components-of-dagger)
-- [3. Scopes & Qualifiers](#-10-how-do-you-scope-dependencies-in-dagger)
-- [4. Advanced Dagger](#-advanced-questions)
-- [5. Common Annotations](#-3-what-are-the-main-components-of-dagger)
+- [1. Core Concepts & Components](#1-what-is-dependency-injection-di)
+- [2. Modules, `@Provides` & `@Binds`](#3-how-do-you-define-a-module)
+- [3. Component Creation, Subcomponents & Scopes](#5-subcomponents-component-dependencies--componentfactory)
+- [4. Injection, Qualifiers & Multibindings](#7-constructor-injection-vs-field-injection)
+- [5. Circular Dependencies & KSP](#10-circular-dependencies--ksp-support)
 
 ---
 
 ## ✅ Overview
 
-**Dagger** is a fully static, compile-time dependency injection framework for both Java and Android. It uses annotation processing to generate code that bootstraps dependency injection.
+**Dagger 2** is a static, compile-time dependency injection framework for Java and Kotlin. It generates factory and component wiring code during compilation (**KSP** is supported in modern Dagger 2.48+ to replace slower `kapt` annotation processing).
 
 **Key Benefits:**
-*   **Compile-time safety:** No runtime reflection errors.
-*   **Performance:** Code is generated at build time, avoiding reflection overhead.
-*   **Scalability:** Works well in large codebases.
+- **Compile-time graph validation:** Missing bindings or cycles fail the build rather than crashing at runtime.
+- **No runtime reflection:** Fast startup and R8-friendly generated code.
 
 ---
 
 ## 🧩 Interview Questions (Q&A)
 
 ### 1. What is Dependency Injection (DI)?
-DI is a design pattern where a class allows an external entity to "inject" its dependencies rather than creating them itself. This promotes loose coupling and easier testing.
+DI is a pattern where a class receives its collaborators from an external injector rather than instantiating them directly, enabling loose coupling, testability with fakes, and centralized lifecycle scoping.
 
 ### 2. Dagger Components Breakdown
-*   **`@Module`**: Classes that define methods (annotated with `@Provides`) to provide dependencies (e.g., Retrofit instance).
-*   **`@Component`**: Interfaces that bridge Modules and Injection Targets (Activities/Fragments). They tell Dagger which dependencies to provide to whom.
-*   **`@Provides`**: Methods inside Modules that create and return dependencies.
-*   **`@Inject`**:
-    *   **Constructor Injection:** Requesting Dagger to create the class instance.
-    *   **Field Injection:** Requesting Dagger to populate a field (used in Android classes like Activity).
+- **`@Component`:** Interface that generates the dependency graph and exposes entry points / `inject(target)` methods.
+- **`@Module`:** Class/object providing bindings (`@Provides`, `@Binds`).
+- **`@Inject`:** Marks a constructor for Dagger to instantiate or a field/method for member injection.
 
 ### 3. How do you define a Module?
 
@@ -48,15 +44,14 @@ DI is a design pattern where a class allows an external entity to "inject" its d
 object NetworkModule {
     @Provides
     @Singleton
-    fun provideApiService(retrofit: Retrofit): ApiService {
-        return retrofit.create(ApiService::class.java)
-    }
+    fun provideApiService(retrofit: Retrofit): ApiService =
+        retrofit.create(ApiService::class.java)
 }
 ```
 
 ### 4. What is the difference between `@Provides` vs `@Binds`?
-*   **`@Provides`**: Used when you need to run code to create an instance (e.g., using a Builder, external library classes).
-*   **`@Binds`**: Used to bind an implementation to an interface. It is more efficient as Dagger doesn't generate a separate factory class (it just casts the type). **Must be in an abstract class/interface.**
+- **`@Provides`:** Concrete factory function when you instantiate third-party classes (Builders) or run setup logic.
+- **`@Binds`:** Abstract method mapping an implementation to an interface. Generates less boilerplate (no factory class for the method itself) and requires an `abstract class` or `interface` module.
 
 ```kotlin
 @Module
@@ -66,13 +61,14 @@ abstract class RepositoryModule {
 }
 ```
 
-### 5. What are Subcomponents?
-A **Subcomponent** is a child component that inherits bindings from its parent but has a distinct lifecycle (scope). For example, a `UserComponent` might only live while a user is logged in, whereas the `AppComponent` lives forever.
+### 5. Subcomponents, Component Dependencies & `@Component.Factory`
+- **Subcomponent (`@Subcomponent`):** Child graph that inherits parent bindings and adds a narrower scope (e.g., `UserComponent` inside `AppComponent`).
+- **Component Dependencies (`dependencies = [...]`):** Decoupled components (used in multi-module/dynamic feature graphs) where the dependent component only sees bindings explicitly exposed by the dependency interface.
+- **`@Component.Factory` vs `@Component.Builder`:** Prefer **`@Component.Factory`** (`fun create(@BindsInstance app: Application): AppComponent`)—it enforces all required inputs at compile time in a single method rather than risking missing setter calls on a Builder.
 
-### 6. Explain Scopes (`@Singleton`, Custom Scopes)
-Scopes ensure a single instance of a dependency exists within a specific component's lifecycle.
-*   **`@Singleton`**: Default scope typically used for `AppComponent`.
-*   **`@ActivityScope`**: Custom scope for dependencies that should live as long as the Activity.
+### 6. Explain Scopes (`@Singleton`, `@Reusable`, Custom Scopes)
+- **`@Singleton` / Custom `@Scope` (`@ActivityScope`):** Caches one instance per component instance (synchronized double-checked locking).
+- **`@Reusable`:** Hints that Dagger *may* reuse an existing instance when convenient without strictly guaranteeing a single instance across threads/subcomponents (lower synchronization overhead than `@Singleton`).
 
 ```kotlin
 @Scope
@@ -80,38 +76,29 @@ Scopes ensure a single instance of a dependency exists within a specific compone
 annotation class ActivityScope
 ```
 
-### 7. What involves Constructor Injection vs Field Injection?
-*   **Constructor Injection:** Preferred. Dagger knows how to create the object.
-    ```kotlin
-    class ViewModel @Inject constructor(private val repo: Repo)
-    ```
-*   **Field Injection:** Required for Android Framework classes (Activity, Fragment, Service) because the OS instantiates them, not Dagger.
-    ```kotlin
-    class MainActivity : AppCompatActivity() {
-        @Inject lateinit var viewModel: MainViewModel
-    }
-    ```
+### 7. Constructor Injection vs Field Injection
+- **Constructor Injection (Preferred):** Works in plain classes, keeps dependencies immutable (`val`), and requires no framework hooks (`class Repo @Inject constructor(private val api: Api)`).
+- **Field Injection:** Needed when the OS instantiates the object (`Activity`, `Fragment`, `Service`).
 
-### 8. How to handle Multiple Implementations (`@Named`)?
-Use **Qualifiers**.
+### 8. How to handle Multiple Implementations (`@Qualifier` / `@Named`)?
+
 ```kotlin
-@Provides
-@Named("Auth")
-fun provideAuthRetrofit(): Retrofit = ...
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class AuthClient
 
-@Provides
-@Named("Public")
-fun providePublicRetrofit(): Retrofit = ...
-
-// Usage
-@Inject constructor(@Named("Auth") private val retrofit: Retrofit)
+@Module
+object ClientModule {
+    @Provides
+    @AuthClient
+    fun provideAuthRetrofit(): Retrofit = ...
+}
 ```
 
 ### 9. What is Multibinding?
-Allows binding multiple objects into a collection (Set or Map) that can be injected. Useful for plugin architectures or ViewModel factories (mapping ViewModel Class to Provider).
-*   `@IntoSet`, `@IntoMap`, `@StringKey`.
+Collects bindings from across modules into a `Set<T>` (`@IntoSet`, `@ElementsIntoSet`) or `Map<K, V>` (`@IntoMap` with `@StringKey`, `@ClassKey`, etc.)—useful for app startup initializers, interceptors, or plugin registries.
 
-### 10. Circular Dependencies
-Occurs when A needs B, and B needs A.
-*   **Solution 1:** Refactor design (usually indicates bad architecture).
-*   **Solution 2:** Use `Lazy<T>` or `Provider<T>` to break the instantiation cycle.
+### 10. Circular Dependencies & KSP Support
+- **Breaking cycles (`A <-> B`):** Refactor shared responsibility into a third class `C`, or inject **`Provider<B>`** / **`dagger.Lazy<B>`** (defers instantiation until `.get()`).
+- **`Lazy<T>` vs `Provider<T>`:** `Lazy<T>` computes once on first `.get()` and caches the result; `Provider<T>` asks the graph for an instance on every `.get()` call (returning a new instance unless scoped).
+- **KSP:** Enable `ksp("com.google.dagger:dagger-compiler:...")` instead of `kapt` for faster Kotlin incremental builds.

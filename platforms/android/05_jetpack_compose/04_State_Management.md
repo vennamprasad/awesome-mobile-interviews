@@ -54,11 +54,12 @@ fun CheckboxWithLabel(
 ### 8. What is `derivedStateOf` and when should you use it?
 
 **Answer:**
-`derivedStateOf` creates a computed state that only recomposes when the calculation result changes, not when inputs change.
+`derivedStateOf` converts one or more Compose `State` objects into another `State` and **only triggers recomposition when the derived result changes**, even if the underlying inputs change on every frame.
 
 **Use when:**
-- You have expensive calculations based on state
-- You want to avoid unnecessary recompositions
+- Your inputs change **more frequently** than the output you actually care about (e.g., scroll offset changing 60–120 times/sec -> boolean `showScrollToTopButton`, or form fields -> `isSubmitEnabled`).
+- **Avoid** using `derivedStateOf` when input and output change at the same rate (e.g., `fullName = "$firstName $lastName"`), as it adds snapshot observer overhead for zero gain.
+- If the calculation also reads a non-`State` function parameter (`threshold`), pass it as a key to `remember(threshold) { derivedStateOf { ... } }`.
 
 ```kotlin
 @Composable
@@ -85,20 +86,26 @@ fun MessageList(messages: List<Message>) {
 ### 9. What is `snapshotFlow` and how is it used?
 
 **Answer:**
-`snapshotFlow` converts Compose state reads into a Kotlin Flow, allowing you to use Flow operators like `debounce`, `filter`, etc.
+`snapshotFlow` bridges Compose's Snapshot state system into a cold Kotlin `Flow`, emitting whenever any `State` read inside its block changes (and automatically deduplicating structurally equal emissions like `distinctUntilChanged`).
 
 ```kotlin
 @Composable
-fun SearchScreen() {
-    var query by remember { mutableStateOf("") }
-
+fun SearchEffect(
+    queryProvider: () -> String,
+    onSearch: suspend (String) -> Unit
+) {
     LaunchedEffect(Unit) {
-        snapshotFlow { query }
+        snapshotFlow(queryProvider)
+            .map { it.trim() }
             .debounce(300)
-            .filter { it.length >= 3 }
-            .collect { searchQuery ->
-                // Perform search
+            .collectLatest { searchQuery ->
+                if (searchQuery.length >= 3) {
+                    onSearch(searchQuery)
+                }
             }
     }
 }
 ```
+
+> **Note:** For production text search in ViewModels, prefer `MutableStateFlow` + `flatMapLatest` (see [Real-Time Search with Debouncing](../01_kotlin/03_flows_and_channels/04_real_time_search_debouncing.md)) and `BasicTextField` `TextFieldState` for Compose text input state.
+> See also [05. Side Effects](./05_Side_Effects.md) and [16. Advanced State Management](./16_Advanced_State_Management.md).

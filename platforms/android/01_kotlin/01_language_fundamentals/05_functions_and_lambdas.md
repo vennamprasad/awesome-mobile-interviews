@@ -205,9 +205,9 @@ inline fun bar(crossinline block: () -> Unit) {
 ```
 
 **When to use inline:**
-- Functions with lambda parameters (especially suspend functions)
-- Small, frequently called functions
-- When you need reified type parameters
+- Higher-order functions that take lambda parameters (eliminates `FunctionN` object allocations and enables non-local returns)
+- When you need `reified` type parameters
+- Note: Do **not** mark functions without lambda or `reified` parameters `inline`—the compiler warns about negligible impact, and the JVM/ART JIT already inlines small hot methods.
 
 **When NOT to use inline:**
 - Large functions (increases code size)
@@ -230,7 +230,7 @@ inline fun bar(crossinline block: () -> Unit) {
 
 **apply** - Configure object:
 ```kotlin
-val user = User().apply {
+val user = MutableUser().apply {
     name = "John"
     age = 25
     email = "john@example.com"
@@ -284,7 +284,7 @@ val desc = person1.run {
     "$name is $age years old"
 }
 
-// let - returns Int?
+// let - returns Int
 val nameLength = person1.let {
     it.name.length
 }

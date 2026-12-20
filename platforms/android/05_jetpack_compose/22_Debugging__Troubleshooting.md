@@ -4,199 +4,103 @@
 
 **Answer:**
 
-**Issue 1: Recomposition happening too often**
+**Issue 1: Excessive Recomposition or Unkeyed `remember` in Loops**
 ```kotlin
-// Problem
+// Problem: Remember without key captures the first item forever!
 @Composable
-fun BadExample(items: List<String>) {
-    // Creates new lambda on every recomposition
+fun BadList(items: List<Item>, onClick: (String) -> Unit) {
     items.forEach { item ->
-        Button(onClick = { handleClick(item) }) {
-            Text(item)
-        }
+        val cachedClick = remember { { onClick(item.id) } } // ❌ Bug: stale item.id!
+        Button(onClick = cachedClick) { Text(item.title) }
     }
 }
 
-// Solution
+// Solution: Key `remember` explicitly (or rely on Kotlin 2.0.20+ Strong Skipping)
 @Composable
-fun GoodExample(items: List<String>) {
+fun GoodList(items: List<Item>, onClick: (String) -> Unit) {
     items.forEach { item ->
-        val onClick = remember(item) { { handleClick(item) } }
-        Button(onClick = onClick) {
-            Text(item)
-        }
+        val cachedClick = remember(item.id, onClick) { { onClick(item.id) } }
+        Button(onClick = cachedClick) { Text(item.title) }
     }
 }
 ```
 
-**Issue 2: State not updating**
+**Issue 2: Mutating a Standard Collection Inside `mutableStateOf`**
 ```kotlin
-// Problem - Mutating state directly
-val list = remember { mutableStateListOf(1, 2, 3) }
-list.add(4) // UI doesn't update if list reference doesn't change
+// Problem: Mutating a regular MutableList does not notify Compose Snapshot!
+val listState = remember { mutableStateOf(mutableListOf(1, 2, 3)) }
+listState.value.add(4) // ❌ Same list reference; Compose sees no change
 
-// Solution - Create new instance or use mutableStateListOf
-val list = remember { mutableStateListOf(1, 2, 3) }
-list.add(4) // This works with mutableStateListOf
+// Solution A: Use SnapshotStateList
+val observableList = remember { mutableStateListOf(1, 2, 3) }
+observableList.add(4) // ✅ Notifies readers
 
-// Or
-var list by remember { mutableStateOf(listOf(1, 2, 3)) }
-list = list + 4 // Creates new list, triggers recomposition
+// Solution B: Replace with a new immutable list
+var immutableList by remember { mutableStateOf(listOf(1, 2, 3)) }
+immutableList = immutableList + 4 // ✅ New instance triggers recomposition
 ```
 
-**Issue 3: LaunchedEffect runs multiple times**
+**Issue 3: `LaunchedEffect` Restarts Unexpectedly on Changing Keys**
+`LaunchedEffect(Unit)` and `LaunchedEffect(true)` behave identically (both are constant keys that run once on enter). Bugs happen when you pass a **frequently changing key** (such as `query` in `LaunchedEffect(query) { snapshotFlow { query }... }` or an unstable object without proper `equals`), cancelling and restarting work on every recomposition.
+
+**Issue 4: Ephemeral State Lost on Rotation or Process Death**
+- Use `rememberSaveable` (instead of `remember`) for simple UI state that must survive rotation and process death.
+- Use `ViewModel` + `SavedStateHandle` for screen data and recovery keys.
+
+**Issue 5: Reading `.value` Directly on a `StateFlow` Instead of Collecting**
 ```kotlin
-// Problem - Wrong key
-LaunchedEffect(true) { // Runs on every recomposition
-    loadData()
-}
-
-// Solution - Use proper key
-LaunchedEffect(Unit) { // Runs once
-    loadData()
-}
-
-LaunchedEffect(userId) { // Runs when userId changes
-    loadData(userId)
-}
-```
-
-**Issue 4: Remember not working after rotation**
-```kotlin
-// Problem
-var state by remember { mutableStateOf("") } // Lost on rotation
-
-// Solution
-var state by rememberSaveable { mutableStateOf("") } // Survives rotation
-```
-
-**Issue 5: Composable not recomposing when expected**
-```kotlin
-// Problem - Reading state outside composition
+// Problem: Reading .value once does not subscribe Compose to future updates
 @Composable
-fun BadExample(viewModel: VM) {
-    val value = viewModel.state.value // Read once, never updates
+fun BadExample(viewModel: MyViewModel) {
+    val value = viewModel.state.value // ❌ Never updates!
     Text(value)
 }
 
-// Solution - Collect as State
+// Solution: Collect lifecycle-aware State
 @Composable
-fun GoodExample(viewModel: VM) {
-    val value by viewModel.state.collectAsState()
+fun GoodExample(viewModel: MyViewModel) {
+    val value by viewModel.state.collectAsStateWithLifecycle()
     Text(value)
 }
 ```
 
 ---
 
-### 72. How to debug Compose with Android Studio?
+### 72. How to debug Compose with Android Studio & Perfetto?
 
 **Answer:**
 
-**1. Layout Inspector**
-```
-Tools → Layout Inspector
-- View composition tree
-- See recomposition counts
-- Inspect modifier chain
-- View CompositionLocal values
-```
-
-**2. Enable Compose debugging**
+1. **Layout Inspector (`Tools -> Layout Inspector`):** Inspect the live semantic/layout tree, **recomposition vs skip counts**, modifier chains, and `CompositionLocal` values.
+2. **Compose Compiler Metrics & Reports (Kotlin 2.0+):**
 ```kotlin
-// build.gradle.kts
-android {
-    buildFeatures {
-        compose = true
-    }
-
-    kotlinOptions {
-        // Enable compose metrics
-        freeCompilerArgs += listOf(
-            "-P",
-            "plugin:androidx.compose.compiler.plugins.kotlin:reportsDestination=" +
-                "${project.buildDir}/compose_reports"
-        )
-    }
+// module build.gradle.kts
+composeCompiler {
+    reportsDestination = layout.buildDirectory.dir("compose_compiler")
+    metricsDestination = layout.buildDirectory.dir("compose_compiler")
 }
 ```
-
-**3. Logging recompositions**
+3. **Lightweight Recomposition Logging (Using Non-Snapshot `Ref`):**
 ```kotlin
-class Ref(var value: Int)
+private class Ref(var value: Int)
 
 @Composable
-inline fun LogCompositions(tag: String) {
+fun LogCompositions(tag: String) {
     val ref = remember { Ref(0) }
     SideEffect {
         ref.value++
         Log.d("Compose", "$tag: ${ref.value} compositions")
     }
 }
-
-@Composable
-fun MyScreen() {
-    LogCompositions("MyScreen")
-    // Your content
-}
 ```
-
-**4. Compose Profiler (experimental)**
-```
-// Track composition performance
-androidx.compose.runtime.Recomposer.current().apply {
-    // Enable tracking
-}
-```
+4. **Perfetto Composition Tracing:** Include `androidx.compose.runtime:runtime-tracing` in debug/benchmark builds so Perfetto System Traces label exact `@Composable` functions during frame drops.
 
 ---
 
-### 73. What are the limitations of Jetpack Compose?
+### 73. What are the trade-offs and limitations of Jetpack Compose?
 
 **Answer:**
-
-**Current Limitations:**
-
-1. **Learning Curve**
-   - Declarative paradigm shift
-   - New mental model
-   - Different debugging approach
-
-2. **Performance Considerations**
-   - Initial composition overhead
-   - Recomposition cost for complex UIs
-   - Memory usage higher than Views initially
-
-3. **Tooling**
-   - Preview limitations (no animations, limited interactions)
-   - Debugging harder than XML
-   - Less mature IDE support compared to Views
-
-4. **Library Support**
-   - Some View libraries don't have Compose equivalents
-   - AndroidView needed for legacy components
-
-5. **Platform Features**
-   - Some Android features easier in Views
-   - WebView, Camera, Maps need AndroidView wrapper
-
-6. **File Size**
-   - Adds ~2MB to APK
-   - Runtime + compiler dependencies
-
-**Workarounds:**
-```kotlin
-// Use AndroidView for unsupported features
-@Composable
-fun CustomView() {
-    AndroidView(
-        factory = { context ->
-            // Traditional View
-            CustomAndroidView(context)
-        }
-    )
-}
-
-// Split modules to reduce APK size
-// Only include Compose in modules that need it
-```
+1. **Learning Curve & Mental Model:** Requires understanding declarative state hoisting, snapshot isolation, phase deferral, and side-effect scopes.
+2. **First-Launch JIT / Compilation Overhead:** Without **Baseline Profiles**, initial cold frames can jitter while Compose runtime methods JIT-compile; shipping a Baseline Profile resolves this.
+3. **Platform/Legacy View Gaps:** Specialized Views such as `WebView`, `MapView`, `SurfaceView`, and legacy custom XML widgets still require `AndroidView` wrappers.
+4. **APK Footprint:** Adding Compose runtime/Material 3 adds binary overhead (mitigated significantly by **R8 full mode** shrinking).
+5. **Incremental Migration:** Existing large XML codebases should adopt Compose screen-by-screen using `ComposeView` and `AndroidView` rather than attempting big-bang rewrites.

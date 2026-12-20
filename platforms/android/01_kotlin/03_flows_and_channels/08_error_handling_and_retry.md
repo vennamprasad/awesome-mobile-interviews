@@ -1,71 +1,54 @@
-## **6. Error Handling and Retry with Flows**
+## **8. Error Handling and Retry with Flows**
 
-### **Problem**: Network calls fail, need retry logic
+### **Problem**: Handle upstream errors transparently and retry transient failures with exponential backoff + jitter
+
+### **Exception Transparency & `catch`**
+- `Flow.catch { ... }` catches **upstream** exceptions only (operators above `.catch`). It does **not** catch exceptions thrown inside `.collect { ... }` (move collection logic into `.onEach { ... }` before `.catch` if you want `.catch` to handle it).
+- `Flow.catch` preserves coroutine cancellation—it **never** catches `CancellationException`.
 
 ```kotlin
-class NetworkRepository {
+class NetworkRepository(private val api: DataApi) {
     fun fetchDataWithRetry(): Flow<Result<Data>> = flow {
         emit(Result.Loading)
-
         val data = api.fetchData()
         emit(Result.Success(data))
     }
-    .retry(3) { cause ->
-        // Only retry on IO exceptions, with delay
-        (cause is IOException).also { shouldRetry ->
-            if (shouldRetry) delay(1000)
+        .retry(3) { cause ->
+            val shouldRetry = cause is IOException
+            if (shouldRetry) delay(1_000)
+            shouldRetry
         }
-    }
-    .catch { exception ->
-        emit(Result.Error(exception.message ?: "Unknown error"))
-    }
+        .catch { exception ->
+            emit(Result.Error(exception.message ?: "Unknown error"))
+        }
 
-    // Advanced retry with exponential backoff
+    // Exponential backoff with full jitter using retryWhen
     fun fetchDataWithExponentialBackoff(): Flow<Data> = flow {
-        api.fetchData()
-    }.retryWhen { cause, attempt ->
-        if (cause is IOException && attempt < 3) {
-            delay(1000 * 2.0.pow(attempt.toInt()).toLong())
-            true
-        } else {
-            false
-        }
-    }
-}
-
-// Usage
-viewModelScope.launch {
-    repository.fetchDataWithRetry().collect { result ->
-        when (result) {
-            is Result.Loading -> showLoading()
-            is Result.Success -> showData(result.data)
-            is Result.Error -> showError(result.message)
-        }
-    }
+        emit(api.fetchData())
+    }.retryWithBackoff()
 }
 ```
 
-**Custom Retry Operator**:
+### **Reusable Exponential Backoff + Jitter Operator**
+
 ```kotlin
 fun <T> Flow<T>.retryWithBackoff(
     maxRetries: Int = 3,
-    initialDelay: Long = 1000L,
-    maxDelay: Long = 10000L,
-    factor: Double = 2.0
+    initialDelayMs: Long = 1_000L,
+    maxDelayMs: Long = 10_000L,
+    factor: Double = 2.0,
+    shouldRetry: (Throwable) -> Boolean = { it is IOException }
 ): Flow<T> = retryWhen { cause, attempt ->
-    if (cause is IOException && attempt < maxRetries) {
-        val delay = (initialDelay * factor.pow(attempt.toInt()))
+    // CancellationException is not passed to retryWhen predicate by kotlinx.coroutines
+    if (shouldRetry(cause) && attempt < maxRetries) {
+        val expDelay = (initialDelayMs * factor.pow(attempt.toInt()))
             .toLong()
-            .coerceAtMost(maxDelay)
-        delay(delay)
+            .coerceAtMost(maxDelayMs)
+        val jitteredDelay = Random.nextLong(from = 0L, until = expDelay + 1L)
+        delay(jitteredDelay)
         true
     } else {
         false
     }
 }
-
-// Usage
-fun getUser(): Flow<User> = flow {
-    emit(api.fetchUser())
-}.retryWithBackoff()
 ```

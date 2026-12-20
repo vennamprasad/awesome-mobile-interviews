@@ -2,36 +2,26 @@
 
 **Key Concepts to Master:**
 
-- **State Management** - remember, rememberSaveable, StateFlow, derivedStateOf, produceState
-- **Recomposition** - How and when it happens, optimization techniques
-- **Side Effects** - LaunchedEffect, DisposableEffect, rememberCoroutineScope, SideEffect
-- **Layouts** - Row, Column, Box, Lazy composables, custom layouts
-- **Modifiers** - Order matters, chainable, immutable, custom modifiers
-- **Navigation** - NavHost, NavController, arguments, deep links, nested navigation
-- **Performance** - Optimization techniques, @Stable/@Immutable, profiling
-- **Testing** - ComposeTestRule, semantics, integration tests
-- **Interop** - AndroidView, ComposeView
-- **Memory** - Lifecycle, cleanup, preventing leaks
-- **Advanced** - SubcomposeLayout, custom modifiers, complex animations
-- **Real-world** - Pagination, search, multi-select, image picker
-- **Architecture** - MVVM with UDF, clean architecture
-- **Best Practices** - Code organization, accessibility, documentation
+- **State & Snapshot System** — `remember`, `rememberSaveable`, `StateFlow` (`collectAsStateWithLifecycle`), `derivedStateOf`, `produceState`, `snapshotFlow`, MVCC Snapshot isolation.
+- **3-Phase Pipeline & Performance** — Composition -> Layout -> Draw, phase-deferred reads (`offset { }`, `graphicsLayer { }`), Slot Table, Strong Skipping Mode (Kotlin 2.0.20+), `@Stable`/`@Immutable`, Baseline Profiles.
+- **Side Effects & Lifecycle** — `LaunchedEffect`, `DisposableEffect`, `rememberCoroutineScope`, `rememberUpdatedState`, `SideEffect`, `RememberObserver`, `LifecycleEventEffect`.
+- **Layouts, Material 3 & Adaptive UI** — Modifier ordering, `Modifier.Node`, `LazyColumn` keys/`contentType`, `FlowRow`, `HorizontalPager`, `SubcomposeLayout`, `WindowSizeClass`, `enableEdgeToEdge()`.
+- **Type-Safe Navigation 2.8+** — `@Serializable` routes, `toRoute()`, nested graphs, deep links, multi-backstack bottom bars.
+- **Testing & Interoperability** — `createComposeRule()`, `StateRestorationTester`, `MainClock`, accessibility semantics, screenshot testing, `AndroidView` (`onReset`/`onRelease`), `ComposeView` (`ViewCompositionStrategy`).
+- **Architecture & Best Practices** — UDF `ViewModel`, stateless UI composables, accessibility (`48.dp` touch targets, `mergeDescendants`), `PickVisualMedia`.
 
 **Interview Tips:**
 
-1. Always explain with code examples
-2. Mention real-world use cases
-3. Discuss trade-offs and alternatives
-4. Know performance implications
-5. Understand the "why" not just the "how"
-6. Be ready to debug issues live
-7. Demonstrate testing knowledge
+1. Always explain *why* (e.g., why phase deferral skips Composition, why `remember(item.id)` prevents stale closures, why `collectAsStateWithLifecycle` saves battery).
+2. Connect Compose state choices to Android lifecycle events (configuration changes vs OS process death).
+3. Know migration and interop strategies for hybrid View + Compose codebases.
+4. Highlight accessibility semantics and testing alongside UI code.
 
-**Resources:**
+**Authoritative Resources:**
 
-- Official Compose Documentation
-- Compose Performance Guidelines
-- Android Developers Blog
-- Compose Compiler Metrics
-- Layout Inspector
-- Compose Pathways (training)
+- [Jetpack Compose Documentation](https://developer.android.com/develop/ui/compose)
+- [Compose Performance & Strong Skipping](https://developer.android.com/develop/ui/compose/performance)
+- [Compose Side Effects](https://developer.android.com/develop/ui/compose/side-effects)
+- [Type-Safe Navigation in Compose](https://developer.android.com/guide/navigation/design/type-safe-nav)
+- [Compose Testing & Semantics](https://developer.android.com/develop/ui/compose/testing)
+- [Jetpack Compose UI Testing Guide (Repo)](../../../engineering/testing/02_jetpack_compose_ui_testing.md)

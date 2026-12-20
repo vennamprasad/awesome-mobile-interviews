@@ -1,6 +1,6 @@
 # 💉 Dependency Injection in Android (Hilt, Dagger & Koin)
 > **Targeted for Mid to Staff Android Engineers**  
-> **Core Focus:** Dependency Inversion Principle, Compile-Time Graph Generation (Dagger/Hilt), Runtime Service Locators (Koin), and Scoping Lifecycles.
+> **Core Focus:** Dependency Inversion Principle, Compile-Time Code Generation (Hilt/Dagger via KSP), Kotlin-Native DI (Koin DSL & Koin Annotations), and Scoping Lifecycles.
 
 ![Dependency Injection](https://img.shields.io/badge/DI-Hilt_%26_Dagger-brightgreen?style=for-the-badge&logo=android)
 
@@ -10,9 +10,9 @@
 
 | Framework | Deep Dive Guide | Type | Best Used For |
 | :--- | :--- | :--- | :--- |
-| **Hilt** | **[Hilt Architecture](./Hilt/01_hilt.md)** | Compile-Time Code Generation | Official standard for native Android; automatic Android lifecycle scoping (`@Singleton`, `@ActivityRetainedScoped`, `@ViewModelScoped`). |
-| **Dagger 2** | **[Dagger 2 Mastery](./Dagger/01_dagger.md)** | Compile-Time Code Generation | Pure Java/Kotlin modules, multi-binding plugins, complex custom subcomponent hierarchies. |
-| **Koin** | **[Koin Service Locator](./Koin/01_koin.md)** | Runtime Service Locator DSL | Kotlin Multiplatform (KMP), fast build times without annotation processing. |
+| **Hilt** | **[Hilt Architecture](./Hilt/01_hilt.md)** | Compile-Time Code Generation (KSP / kapt) | Official standard for native Android; automatic Android lifecycle scoping (`@Singleton`, `@ActivityRetainedScoped`, `@ViewModelScoped`, `@HiltWorker`). |
+| **Dagger 2** | **[Dagger 2 Mastery](./Dagger/01_dagger.md)** | Compile-Time Code Generation (KSP / kapt) | Pure Java/Kotlin modules, custom subcomponent graphs, multi-binding plugin architectures. |
+| **Koin** | **[Koin DI & Annotations](./Koin/01_koin.md)** | Kotlin DSL / Optional KSP Annotations | Kotlin Multiplatform (KMP), fast build times, optional compile-time verification (`verify()` / `KOIN_CONFIG_CHECK`). |
 
 ---
 

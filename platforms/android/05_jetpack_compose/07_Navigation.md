@@ -1,27 +1,37 @@
-## **Navigation**
+## **Navigation (Type-Safe Navigation 2.8+)**
 
 ### 20. How does Navigation work in Compose?
 
 **Answer:**
-Compose Navigation uses `NavHost` and `NavController` to navigate between composable screens.
+Compose Navigation uses `NavHost` and `NavController` to manage back stacks and screen transitions. Starting with **Jetpack Navigation 2.8.0**, **Type-Safe Navigation** backed by `@Serializable` objects and data classes replaces fragile string-template routes (`"detail/$id"`).
 
 ```kotlin
+import kotlinx.serialization.Serializable
+
+// 1. Define type-safe destinations
+@Serializable
+data object Home
+
+@Serializable
+data class Detail(val itemId: Int)
+
+// 2. Wire NavHost with typed routes
 @Composable
 fun AppNavigation() {
     val navController = rememberNavController()
 
-    NavHost(navController = navController, startDestination = "home") {
-        composable("home") {
-            HomeScreen(onNavigateToDetail = { id ->
-                navController.navigate("detail/$id")
-            })
+    NavHost(navController = navController, startDestination = Home) {
+        composable<Home> {
+            HomeScreen(
+                onNavigateToDetail = { id ->
+                    navController.navigate(Detail(itemId = id))
+                }
+            )
         }
-        composable(
-            route = "detail/{id}",
-            arguments = listOf(navArgument("id") { type = NavType.IntType })
-        ) { backStackEntry ->
-            val id = backStackEntry.arguments?.getInt("id")
-            DetailScreen(id = id)
+
+        composable<Detail> { backStackEntry ->
+            val detail: Detail = backStackEntry.toRoute()
+            DetailScreen(id = detail.itemId)
         }
     }
 }
@@ -29,31 +39,34 @@ fun AppNavigation() {
 
 ---
 
-### 21. How to pass arguments in Compose Navigation?
+### 21. How should you pass arguments in Compose Navigation?
 
 **Answer:**
-Use route placeholders and navArguments.
+Pass **minimal immutable identifiers** (like `userId`, `itemId`, or filter enums) inside your `@Serializable` route class and fetch full domain objects from your Repository/Cache in the destination `ViewModel` (`SavedStateHandle.toRoute<Detail>()`).
 
 ```kotlin
-// Define route with argument
-composable(
-    route = "profile/{userId}",
-    arguments = listOf(
-        navArgument("userId") {
-            type = NavType.StringType
-            nullable = false
-        }
-    )
-) { backStackEntry ->
-    val userId = backStackEntry.arguments?.getString("userId")
-    ProfileScreen(userId = userId!!)
-}
+@Serializable
+data class Profile(
+    val userId: String,
+    val showFollowersTab: Boolean = false
+)
 
-// Navigate with argument
-navController.navigate("profile/$userId")
+// Navigating
+navController.navigate(Profile(userId = "user_42", showFollowersTab = true))
+
+// Reading inside ViewModel (survives process death automatically!)
+class ProfileViewModel(
+    savedStateHandle: SavedStateHandle,
+    private val userRepository: UserRepository
+) : ViewModel() {
+    private val route = savedStateHandle.toRoute<Profile>()
+    val user = userRepository.observeUser(route.userId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+}
 ```
 
-**For complex objects, use:**
-- JSON serialization
-- Shared ViewModel
-- SavedStateHandle
+**Avoid passing large/complex objects directly in navigation arguments:**
+- Navigation arguments are stored in a `Bundle` (which shares the 1 MB Binder limit and risks `TransactionTooLargeException` on process death).
+- Passing IDs keeps the Single Source of Truth in your repository/database so updates stay consistent across screens.
+
+*(For nested graphs, deep links, and multi-backstack bottom navigation, see [18. Advanced Navigation](./18_Advanced_Navigation.md).)*

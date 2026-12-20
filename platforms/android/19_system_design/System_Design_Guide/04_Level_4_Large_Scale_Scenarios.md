@@ -65,9 +65,10 @@ flowchart TD
 ```
 
 ### Pre-Fetching Algorithm:
-1. Download a bounded, selected portion of the next stories into a media cache configured for the app's device and storage targets.
+1. Download a bounded, selected portion of the next stories into a media cache configured for the app's device and storage targets (on modern Media3, `DefaultPreloadManager` and `PreloadMediaSource` can manage ranked preloading alongside a cache).
 2. If the user watches past second 1 of Story A, begin streaming Chunk 2 and Chunk 3 of Story A.
 3. If the user skips immediately, stop unnecessary downloads of the remaining chunks so bandwidth is used on content the user actually watches.
+4. Keep the active/standby decoder pool small (typically 2 `ExoPlayer` instances) because Android devices enforce hardware `MediaCodec` instance limits; creating too many initialized players risks codec exhaustion errors.
 
 ---
 
@@ -168,18 +169,16 @@ class MarketDataEngine(private val socketClient: ResilientWebSocketClient) {
         .filterIsInstance<SocketEvent.MessageReceived>()
         .map { parseProtobufTicker(it.payload) } // Format-specific parsing step
 
-    // 2. Conflated UI state stream throttled to display refresh rate
-    val uiStateFlow: Flow<Map<String, TickerUpdate>> = flow {
-        val latestPrices = ConcurrentHashMap<String, TickerUpdate>()
+    // 2. Mutate state in place and only copy a snapshot after sampling at ~60 Hz
+    private val latestPrices = ConcurrentHashMap<String, TickerUpdate>()
 
-        rawTickFlow.collect { update ->
-            latestPrices[update.symbol] = update
-            emit(latestPrices.toMap())
-        }
-    }
-    // sample(16) limits emissions to at most one per 16 ms window, not an exact display-rate guarantee
-    .sample(16.milliseconds)
-    .flowOn(Dispatchers.Default)
+    // sample(16.milliseconds) limits emissions to at most one per 16 ms window,
+    // avoiding ConcurrentHashMap.toMap() allocations on every incoming tick
+    val uiStateFlow: Flow<Map<String, TickerUpdate>> = rawTickFlow
+        .onEach { update -> latestPrices[update.symbol] = update }
+        .sample(16.milliseconds)
+        .map { latestPrices.toMap() }
+        .flowOn(Dispatchers.Default)
 }
 ```
 

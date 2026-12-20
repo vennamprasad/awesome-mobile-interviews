@@ -73,11 +73,14 @@ class DriverPresenceManager @Inject constructor(
     private val database: FirebaseDatabase
 ) {
 
+    private var connectedListener: ValueEventListener? = null
+
     fun monitorAndSyncPresence(driverId: String) {
         val userStatusDatabaseRef = database.getReference("/drivers/$driverId/status")
         val connectedRef = database.getReference(".info/connected")
 
-        connectedRef.addValueEventListener(object : ValueEventListener {
+        connectedListener?.let { connectedRef.removeEventListener(it) }
+        val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 val connected = snapshot.getValue(Boolean::class.java) ?: false
                 if (connected) {
@@ -102,7 +105,14 @@ class DriverPresenceManager @Inject constructor(
             override fun onCancelled(error: DatabaseError) {
                 // Handle read failure
             }
-        })
+        }
+        connectedListener = listener
+        connectedRef.addValueEventListener(listener)
+    }
+
+    fun stopMonitoring() {
+        connectedListener?.let { database.getReference(".info/connected").removeEventListener(it) }
+        connectedListener = null
     }
 }
 ```
@@ -133,8 +143,8 @@ import android.location.Location
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ServerValue
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import javax.inject.Inject
@@ -155,9 +165,10 @@ class DriverLocationPublisher @Inject constructor(
                     "speed" to location.speed,
                     "timestamp" to ServerValue.TIMESTAMP
                 )
-                // Low-overhead write directly onto the specific trip node
                 tripLocationRef.setValue(payload)
+                    .addOnFailureListener { /* Log or buffer failed location write */ }
             }
+            .catch { /* Prevent upstream location errors from crashing publisher scope */ }
             .launchIn(scope)
     }
 }
@@ -234,41 +245,62 @@ class RiderLiveTrackingRepository @Inject constructor(
 ```kotlin
 package com.example.tracking.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.example.maps.animation.SmoothMarkerAnimator
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.tracking.rider.DriverPosition
+import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
+import com.google.maps.android.SphericalUtil
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberMarkerState
+import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun LiveRideTrackingScreen(
     driverPositionFlow: StateFlow<DriverPosition>
 ) {
-    val driverPosition by driverPositionFlow.collectAsState()
-    val markerState = rememberMarkerState(position = driverPosition.latLng)
+    val driverPosition by driverPositionFlow.collectAsStateWithLifecycle()
+    val markerState = rememberUpdatedMarkerState(position = driverPosition.latLng)
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(driverPosition.latLng, 16f)
     }
 
-    // Keep animator reference across recompositions
-    val markerAnimator = remember { SmoothMarkerAnimator() }
+    var previousLatLng by remember { mutableStateOf(driverPosition.latLng) }
+    var animatedBearing by remember { mutableFloatStateOf(driverPosition.bearing) }
 
-    // Smoothly animate the marker whenever a fresh driver coordinate arrives
+    // Smoothly interpolate marker position and bearing whenever a fresh coordinate arrives
     LaunchedEffect(driverPosition.latLng) {
-        markerState.position = driverPosition.latLng
+        val start = previousLatLng
+        val target = driverPosition.latLng
+        if (start != target) {
+            val startBearing = animatedBearing
+            val targetBearing = driverPosition.bearing
+            val progress = Animatable(0f)
+            progress.animateTo(1f, tween(durationMillis = 1_000, easing = LinearEasing)) {
+                markerState.position = SphericalUtil.interpolate(start, target, value.toDouble())
+                val diff = ((targetBearing - startBearing + 360f) % 360f).let {
+                    if (it > 180f) it - 360f else it
+                }
+                animatedBearing = (startBearing + diff * value + 360f) % 360f
+            }
+            previousLatLng = target
+        }
         cameraPositionState.animate(
-            com.google.android.gms.maps.CameraUpdateFactory.newLatLng(driverPosition.latLng),
+            CameraUpdateFactory.newLatLng(target),
             1000
         )
     }
@@ -280,7 +312,7 @@ fun LiveRideTrackingScreen(
         Marker(
             state = markerState,
             title = "Your Driver",
-            rotation = driverPosition.bearing,
+            rotation = animatedBearing,
             flat = true, // Lays flat on the map plane so rotation matches street heading
             icon = BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)
         )

@@ -12,9 +12,9 @@
 ## 📖 Table of Contents
 
 - [1. Basics & Key Concepts](#1-what-is-room-in-android)
-- [2. Components (Entity, DAO)](#2-what-are-the-main-components-of-room)
-- [3. Advanced Operations](#6-how-does-room-handle-database-migrations)
-- [4. Security & Optimization](#12-how-can-you-secure-data-stored-in-room)
+- [2. Components (Entity, DAO, KSP)](#2-what-are-the-main-components-of-room)
+- [3. Advanced Operations & Migrations](#6-how-does-room-handle-database-migrations)
+- [4. Security (`sqlcipher-android`) & Optimization](#12-how-can-you-secure-data-stored-in-room)
 
 ---
 
@@ -42,9 +42,10 @@ data class User(
 )
 ```
 
-### 4. What is a DAO in Room?
+### 4. What is a DAO in Room (and KSP vs `kapt`)?
 
-DAO is an interface annotated with `@Dao` that defines database operations like `@Insert`, `@Delete`, `@Update`, and `@Query`.
+DAO is an interface annotated with `@Dao` that defines compile-time verified database operations (`@Insert`, `@Upsert` [Room 2.5+], `@Delete`, `@Update`, `@Query`).
+- **Build Setup:** Prefer **KSP** (`ksp("androidx.room:room-compiler:...")`) over deprecated `kapt` for faster Kotlin incremental builds, and configure the **`androidx.room` Gradle plugin** (`room { schemaDirectory("$projectDir/schemas") }`) so schema JSON files are exported for migrations and tests.
 
 ### 5. How do you create a Room Database?
 
@@ -75,8 +76,8 @@ Room can return `LiveData` or `Flow` from DAO queries, enabling reactive data up
 
 ### 9. What is the difference between `@Embedded` and `@Relation`?
 
-- `@Embedded` is used to include fields from another object as columns in the same table.
-- `@Relation` is used to define relationships between entities, such as one-to-many or many-to-one.
+- `@Embedded` flattens fields from another object as columns in the same table.
+- `@Relation` models one-to-many or many-to-many relationships across tables. Always annotate `@Relation` DAO queries with **`@Transaction`** so Room runs the parent and child queries atomically against a consistent snapshot.
 
 ### 10. How do you test Room databases?
 
@@ -107,13 +108,18 @@ object DatabaseModule {
 - Avoid storing sensitive data in plain text.
 - Use ProGuard or R8 to obfuscate code and prevent reverse engineering.
 
-### 13. How do you use SQLCipher with Room for encryption?
+### 13. How do you use `sqlcipher-android` with Room for encryption?
 
-Add SQLCipher dependencies and configure the Room database builder with a passphrase:
+> **Migration Notice:** `net.zetetic:android-database-sqlcipher` (`SupportFactory`) is deprecated/EOL. Modern apps must use **`net.zetetic:sqlcipher-android`** (`SupportOpenHelperFactory`, which also supports 16 KB memory page sizes required by Google Play).
+
+Load the native library and supply a key retrieved or unwrapped from **Android Keystore** (never hardcode passphrases in source code!):
 
 ```kotlin
-val passphrase: ByteArray = SQLiteDatabase.getBytes("your-secure-passphrase".toCharArray())
-val factory = SupportFactory(passphrase)
+System.loadLibrary("sqlcipher")
+
+val passphrase: ByteArray = keystoreManager.getOrGenerateDbPassphrase()
+val factory = SupportOpenHelperFactory(passphrase)
+
 Room.databaseBuilder(context, AppDatabase::class.java, "secure-db")
     .openHelperFactory(factory)
     .build()
@@ -128,14 +134,14 @@ Room.databaseBuilder(context, AppDatabase::class.java, "secure-db")
 
 ### 15. How do you handle large data sets efficiently in Room?
 
-- Use paging libraries like Paging 3 to load data in chunks.
-- Write optimized SQL queries with proper indexing.
-- Avoid loading entire tables into memory; use limit and offset in queries.
+- Use **Paging 3** (`PagingSource` + `RemoteMediator`) to stream data in windows.
+- Write optimized SQL queries with proper indexes and **keyset pagination** (`WHERE id < :lastId ORDER BY id DESC LIMIT :limit`), avoiding large `OFFSET` scans which degrade linearly.
 
-### 16. How do you perform multi-threaded operations with Room?
+### 16. How do you perform multi-threaded operations & Room KMP?
 
-- Room supports suspend functions and RxJava/Flow for asynchronous operations.
-- Always perform database operations off the main thread using coroutines or executors.
+- Room supports `suspend` functions, Kotlin `Flow` observables (re-emitting whenever observed tables change), and `withTransaction { ... }` for multi-step coroutine transactions.
+- Room uses **WAL (Write-Ahead Logging)** mode by default on modern Android, allowing concurrent reads alongside writes.
+- **Room 2.7+ Kotlin Multiplatform (KMP):** Room supports Android, iOS, and Desktop targets via `BundledSQLiteDriver` (`.setDriver(BundledSQLiteDriver())`) and `SQLiteConnection` migrations alongside KSP.
 
 ### 17. How do you handle complex relationships (many-to-many) in Room?
 
@@ -228,17 +234,21 @@ suspend fun searchDocuments(query: String): List<Document>
 
 ### 25. What is `autoMigrations` and how does it simplify schema updates?
 
-Starting in Room 2.4.0, you can use `@AutoMigration` to let Room generate the migration code automatically for simple schema changes (like adding a column, changing a column name, or adding a new table), avoiding the need to write raw SQL `Migration` classes.
+Starting in Room 2.4.0, you can configure `autoMigrations` on `@Database` (requires **`exportSchema = true`** so Room has both `from` and `to` schema JSON snapshots!) to auto-generate migrations for simple schema additions. For column/table renames or deletions, supply an `AutoMigrationSpec` (`@RenameColumn`, `@DeleteColumn`, `@RenameTable`, `@DeleteTable`):
 
 ```kotlin
 @Database(
     version = 2,
     entities = [User::class],
+    exportSchema = true,
     autoMigrations = [
-        AutoMigration(from = 1, to = 2)
+        AutoMigration(from = 1, to = 2, spec = AppDatabase.Migration1To2Spec::class)
     ]
 )
-abstract class AppDatabase : RoomDatabase() { ... }
+abstract class AppDatabase : RoomDatabase() {
+    @RenameColumn(tableName = "User", fromColumnName = "name", toColumnName = "full_name")
+    class Migration1To2Spec : AutoMigrationSpec
+}
 ```
 
-You only need manual `Migration` objects for complex changes, such as modifying the core schema in a way that requires data manipulation.
+Use manual `Migration(from, to)` objects for complex data transformations or table splits.

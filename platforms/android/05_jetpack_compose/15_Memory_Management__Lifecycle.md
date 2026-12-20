@@ -1,20 +1,19 @@
-## **Memory Management & Lifecycle**
+## **Memory Management & Composition Lifecycle**
 
 ### 46. What happens to composables when they leave composition?
 
 **Answer:**
-When a composable leaves composition (removed from UI tree):
-- All `remember` values are forgotten
-- `LaunchedEffect` coroutines are cancelled
-- `DisposableEffect` calls `onDispose`
-- State is lost unless stored in ViewModel or rememberSaveable
+When a composable leaves the composition tree (e.g., an `if (show)` branch becomes `false` or a screen pops):
+- All `remember`ed objects and `RememberObserver` instances are forgotten (`RememberObserver.onForgotten()` runs).
+- `LaunchedEffect` and `rememberCoroutineScope()` coroutines are automatically cancelled.
+- `DisposableEffect` executes `onDispose { ... }`.
+- Ephemeral `remember` state is discarded unless persisted in `ViewModel` or `rememberSaveable`.
 
 ```kotlin
 @Composable
 fun ConditionalContent(show: Boolean) {
     if (show) {
-        // When show becomes false, all state here is lost
-        var count by remember { mutableStateOf(0) }
+        var count by remember { mutableIntStateOf(0) }
 
         DisposableEffect(Unit) {
             println("Entered composition")
@@ -28,35 +27,21 @@ fun ConditionalContent(show: Boolean) {
 
 ---
 
-### 47. How does Compose handle memory leaks?
+### 47. How does Compose prevent memory leaks?
 
 **Answer:**
-Compose prevents memory leaks through:
-
-1. **Automatic cancellation** - Coroutines auto-cancel when composable leaves
-2. **Weak references** - Internal use of weak references
-3. **DisposableEffect** - For manual cleanup
+Compose avoids leaks through **structured concurrency and explicit disposal**, not weak references:
+1. **Automatic coroutine cancellation:** `LaunchedEffect`, `produceState`, and `rememberCoroutineScope()` cancel all child coroutines when leaving composition.
+2. **Lifecycle-aware collection:** `collectAsStateWithLifecycle()` stops Flow collection in `ON_STOP` and cleans up observers when destroyed.
+3. **`DisposableEffect` & `RememberObserver`:** Require deterministic teardown (`onDispose` / `onForgotten` / `onAbandoned`) for listeners, sensors, or ExoPlayer handles.
+4. **Lifecycle events (`LifecycleEventEffect`):** `androidx.lifecycle.compose.LifecycleEventEffect(Lifecycle.Event.ON_RESUME)` handles lifecycle callbacks cleanly without manual `addObserver` boilerplate.
+5. **View interop strategies:** Using `ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed` prevents `ComposeView` leaks in Fragments (see [13. Interoperability](./13_Interoperability.md)).
 
 ```kotlin
 @Composable
-fun LeakSafeComposable() {
-    val context = LocalContext.current
-
-    // ❌ Potential leak - listener never removed
-    LaunchedEffect(Unit) {
-        val listener = object : SomeListener {
-            override fun onEvent() {
-                // Holds reference to context
-            }
-        }
-        someManager.addListener(listener)
-    }
-
-    // ✅ Leak-safe with cleanup
-    DisposableEffect(Unit) {
-        val listener = object : SomeListener {
-            override fun onEvent() { }
-        }
+fun LeakSafeComposable(someManager: SomeManager) {
+    DisposableEffect(someManager) {
+        val listener = SomeListener { /* handle event */ }
         someManager.addListener(listener)
 
         onDispose {
@@ -71,33 +56,9 @@ fun LeakSafeComposable() {
 ### 48. What is the lifecycle of a composable?
 
 **Answer:**
-Composables have three lifecycle phases:
+A composable's lifecycle has three stages:
+1. **Enter Composition:** Initial execution; slots are allocated in the Slot Table.
+2. **Recompose (0 or more times):** Re-executed when snapshot `State` inputs read inside its scope change.
+3. **Leave Composition:** Removed from the Slot Table; effects are cancelled/disposed.
 
-1. **Enter** - Initial composition
-2. **Recompose** - State changes trigger re-execution
-3. **Leave** - Removed from composition
-
-```kotlin
-@Composable
-fun LifecycleAware() {
-    // Enter: Runs on first composition
-    val state = remember { mutableStateOf(0) }
-
-    // Enter: Runs once
-    LaunchedEffect(Unit) {
-        println("Entered composition")
-    }
-
-    // Recompose: Runs on every recomposition
-    SideEffect {
-        println("Recomposed")
-    }
-
-    // Leave: Runs when leaving
-    DisposableEffect(Unit) {
-        onDispose {
-            println("Leaving composition")
-        }
-    }
-}
-```
+*(See [05. Side Effects](./05_Side_Effects.md) for the full comparison of `LaunchedEffect`, `DisposableEffect`, `SideEffect`, `produceState`, and `snapshotFlow`.)*

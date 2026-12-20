@@ -1,6 +1,6 @@
 # 🚀 Jetpack Architecture Components
-> **Targeted for Senior Android Developer / Team Lead Roles**
-> **Note:** A suite of libraries to help developers follow best practices and reduce boilerplate code.
+> **Targeted for Mid – Senior Android Developer / Team Lead Roles**
+> **Note:** Official AndroidX libraries that standardize lifecycle management, state preservation, background work, navigation, and pagination.
 
 ![Jetpack](https://img.shields.io/badge/Android-Jetpack-3DDC84?style=for-the-badge&logo=android&logoColor=white)
 ![Architecture](https://img.shields.io/badge/Architecture-Clean-blue?style=for-the-badge)
@@ -9,67 +9,115 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Core Components (ViewModel, LiveData)](#-core-components)
-- [2. Navigation & Lifecycle](#-navigation--lifecycle)
-- [3. Data & Paging](#-data--paging)
-- [4. WorkManager](#-background-work)
-- [5. Architecture & Best Practices](#-architecture)
+- [1. `ViewModel` Internals & `SavedStateHandle`](#1-viewmodel-internals--savedstatehandle)
+- [2. `LiveData` vs `StateFlow` & Lifecycle Observers](#2-livedata-vs-stateflow--lifecycle-observers)
+- [3. `WorkManager` (`CoroutineWorker`, Constraints & Expedited Work)](#3-workmanager-coroutineworker-constraints--expedited-work)
+- [4. Navigation Component (Type-Safe Compose & XML)](#4-navigation-component-type-safe-compose--xml)
+- [5. Paging 3 & Room Integration](#5-paging-3--room-integration)
 
 ---
 
 ## ✅ Overview
 
-**Android Jetpack** is a set of components, tools, and guidance to make great Android apps. It unbundles libraries from the Android OS, allowing for more frequent updates.
-
-**Main Categories:**
-1.  **Architecture:** ViewModel, LiveData, Room, WorkManager, Navigation.
-2.  **UI:** Compose, Fragment, Layout, Palette.
-3.  **Behavior:** Permissions, Notifications, Sharing, Slices.
-4.  **Foundation:** AppCompat, Android KTX, Multidex, Test.
+**Android Jetpack** unbundles core architecture, UI, and behavior libraries from OS releases so apps adopt modern APIs consistently across Android versions. *(Note: legacy components such as `Slices` have been deprecated/removed.)*
 
 ---
 
-## 🧩 Interview Questions (Q&A)
+## 1. `ViewModel` Internals & `SavedStateHandle`
 
-### 1. ViewModel vs SavedInstanceState?
-*   **ViewModel:** Handles configuration changes (screen rotation). Cleared when the Activity is finished or Fragment is detached permanently. Designed for large data.
-*   **SavedInstanceState:** Handles System-initiated process death. Designed for small data (serialized). Used via `SavedStateHandle` in ViewModel.
+### How `ViewModel` Survives Configuration Changes
+- `ViewModelProvider` stores instances inside a **`ViewModelStore`** owned by a `ViewModelStoreOwner` (`ComponentActivity`, `Fragment`, or `NavBackStackEntry`).
+- During configuration changes (like rotation), `ComponentActivity` retains its `ViewModelStore` across destruction via `NonConfigurationInstances`, returning the exact same `ViewModel` instance on recreation.
+- When the Activity permanently finishes (or a `NavBackStackEntry` pops), `ViewModelStore.clear()` calls `ViewModel.onCleared()`, cancelling `viewModelScope`.
+- **`CreationExtras`:** Modern `ViewModelProvider.Factory` receives `CreationExtras` (`APPLICATION_KEY`, `SAVED_STATE_REGISTRY_OWNER_KEY`, etc.) for clean factory creation.
 
-### 2. LiveData Characteristics
-*   **Lifecycle-Aware:** Only updates active observers (STARTED or RESUMED).
-*   **No Memory Leaks:** Observers are automatically removed when lifecycle is DESTROYED.
-*   **Data Holder:** Holds data that can be observed.
+### `ViewModel` vs `SavedStateHandle` (`onSaveInstanceState`)
+- **`ViewModel`:** Survives **configuration changes** in memory; **destroyed** on OS-initiated process death.
+- **`SavedStateHandle`:** Bridges `SavedStateRegistry` into `ViewModel` so small key parameters (IDs, filters, search query) survive **both** configuration changes and **process death** (`savedStateHandle.getStateFlow("query", "")`). Remember it shares the 1 MB Binder transaction limit—store large datasets in Room/DataStore.
 
-### 3. LiveData vs StateFlow (Flow)?
-*   **LiveData:** Java-friendly, tied to Android Lifecycle, value is nullable (optional). Runs on Main Thread by default.
-*   **StateFlow:** Pure Kotlin (Flow), requires a Coroutine Scope (`lifecycleScope`), always has an initial value, distinct until changed by default. preferred for clean architecture (Domain layer shouldn't know Android classes).
+---
 
-### 4. WorkManager Use Cases?
-Used for deferrable background work that should survive process or device restarts.
-*   **Immediate:** Sending a message locally.
-*   **Long Running:** Uploading a large video.
-*   **Deferrable:** Syncing logs to server once a day.
-**Not** for immediate UI work (use Coroutines) or exact timing (use AlarmManager).
+## 2. `LiveData` vs `StateFlow` & Lifecycle Observers
 
-### 5. Navigation Component Benefits?
-*   **Visual Graph:** See all flows in one place.
-*   **Safe Args:** Type-safe argument passing (Removes Bundle key errors).
-*   **Deep Linking:** Centralized handling of deep links.
-*   **Fragment Transactions:** Handles `FragmentTransaction` boilerplate automatically options.
+### `LiveData` vs `StateFlow`
+| Feature | `LiveData` (Legacy / Java-friendly) | `StateFlow` (Modern Kotlin) |
+| :--- | :--- | :--- |
+| **Lifecycle Awareness** | Built-in (`STARTED`/`RESUMED`) | Collect via `repeatOnLifecycle(STARTED)` or `collectAsStateWithLifecycle()` |
+| **Thread / Nullability** | Main-thread `setValue`; `getValue()` is nullable (`@Nullable`) | Thread-safe; always has a non-null or explicitly typed initial value |
+| **Operators & KMP** | Basic `Transformations`; Android-bound | Full Kotlin Flow operators; pure Kotlin (works in Domain / KMP) |
 
-### 6. Paging 3 Library?
-Helps load data in pages.
-*   **PagingSource:** Defines how to retrieve a chunk of data (API/DB).
-*   **RemoteMediator:** coordinates loading from DB (cache) and Network (source of truth).
-*   **PagingData:** Container for paginated data.
+### Modern Lifecycle Observers (`DefaultLifecycleObserver` vs Deprecated `@OnLifecycleEvent`)
+> **Deprecation Notice:** `@OnLifecycleEvent` was **deprecated in Lifecycle 2.4.0** (it required `kapt` annotation processing or reflection). Implement **`DefaultLifecycleObserver`** or **`LifecycleEventObserver`** instead:
 
-### 7. What is lifecycle-aware?
-A component (like `LocationManager`) that automatically adjusts its behavior based on the lifecycle state of its parent (Activity/Fragment).
-*   `@OnLifecycleEvent(ON_START)` -> Start listening.
-*   `@OnLifecycleEvent(ON_STOP)` -> Stop listening.
+```kotlin
+class LocationLifecycleObserver(
+    private val tracker: LocationTracker
+) : DefaultLifecycleObserver {
+    override fun onStart(owner: LifecycleOwner) {
+        tracker.start()
+    }
 
-### 8. Room Database Optimization?
-*   **@Transaction:** Ensures multiple operations happen atomically.
-*   **Indexes:** Speed up queries on specific columns.
-*   **TypeConverters:** Store complex objects (Date, List) as primitives.
-*   **Pre-populated DB:** Ship app with existing data.
+    override fun onStop(owner: LifecycleOwner) {
+        tracker.stop()
+    }
+}
+```
+
+---
+
+## 3. `WorkManager` (`CoroutineWorker`, Constraints & Expedited Work)
+
+`WorkManager` schedules **deferrable, guaranteed** background work persisted in an internal SQLite database so it survives app exits and device reboots (backed by `JobScheduler` on API 23+).
+
+- **Use `WorkManager` for:** Offline-first outbox uploads, log/analytics syncing, periodic sync (`PeriodicWorkRequest`, **minimum 15-minute interval**), or user-initiated large transfers (`setExpedited()` / `setUserInitiated()`).
+- **Do NOT use `WorkManager` for:** In-app immediate UI operations (use `viewModelScope` Coroutines) or exact wall-clock alarms (use `AlarmManager`).
+
+```kotlin
+class SyncWorker(
+    appContext: Context,
+    params: WorkerParameters
+) : CoroutineWorker(appContext, params) {
+
+    override suspend fun doWork(): Result = try {
+        syncRepository.pushPendingEvents()
+        Result.success()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: IOException) {
+        Result.retry()
+    }
+}
+
+val request = OneTimeWorkRequestBuilder<SyncWorker>()
+    .setConstraints(
+        Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+    )
+    .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
+    .build()
+
+WorkManager.getInstance(context).enqueueUniqueWork(
+    "sync_outbox",
+    ExistingWorkPolicy.KEEP,
+    request
+)
+```
+- Supports **task chaining**: `workManager.beginWith(stepA).then(stepB).enqueue()`.
+- **`setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)`:** Requests immediate background execution for important short tasks (subject to Android 12+ app standby bucket quotas).
+
+---
+
+## 4. Navigation Component (Type-Safe Compose & XML)
+
+- **Modern Compose (Navigation 2.8+):** Define destinations as `@Serializable` objects/data classes and extract arguments safely via `backStackEntry.toRoute<Route>()` or `savedStateHandle.toRoute<Route>()`. (See [07. Compose Navigation](../05_jetpack_compose/07_Navigation.md).)
+- **XML Navigation (Legacy Views):** Centralizes `FragmentTransaction`s, back stack management, deep links, and **Safe Args** Gradle plugin for type-safe `Bundle` generation.
+
+---
+
+## 5. Paging 3 & Room Integration
+
+**Paging 3** loads large datasets incrementally into memory with built-in loading/error states:
+- **`PagingSource<Key, Value>`:** Loads pages from a single source (Room DB or network API).
+- **`RemoteMediator<Key, Value>`:** Coordinates network page fetching into a local **Room** database acting as the Single Source of Truth.
+- **`Pager` + `cachedIn(viewModelScope)`:** Exposes `Flow<PagingData<T>>` to `LazyPagingItems` (Compose) or `PagingDataAdapter` (RecyclerView), surfacing `LoadState` (`Loading`, `NotLoading`, `Error`) per append/prepend/refresh boundary.

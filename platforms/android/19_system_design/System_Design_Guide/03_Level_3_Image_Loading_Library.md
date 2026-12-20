@@ -76,8 +76,10 @@ fun decodeSampledBitmapFromStream(
     // Step 3: Enable inJustDecodeBounds = false to actually decode pixels
     options.inJustDecodeBounds = false
 
-    // Step 4: Recycle existing memory buffer from BitmapPool if available
-    bitmapPool?.get(options.outWidth, options.outHeight, options.inPreferredConfig)?.let { reusableBitmap ->
+    // Step 4: Recycle existing memory buffer matching the downsampled dimensions
+    val targetWidth = (options.outWidth / options.inSampleSize).coerceAtLeast(1)
+    val targetHeight = (options.outHeight / options.inSampleSize).coerceAtLeast(1)
+    bitmapPool?.get(targetWidth, targetHeight, options.inPreferredConfig)?.let { reusableBitmap ->
         options.inBitmap = reusableBitmap
         options.inMutable = true
     }
@@ -114,12 +116,14 @@ If a user opens a screen containing a grid where 5 image views display the same 
 ### The Solution: Shared Deferred Jobs
 Maintain an in-flight request map:
 ```kotlin
-class RequestCoalescer {
+class RequestCoalescer(
+    private val scope: CoroutineScope
+) {
     private val inFlightRequests = ConcurrentHashMap<String, Deferred<Bitmap>>()
 
     suspend fun load(url: String, fetcher: suspend () -> Bitmap): Bitmap {
         val deferred = inFlightRequests.computeIfAbsent(url) {
-            CoroutineScope(Dispatchers.IO).async {
+            scope.async(Dispatchers.IO) {
                 try {
                     fetcher()
                 } finally {

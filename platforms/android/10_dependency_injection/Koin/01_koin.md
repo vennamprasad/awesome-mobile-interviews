@@ -1,6 +1,6 @@
-# ⚡ Koin Interview Guide
-> **Targeted for Senior Android Developer / Team Lead Roles**
-> **Note:** Koin is a "Service Locator" DSL for Kotlin, though often referred to as DI. It is very popular in **KMP** (Kotlin Multiplatform).
+# ⚡ Koin DI & Annotations Interview Guide
+> **Targeted for Mid – Senior Android & Kotlin Multiplatform (KMP) Developer Roles**
+> **Note:** Koin uses a lightweight Kotlin DSL (Service Locator / DI container) with optional **Koin Annotations + KSP** for compile-time graph checking and **Koin BOM** (`io.insert-koin:koin-bom`).
 
 ![Koin](https://img.shields.io/badge/Koin-Framework-orange?style=for-the-badge&logo=kotlin&logoColor=white)
 ![KMP](https://img.shields.io/badge/Kotlin-Multiplatform-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
@@ -9,112 +9,133 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Koin Basics & DSL](#-1-what-is-koin)
-- [2. Definitions (Single vs Factory)](#-3-what-is-the-difference-between-single-and-factory-in-koin)
-- [3. Android Integration](#-4-how-do-you-start-koin-in-an-android-application)
-- [4. Advanced Scopes](#-11-how-do-you-scope-dependencies-in-koin)
-- [5. Testing & Verification](#-10-how-do-you-test-code-using-koin)
-- [6. Koin vs Hilt](#-koin-vs-hilt)
+- [1. Koin DSL & Constructor DSL](#1-what-are-the-key-koin-dsl-keywords)
+- [2. Android & Compose Setup](#2-how-do-you-set-up-koin-in-android--compose)
+- [3. Definitions (`single` vs `factory` vs `scoped`)](#4-what-is-the-difference-between-single-vs-factory)
+- [4. Koin Annotations & Compile-Time Safety (`KSP`)](#7-koin-annotations-ksp--compile-time-verification)
+- [5. Koin vs Hilt](#8-koin-vs-hilt-trade-offs)
+- [6. Testing with `KoinTestRule` & `verify()`](#9-testing-with-koin-kointestrule--verify)
 
 ---
 
 ## ✅ Overview
 
-**Koin** is a lightweight, pragmatic, and Kotlin-first dependency injection framework. It uses a DSL (Domain Specific Language) rather than annotations/code-generation (like Dagger).
-
-**Key Features:**
-*   **No Code Generation:** Faster build times (uses reflection/inline functions).
-*   **Kotlin DSL:** Clean and concise configuration.
-*   **Multiplatform:** Native support for KMP (Android, iOS, Desktop).
+**Koin** is a pragmatic Kotlin-first DI framework popular in **Kotlin Multiplatform (KMP)** and Android apps.
+- **How Standard Koin DSL Works Under the Hood:** Standard Koin DSL does **not** scan packages with runtime reflection; it uses Kotlin **`inline reified`** functions and constructor/lambda factories stored in an internal map by `KClass` + qualifier.
+- **Optional Compile-Time Codegen:** Koin Annotations (`@Single`, `@Factory`, `@KoinViewModel`) use **`koin-ksp-compiler`** with `KOIN_CONFIG_CHECK=true` for Dagger-like compile-time safety when desired.
 
 ---
 
 ## 🧩 Interview Questions (Q&A)
 
 ### 1. What are the key Koin DSL keywords?
-*   **`module { }`**: Creates a Koin module (container for definitions).
-*   **`single { }`**: Creates a Singleton (created once, same instance returned).
-*   **`factory { }`**: Creates a new instance every time it is injected.
-*   **`viewModel { }`**: Special definition for Android ViewModels (handles lifecycle).
-*   **`get()`**: Resolves a dependency inside a definition.
+- **`module { }`:** Container declaring bindings.
+- **`single { }` / `singleOf(::Impl)`:** Singleton cached for the Koin container lifetime.
+- **`factory { }` / `factoryOf(::Impl)`:** Creates a new instance on every resolution.
+- **`viewModel { }` / `viewModelOf(::MyViewModel)`:** Android `ViewModel` lifecycle binding.
+- **`get()`:** Resolves a dependency inside a manual lambda definition (constructor DSL `singleOf`/`viewModelOf` wires constructor params automatically).
 
-### 2. How do you set up Koin in Android?
-In the `Application` class:
+### 2. How do you set up Koin in Android & Compose?
+Start Koin once in `Application.onCreate()` (using `koin-bom` to align versions):
 
 ```kotlin
-startKoin {
-    androidContext(this@MyApp)
-    androidLogger()
-    modules(appModule, networkModule)
+val appModule = module {
+    singleOf(::UserRepositoryImpl) bind UserRepository::class
+    viewModelOf(::MainViewModel)
 }
-```
 
-### 3. How do you inject in an Activity/Fragment?
-Using Kotlin delegates:
-
-```kotlin
-class MainActivity : AppCompatActivity() {
-    // Lazy injection
-    private val viewModel: MainViewModel by viewModel()
-    private val repository: Repository by inject()
-}
-```
-
-### 4. What is the difference between `single` vs `factory`?
-*   **`single`**: The instance is cached. Subsequent calls return the same object. (Like `@Singleton`).
-*   **`factory`**: No cache. A new object is created for every injection request.
-
-### 5. How to pass runtime parameters?
-Use `parametersOf`.
-
-```kotlin
-// Module
-factory { (id: String) -> UserPresenter(id) }
-
-// Usage
-val presenter: UserPresenter by inject { parametersOf("user_123") }
-```
-
-### 6. Scopes in Koin
-Scopes allow dependencies to live for a specific duration (e.g., typically tied to an Activity or a custom flow).
-
-```kotlin
-val myScope = module {
-    scope<MyActivity> {
-        scoped { SessionManager() } // Lives as long as MyActivity scope exists
+class MyApp : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        startKoin {
+            androidLogger()
+            androidContext(this@MyApp)
+            modules(appModule)
+        }
     }
 }
 ```
 
-### 7. How does Koin handle Lazy Injection?
-By default, Koin injections via `by inject()` are **lazy**. The dependency is not resolved (created) until the property is first accessed.
+In **Jetpack Compose** (`koin-androidx-compose`):
+```kotlin
+@Composable
+fun MainScreen(
+    viewModel: MainViewModel = koinViewModel(),
+    analytics: Analytics = koinInject()
+) {
+    // ...
+}
+```
 
-### 8. Koin vs Hilt (Pros/Cons)
-*   **Koin:**
-    *   ➕ No code gen (Fast build).
-    *   ➕ Easy KMP support.
-    *   ➕ Simple DSL.
-    *   ➖ Runtime crashes if dependency missing (though `verify()` checks help).
-    *   ➖ Slightly slower runtime performance (reflection) compared to Dagger.
-*   **Hilt:**
-    *   ➕ Compile-time safety (Build fails if dependency missing).
-    *   ➕ Standard for Android.
-    *   ➖ Slow build times (KAPT/KSP).
-    *   ➖ Steep learning curve (Components/Modules annotations).
-
-### 9. Testing with Koin
-Koin provides `koin-test` library.
+### 3. How do you inject in an Activity / Fragment?
 
 ```kotlin
-class MyTest : KoinTest {
+class MainActivity : AppCompatActivity() {
+    private val viewModel: MainViewModel by viewModel()
+    private val repository: UserRepository by inject()
+}
+```
+
+### 4. What is the difference between `single` vs `factory`?
+- **`single`:** Cached singleton instance reused across resolutions.
+- **`factory`:** Fresh instance created every time it is requested.
+
+### 5. How to pass runtime parameters (`parametersOf`)?
+
+```kotlin
+val featureModule = module {
+    factory { (id: String) -> UserPresenter(id) }
+}
+
+val presenter: UserPresenter by inject { parametersOf("user_123") }
+```
+
+### 6. Scopes in Koin
+Ties dependency lifetimes to a specific Activity, Fragment, or custom session scope (remember to close custom scopes when finished):
+
+```kotlin
+val sessionModule = module {
+    scope<MyActivity> {
+        scoped { SessionManager() }
+    }
+}
+```
+
+### 7. Koin Annotations (`KSP`) & Compile-Time Verification
+With **`koin-annotations`** + **`koin-ksp-compiler`**:
+- Annotate classes with `@Single`, `@Factory`, `@KoinViewModel`, and `@Module` / `@ComponentScan`.
+- Setting `ksp { arg("KOIN_CONFIG_CHECK", "true") }` validates missing bindings at **compile time** rather than waiting for runtime!
+
+### 8. Koin vs Hilt (Trade-offs)
+
+| Dimension | Koin | Hilt |
+| :--- | :--- | :--- |
+| **Mechanism** | Kotlin DSL (`inline reified` lambdas) + optional KSP Annotations | Compile-time Dagger code generation (KSP / `kapt`) |
+| **KMP Support** | First-class (`commonMain`, Android, iOS, Desktop) | Android-only (Dagger/Kotlin-Inject needed for KMP) |
+| **Safety** | Runtime by default; compile-time via `verify()` tests or `KOIN_CONFIG_CHECK` | Compile-time errors by default |
+| **Build Overhead** | Minimal (zero annotation processing in DSL mode) | Moderate (Dagger graph generation) |
+
+### 9. Testing with Koin (`KoinTestRule` & `verify()`)
+Never call `startKoin` / `stopKoin` without `try/finally` or a JUnit rule—a failed assertion leaks the global Koin container into subsequent tests!
+
+```kotlin
+class AppModuleTest : KoinTest {
+
+    @get:Rule
+    val koinTestRule = KoinTestRule.create {
+        modules(testModule)
+    }
+
     @Test
-    fun testRepo() {
-        startKoin { modules(testModule) }
-        
-        val repo: Repository by inject()
+    fun verifyDependencyGraph() {
+        // Verifies all constructor dependencies without instantiating Android objects
+        appModule.verify(extraTypes = listOf(Context::class))
+    }
+
+    @Test
+    fun resolvesRepository() {
+        val repo: UserRepository by inject()
         assertNotNull(repo)
-        
-        stopKoin()
     }
 }
 ```

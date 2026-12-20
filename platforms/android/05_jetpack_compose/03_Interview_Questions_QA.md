@@ -27,7 +27,7 @@ A function annotated with `@Composable` that describes a piece of UI. It tells t
 fun Greeting(name: String) {
     Text(
         text = "Hello, $name!",
-        style = MaterialTheme.typography.body1
+        style = MaterialTheme.typography.bodyLarge
     )
 }
 ```
@@ -35,9 +35,9 @@ fun Greeting(name: String) {
 ---
 
 **Important Rules:**
-- Must be called from another composable or composition context
-- Cannot return values (void/Unit)
-- Can be called conditionally or in loops
+- Must be called from another `@Composable` function or composition context.
+- UI-emitting composables return `Unit` by convention (note: `@Composable` functions *can* return values—like `remember`, `produceState`, `animateDpAsState`, or `stringResource`—though non-`Unit` composables are not restartable or skippable).
+- Can be called conditionally or in loops, and may execute in any order or concurrently.
 
 ---
 
@@ -61,10 +61,10 @@ fun Counter() {
 ```
 
 **State Types:**
-- `mutableStateOf()` - Basic observable state
-- `StateFlow` - For ViewModels
-- `LiveData` - Legacy support
-- `MutableState<T>` - Generic state holder
+- `mutableStateOf()` - Basic Compose snapshot observable state
+- `StateFlow` - Recommended for ViewModels (collected via `collectAsStateWithLifecycle()`)
+- `LiveData` - Legacy support (via `observeAsState()`)
+- `MutableState<T>` - Generic state holder interface
 
 ---
 
@@ -77,7 +77,7 @@ fun Counter() {
 | **Survives recomposition** | ✅ Yes | ✅ Yes |
 | **Survives configuration changes** | ❌ No | ✅ Yes |
 | **Survives process death** | ❌ No | ✅ Yes |
-| **Requires Parcelable** | ❌ No | ✅ Yes (for custom types) |
+| **Requires Parcelable / Saver** | ❌ No | ✅ Yes (`Bundle`-compatible, `@Parcelize`, or custom `Saver`) |
 
 ```kotlin
 @Composable

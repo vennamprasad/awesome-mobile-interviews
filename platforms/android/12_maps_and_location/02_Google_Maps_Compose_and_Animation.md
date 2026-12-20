@@ -33,13 +33,13 @@ graph TD
 ### Gradle Dependencies
 ```kotlin
 dependencies {
-    // Official Maps Compose SDK
-    implementation("com.google.maps.android:maps-compose:4.3.3")
+    // Official Maps Compose SDK (6.x uses rememberUpdatedMarkerState)
+    implementation("com.google.maps.android:maps-compose:6.4.1")
     implementation("com.google.android.gms:play-services-maps:19.0.0")
 
     // Maps Compose Utility Library (Clustering & Spherical Geometry)
-    implementation("com.google.maps.android:maps-compose-utils:4.3.3")
-    implementation("com.google.maps.android:android-maps-utils:3.8.2")
+    implementation("com.google.maps.android:maps-compose-utils:6.4.1")
+    implementation("com.google.android.gms:android-maps-utils:3.8.2")
 }
 ```
 
@@ -140,72 +140,56 @@ sequenceDiagram
     end
 ```
 
-### Complete Smooth Marker Animator Implementation
+### Jetpack Compose Smooth Marker Animation (With `MarkerState` & `Animatable`)
+
+In Jetpack Compose (`maps-compose`), you do not obtain a raw `com.google.android.gms.maps.model.Marker` reference directly like in XML Views—instead, drive `MarkerState.position` and `rotation` declaratively using `Animatable` + `LaunchedEffect`:
 
 ```kotlin
-package com.example.maps.animation
+@Composable
+fun AnimatedVehicleMarker(
+    targetPosition: LatLng,
+    durationMillis: Int = 2_500,
+    icon: BitmapDescriptor
+) {
+    val markerState = rememberUpdatedMarkerState(position = targetPosition)
+    var previousPosition by remember { mutableStateOf(targetPosition) }
+    var currentRotation by remember { mutableFloatStateOf(0f) }
 
-import android.animation.ValueAnimator
-import android.view.animation.LinearInterpolator
-import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.Marker
-import com.google.maps.android.SphericalUtil
-import kotlin.math.abs
+    LaunchedEffect(targetPosition) {
+        val start = previousPosition
+        if (start == targetPosition) return@LaunchedEffect
 
-class SmoothMarkerAnimator {
+        val startRotation = currentRotation
+        val targetRotation = SphericalUtil.computeHeading(start, targetPosition).toFloat()
+        val progress = Animatable(0f)
 
-    private var currentAnimator: ValueAnimator? = null
-
-    /**
-     * Smoothly animates a vehicle marker between two location updates.
-     * @param marker The Google Maps Marker instance
-     * @param startPosition Initial coordinate
-     * @param targetPosition New destination coordinate
-     * @param durationMs Duration of the animation (typically matching polling interval)
-     */
-    fun animateMarkerTo(
-        marker: Marker,
-        startPosition: LatLng,
-        targetPosition: LatLng,
-        durationMs: Long = 2500L
-    ) {
-        // Cancel existing animator if a fresh packet arrives early
-        currentAnimator?.cancel()
-
-        // Calculate heading bearing between the two coordinates
-        val targetRotation = SphericalUtil.computeHeading(startPosition, targetPosition).toFloat()
-        val startRotation = marker.rotation
-
-        currentAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = durationMs
-            interpolator = LinearInterpolator()
-
-            addUpdateListener { animator ->
-                val fraction = animator.animatedFraction
-                
-                // 1. Interpolate coordinates along the great-circle path
-                val nextLatLng = SphericalUtil.interpolate(startPosition, targetPosition, fraction.toDouble())
-                marker.position = nextLatLng
-
-                // 2. Smoothly interpolate rotation without spinning 360 degrees
-                marker.rotation = computeShortestRotation(startRotation, targetRotation, fraction)
-            }
-
-            start()
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = durationMillis, easing = LinearEasing)
+        ) {
+            markerState.position = SphericalUtil.interpolate(start, targetPosition, value.toDouble())
+            currentRotation = computeShortestRotation(startRotation, targetRotation, value)
         }
+        previousPosition = targetPosition
     }
 
-    /**
-     * Calculates the shortest angular distance so a marker rotating from 355° to 5° 
-     * turns by +10° rather than backwards by -350°.
-     */
-    private fun computeShortestRotation(from: Float, to: Float, fraction: Float): Float {
-        val diff = (to - from + 360f) % 360f
-        val shortestDelta = if (diff > 180f) diff - 360f else diff
-        return (from + shortestDelta * fraction + 360f) % 360f
-    }
+    Marker(
+        state = markerState,
+        rotation = currentRotation,
+        flat = true,
+        anchor = Offset(0.5f, 0.5f),
+        icon = icon
+    )
+}
+
+private fun computeShortestRotation(from: Float, to: Float, fraction: Float): Float {
+    val diff = (to - from + 360f) % 360f
+    val shortestDelta = if (diff > 180f) diff - 360f else diff
+    return (from + shortestDelta * fraction + 360f) % 360f
 }
 ```
+
+*(For legacy XML `MapView` / `SupportMapFragment`, you can drive `marker.position` and `marker.rotation` directly using Android's `ValueAnimator.ofFloat(0f, 1f)`.)*
 
 ---
 
@@ -318,7 +302,7 @@ Google Maps supports runtime JSON styling to match app themes (e.g. night mode):
 ]
 ```
 
-Applied in Compose via:
+Applied in Compose via JSON `MapStyleOptions`, or preferably via **Cloud-based Map Styling (`mapId`)** configured in `GoogleMapOptionsFactory` / Google Cloud Console (which enables live style updates without shipping an app update):
 ```kotlin
 MapProperties(
     mapStyleOptions = MapStyleOptions(uberNightModeJsonString)

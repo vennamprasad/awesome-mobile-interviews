@@ -1,7 +1,8 @@
-## **Real-World Interview Scenarios**
+## **10. Real-World Interview Scenarios & Common Bugs**
 
-### **Scenario 1**: Multiple API calls for a screen
-**Question**: Load user profile, posts, and comments for a social media app.
+### **Scenario 1: Parallel Profile Aggregation Without Swallowing Cancellation**
+
+**Question**: Load user profile, posts, and followers concurrently for a screen, preserving structured concurrency and cancellation.
 
 ```kotlin
 class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() {
@@ -11,9 +12,7 @@ class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() 
     fun loadProfile(userId: String) {
         viewModelScope.launch {
             _uiState.value = ProfileUiState.Loading
-
             try {
-                // Parallel fetch for speed
                 coroutineScope {
                     val userDeferred = async { repository.fetchUser(userId) }
                     val postsDeferred = async { repository.fetchPosts(userId) }
@@ -25,6 +24,8 @@ class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() 
                         followers = followersDeferred.await()
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _uiState.value = ProfileUiState.Error(e.message ?: "Unknown error")
             }
@@ -33,21 +34,36 @@ class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() 
 }
 ```
 
-### **Scenario 2**: Handle cancellation during screen rotation
-**Answer**: Use `viewModelScope` - it automatically survives rotation and cancels when ViewModel is cleared.
+---
 
-### **Scenario 3**: Implement pull-to-refresh with proper cancellation
+### **Scenario 2: Configuration Change vs Process Death**
+- **Configuration change (rotation):** `viewModelScope` survives because the `ViewModel` instance is retained in `ViewModelStore`—in-flight coroutines keep running instead of restarting.
+- **System-initiated process death:** Both `viewModelScope` and in-memory `StateFlow` are destroyed. Persist minimal recovery inputs (e.g., search query, selected filters, draft ID) in `SavedStateHandle`, and re-trigger loading on recreation.
+
+---
+
+### **Scenario 3: Pull-to-Refresh Race Condition Bug (`cancel()` + `finally`)**
+
+**❌ Common Bug:** Calling `refreshJob?.cancel()` immediately followed by launching a new job creates a race: the cancelled job's `finally { _isRefreshing.value = false }` can execute *after* the new job sets `_isRefreshing.value = true`!
+
+**✅ Safe Fix (`cancelAndJoin()` or Generation Token):**
 ```kotlin
-class FeedViewModel : ViewModel() {
+class FeedViewModel(private val repository: FeedRepository) : ViewModel() {
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing = _isRefreshing.asStateFlow()
+
+    private val _feedData = MutableStateFlow<List<FeedItem>>(emptyList())
+    val feedData = _feedData.asStateFlow()
+
     private var refreshJob: Job? = null
 
     fun refresh() {
-        refreshJob?.cancel()  // Cancel previous refresh
+        val previousJob = refreshJob
         refreshJob = viewModelScope.launch {
+            previousJob?.cancelAndJoin() // Wait until old job's finally finishes
+            _isRefreshing.value = true
             try {
-                _isRefreshing.value = true
-                val fresh = repository.fetchLatestFeed()
-                _feedData.value = fresh
+                _feedData.value = repository.fetchLatestFeed()
             } finally {
                 _isRefreshing.value = false
             }
@@ -55,3 +71,10 @@ class FeedViewModel : ViewModel() {
     }
 }
 ```
+
+---
+
+### **Scenario 4: Debugging Coroutine Leaks & Deadlocks**
+1. Enable JVM coroutine debug mode (`-Dkotlinx.coroutines.debug`) in tests to include coroutine names and IDs in thread dumps.
+2. Check for blocking calls (`Thread.sleep`, synchronous JDBC/file I/O) on `Dispatchers.Main` or `Dispatchers.Default`.
+3. Look for `GlobalScope`, uncancelled `CoroutineScope(Job())` fields in Views/Adapters, or `catch (e: Exception)` blocks that fail to rethrow `CancellationException`.

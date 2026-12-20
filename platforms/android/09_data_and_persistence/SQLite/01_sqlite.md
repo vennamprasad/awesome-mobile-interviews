@@ -1,6 +1,6 @@
 # 🗃️ SQLite Interview Questions
-> **Targeted for Senior Android Developer / Team Lead Roles**
-> **Note:** Raw SQLite is rarely used in modern Android; Room is preferred. However, understanding SQL internals is critical.
+> **Targeted for Mid – Senior Android Developer Roles**
+> **Note:** Raw `SQLiteOpenHelper` is rarely used directly in modern Android (prefer **Room**), but understanding SQLite internals, WAL concurrency, and query plans is essential for Senior interviews and database debugging.
 
 ![SQLite](https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white)
 ![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
@@ -10,116 +10,92 @@
 
 ## 📖 Table of Contents
 - [1. Basics & Key Concepts](#-basic-questions)
-- [2. Advanced Operations](#-advanced-questions)
-- [3. Transactions & Concurrency](#-12-what-is-a-transaction-in-sqlite)
-- [4. Performance & Optimization](#-17-how-do-you-optimize-performance-in-sqlite)
+- [2. Advanced Operations & Transactions](#-advanced-questions)
+- [3. WAL Concurrency & Query Optimization](#18-what-is-write-ahead-logging-wal-in-sqlite)
 
 ---
 
 ## 🟢 Basic Questions
 
 ### 1. What is SQLite?
-SQLite is a C-language library that implements a small, fast, self-contained, high-reliability, full-featured, SQL database engine. It makes it easier to store data in a structured manner.
+SQLite is an embedded, serverless, ACID-compliant C-language SQL database engine stored in a single cross-platform file on device storage.
 
 ### 2. What are the storage classes in SQLite?
-SQLite uses a dynamic typing system with five storage classes:
-- **NULL**: The value is a NULL value.
-- **INTEGER**: A signed integer.
-- **REAL**: A floating point value.
-- **TEXT**: A text string.
-- **BLOB**: A blob of data, stored exactly as it was input.
+SQLite uses dynamic typing with five storage classes: **`NULL`**, **`INTEGER`** (signed 1–8 byte int), **`REAL`** (64-bit IEEE float), **`TEXT`**, and **`BLOB`**.
 
-### 3. How do you access a database in Android using SQLite?
-Android provides the `SQLiteOpenHelper` class to manage database creation and version management. You extend this class and override `onCreate()` and `onUpgrade()`.
+### 3. How do you access SQLite in Android?
+Via **`SQLiteOpenHelper`** (or AndroidX `SupportSQLiteOpenHelper` / Room), overriding `onCreate()` and `onUpgrade()`.
 
-### 4. What is the role of SQLiteOpenHelper?
-`SQLiteOpenHelper` is a helper class to manage database creation and version management. It provides `getReadableDatabase()` and `getWritableDatabase()` methods to access the database.
+### 4. What is the role of `SQLiteOpenHelper`?
+Manages opening, creating, and versioning the database file via `getReadableDatabase()` and `getWritableDatabase()` (note: both may return the same writable handle unless disk is full/read-only).
 
-### 5. How do you insert data into an SQLite database?
-Use the `insert()` method of the `SQLiteDatabase` class, passing the table name and a `ContentValues` object containing the data.
+### 5. How do you insert data into SQLite?
+Use `insert()` / `insertOrThrow()` with `ContentValues`, or compiled `SQLiteStatement` bindings for high-throughput batches.
 
-### 6. How do you query data from an SQLite database?
-Use the `query()` or `rawQuery()` methods of the `SQLiteDatabase` class. `query()` provides a structured interface, while `rawQuery()` accepts a raw SQL query string.
+### 6. How do you query data from SQLite?
+Use `query()` (structured) or `rawQuery(sql, selectionArgs)` (raw SQL with `?` bindings).
 
-### 7. What is a Cursor in Android SQLite?
-A `Cursor` is an interface that provides random read-write access to the result set returned by a database query. It points to a single row of the result set at a time.
+### 7. What is a `Cursor` in Android SQLite?
+A `Cursor` provides row-by-row access to a query result set. Always close `Cursor`s (e.g., via Kotlin `.use { }`) to prevent native memory/file-descriptor leaks.
 
-### 8. How do you update data in an SQLite database?
-Use the `update()` method of the `SQLiteDatabase` class, specifying the table name, `ContentValues` with new data, and a `WHERE` clause to identify the rows to update.
+### 8. How do you update data in SQLite?
+Use `update(table, values, whereClause, whereArgs)`.
 
-### 9. How do you delete data from an SQLite database?
-Use the `delete()` method of the `SQLiteDatabase` class, specifying the table and a `WHERE` clause to identify the rows to delete.
+### 9. How do you delete data in SQLite?
+Use `delete(table, whereClause, whereArgs)`.
 
-### 10. What is a Content Provider in relation to SQLite?
-A Content Provider abstracts the underlying data storage (often SQLite) and provides a mechanism to share data between applications securely.
+### 10. What is a `ContentProvider` in relation to SQLite?
+A `ContentProvider` exposes structured data (often backed by SQLite) across process boundaries via `content://` URIs and permissions.
 
 ---
 
 ## 🟠 Advanced Questions
 
-### 11. How do you handle database upgrades in SQLiteOpenHelper?
-Override `onUpgrade()` method. Typically, you alter tables or drop and recreate them, then migrate data if necessary.
+### 11. How do you handle database upgrades in `SQLiteOpenHelper`?
+Override `onUpgrade(db, oldVersion, newVersion)` and run sequential incremental `ALTER TABLE` / table-rebuild migrations inside a transaction.
 
-### 12. What is a transaction in SQLite?
-A transaction is a sequence of operations performed as a single logical unit of work. In Android, use `beginTransaction()`, `setTransactionSuccessful()`, and `endTransaction()`.
+### 12. What is a transaction in SQLite (`beginTransactionNonExclusive` & KTX)?
+A transaction executes a group of SQL operations atomically (ACID).
+- In modern Android Kotlin (`androidx.core:core-ktx`), use **`db.transaction { ... }`** (or `beginTransactionNonExclusive()` when **WAL** mode is enabled so readers are not blocked during writes!).
 
 ### 13. Why should you use transactions in SQLite?
-Transactions ensure data integrity (ACID properties) and can significantly improve performance when performing multiple insert or update operations.
+1. Guarantees atomicity (all-or-nothing rollback on failure).
+2. Batches disk `fsync()` calls—inserting 1,000 rows in one transaction is orders of magnitude faster than 1,000 auto-commit inserts.
 
 ### 14. What is database normalization?
-Normalization is the process of organizing data in a database to reduce redundancy and improve data integrity. It involves dividing large tables into smaller, related tables.
+Structuring tables to eliminate redundant data and update anomalies (1NF, 2NF, 3NF), balanced pragmatically against read performance (selective denormalization for mobile feeds).
 
 ### 15. How do you prevent SQL injection in Android SQLite?
-Use parameterized queries (e.g., `?` placeholders) with strict argument binding via `selectionArgs` in `query()` or `execSQL()` methods.
+Always use parameterized `?` placeholders via `selectionArgs` / `bindArgs`—never string-concatenate user input into SQL strings.
 
 ### 16. What is the difference between `execSQL()` and `rawQuery()`?
-- `execSQL()`: Used for SQL statements that do not return data (e.g., INSERT, UPDATE, DELETE, CREATE TABLE).
-- `rawQuery()`: Used for SQL statements that return data (e.g., SELECT).
+- **`execSQL()`:** Executes non-query statements (`INSERT`, `UPDATE`, `DELETE`, DDL) with no `Cursor` return.
+- **`rawQuery()`:** Executes `SELECT` queries and returns a `Cursor`.
 
-### 17. How do you optimize performance in SQLite?
-- Use transactions for batch operations.
-- Index columns used in WHERE clauses and joins.
-- Query only necessary columns (avoid `SELECT *`).
-- Use `VACUUM` to reclaim unused space.
+### 17. How do you optimize SQLite query performance (`EXPLAIN QUERY PLAN`)?
+- Run **`EXPLAIN QUERY PLAN SELECT ...`** to spot expensive `SCAN TABLE` full-table scans vs fast `SEARCH TABLE ... USING INDEX` (or `USING COVERING INDEX`).
+- Add targeted indexes (and composite indexes matching `WHERE` + `ORDER BY` column order), select only required columns (avoid `SELECT *`), and use cursor/keyset pagination (`WHERE id < :lastId`) rather than large `OFFSET` scans.
+- Use `VACUUM` sparingly (rewrites the whole DB file) or `PRAGMA auto_vacuum = INCREMENTAL`.
 
 ### 18. What is Write-Ahead Logging (WAL) in SQLite?
-WAL is a journaling mode that allows simultaneous readers and writers, improving concurrency and performance compared to the default rollback journal.
+**WAL (`PRAGMA journal_mode = WAL`)** writes changes to a separate `-wal` file (coordinated via `-shm`) instead of mutating the main DB file in-place:
+- **Concurrent Readers + 1 Writer:** Readers read a consistent snapshot while a writer appends to the `-wal` file—critical for Room reactive `Flow` UI reads during background sync!
+- **Checkpointing:** Periodically merges `-wal` pages back into the main `.db` file (`PRAGMA wal_checkpoint(TRUNCATE)`).
 
 ### 19. How do you enable Foreign Key constraints in SQLite?
-Foreign Key constraints are disabled by default. Enable them by executing `PRAGMA foreign_keys = ON;` or calling `setForeignKeyConstraintsEnabled(true)` on the database instance.
+Foreign keys are **disabled by default** in SQLite. Enable them per connection via `PRAGMA foreign_keys = ON;` or `db.setForeignKeyConstraintsEnabled(true)`.
 
 ### 20. How do you handle concurrency in SQLite?
-SQLite uses locks to handle concurrency. For high concurrency, consider WAL (Write-Ahead Logging) mode:
-```sql
-PRAGMA journal_mode = WAL;
-```
+SQLite supports one writer at a time. Enable **WAL mode** (default in Room on modern Android) + `beginTransactionNonExclusive()`, keep write transactions short on a dedicated background dispatcher, and avoid holding open transactions across network calls.
 
-### 21. How do you drop a table in SQLite?
-```sql
-DROP TABLE users;
-```
+### 21. What are Prepared Statements (`SQLiteStatement`)?
+Prepared statements pre-compile SQL bytecode once (`INSERT INTO users (name, email) VALUES (?, ?)`), improving throughput during bulk inserts and preventing SQL injection.
 
-### 22. How do you export data from SQLite to CSV?
-Using the SQLite CLI:
-```sql
-.mode csv
-.output users.csv
-SELECT * FROM users;
-```
-
-### 23. Explain Prepared Statements in SQLite.
-Prepared statements compil SQL ahead of time, improving performance and security against injection.
-```sql
-INSERT INTO users (name, email) VALUES (?, ?)
-```
-
-### 24. How do you handle NULL values in SQLite?
-Use `IS NULL` or `IS NOT NULL` in queries:
+### 22. How do you handle `NULL` values in SQLite?
+Use `IS NULL` / `IS NOT NULL` (never `= NULL`, which evaluates to `UNKNOWN`):
 ```sql
 SELECT * FROM users WHERE email IS NULL;
 ```
 
-### 25. How do you rename a table in SQLite?
-```sql
-ALTER TABLE users RENAME TO customers;
-```
+### 23. What happens on `ALTER TABLE` schema changes?
+SQLite supports `ALTER TABLE ... RENAME TO`, `ADD COLUMN`, `RENAME COLUMN`, and `DROP COLUMN` (SQLite 3.35+). Changing column types or constraints requires creating a new table, copying rows, dropping the old table, and renaming.

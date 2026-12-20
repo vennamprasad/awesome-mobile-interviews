@@ -9,7 +9,7 @@ This dashboard reports Markdown guides that contain repository metadata. Guides 
 | Metric | Count |
 | :--- | ---: |
 | Guides with metadata | 226 |
-| Guides missing metadata | 434 |
+| Guides missing metadata | 436 |
 | Guides due for review | 0 |
 
 ## Status Counts
@@ -32,6 +32,19 @@ No metadata-bearing guides are currently due for review.
 | [.github/copilot-instructions.md](../.github/copilot-instructions.md) |
 | [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md) |
 | [CONTRIBUTING.md](../CONTRIBUTING.md) |
+| [Interviews/01_Interview_Master_Framework.md](../Interviews/01_Interview_Master_Framework.md) |
+| [Interviews/02_Job_Search_Strategy.md](../Interviews/02_Job_Search_Strategy.md) |
+| [Interviews/03_L1_Android_Developer_Guide.md](../Interviews/03_L1_Android_Developer_Guide.md) |
+| [Interviews/04_L1_iOS_Developer_Guide.md](../Interviews/04_L1_iOS_Developer_Guide.md) |
+| [Interviews/05_L1_Cross_Platform_Guide.md](../Interviews/05_L1_Cross_Platform_Guide.md) |
+| [Interviews/README.md](../Interviews/README.md) |
+| [Interviews/company-banks/product-based/Indian_Product_Companies_Guide.md](../Interviews/company-banks/product-based/Indian_Product_Companies_Guide.md) |
+| [Interviews/company-banks/product-based/README.md](../Interviews/company-banks/product-based/README.md) |
+| [Interviews/company-banks/service-based/README.md](../Interviews/company-banks/service-based/README.md) |
+| [Interviews/practice/01_Offline_First_Paginated_Feed.md](../Interviews/practice/01_Offline_First_Paginated_Feed.md) |
+| [Interviews/practice/README.md](../Interviews/practice/README.md) |
+| [Interviews/product-based/README.md](../Interviews/product-based/README.md) |
+| [Interviews/service-based/README.md](../Interviews/service-based/README.md) |
 | [README.md](../README.md) |
 | [ROADMAP.md](../ROADMAP.md) |
 | [SECURITY.md](../SECURITY.md) |
@@ -229,19 +242,6 @@ No metadata-bearing guides are currently due for review.
 | [engineering/tools-and-devops/snapshot-testing/README.md](../engineering/tools-and-devops/snapshot-testing/README.md) |
 | [engineering/tools-and-devops/ui-automation/01_maestro_and_device_farms.md](../engineering/tools-and-devops/ui-automation/01_maestro_and_device_farms.md) |
 | [engineering/tools-and-devops/ui-automation/README.md](../engineering/tools-and-devops/ui-automation/README.md) |
-| [interviews/01_Interview_Master_Framework.md](../interviews/01_Interview_Master_Framework.md) |
-| [interviews/02_Job_Search_Strategy.md](../interviews/02_Job_Search_Strategy.md) |
-| [interviews/03_L1_Android_Developer_Guide.md](../interviews/03_L1_Android_Developer_Guide.md) |
-| [interviews/04_L1_iOS_Developer_Guide.md](../interviews/04_L1_iOS_Developer_Guide.md) |
-| [interviews/05_L1_Cross_Platform_Guide.md](../interviews/05_L1_Cross_Platform_Guide.md) |
-| [interviews/README.md](../interviews/README.md) |
-| [interviews/company-banks/product-based/Indian_Product_Companies_Guide.md](../interviews/company-banks/product-based/Indian_Product_Companies_Guide.md) |
-| [interviews/company-banks/product-based/README.md](../interviews/company-banks/product-based/README.md) |
-| [interviews/company-banks/service-based/README.md](../interviews/company-banks/service-based/README.md) |
-| [interviews/practice/01_Offline_First_Paginated_Feed.md](../interviews/practice/01_Offline_First_Paginated_Feed.md) |
-| [interviews/practice/README.md](../interviews/practice/README.md) |
-| [interviews/product-based/README.md](../interviews/product-based/README.md) |
-| [interviews/service-based/README.md](../interviews/service-based/README.md) |
 | [platforms/README.md](../platforms/README.md) |
 | [platforms/android/01_kotlin/01_language_fundamentals/01_what_is_kotlin.md](../platforms/android/01_kotlin/01_language_fundamentals/01_what_is_kotlin.md) |
 | [platforms/android/01_kotlin/01_language_fundamentals/02_basics_syntax_and_types.md](../platforms/android/01_kotlin/01_language_fundamentals/02_basics_syntax_and_types.md) |
@@ -330,6 +330,8 @@ No metadata-bearing guides are currently due for review.
 | [platforms/android/08_architecture/MVVM/01_mvvm.md](../platforms/android/08_architecture/MVVM/01_mvvm.md) |
 | [platforms/android/08_architecture/MVVM/README.md](../platforms/android/08_architecture/MVVM/README.md) |
 | [platforms/android/08_architecture/README.md](../platforms/android/08_architecture/README.md) |
+| [platforms/android/09_data_and_persistence/DataStore/01_datastore.md](../platforms/android/09_data_and_persistence/DataStore/01_datastore.md) |
+| [platforms/android/09_data_and_persistence/DataStore/README.md](../platforms/android/09_data_and_persistence/DataStore/README.md) |
 | [platforms/android/09_data_and_persistence/README.md](../platforms/android/09_data_and_persistence/README.md) |
 | [platforms/android/09_data_and_persistence/Realm/01_realm.md](../platforms/android/09_data_and_persistence/Realm/01_realm.md) |
 | [platforms/android/09_data_and_persistence/Realm/README.md](../platforms/android/09_data_and_persistence/Realm/README.md) |

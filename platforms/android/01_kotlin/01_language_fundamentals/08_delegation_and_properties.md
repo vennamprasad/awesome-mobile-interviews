@@ -6,12 +6,13 @@
 Delegation allows property getters/setters to be handled by another object.
 
 ```kotlin
-class Delegate {
+class Delegate(private var storedValue: String = "initial") {
     operator fun getValue(thisRef: Any?, property: KProperty<*>): String {
-        return "Delegated value for ${property.name}"
+        return "$storedValue (via ${property.name})"
     }
 
     operator fun setValue(thisRef: Any?, property: KProperty<*>, value: String) {
+        storedValue = value
         println("Setting ${property.name} = $value")
     }
 }
@@ -119,13 +120,14 @@ class DatabaseRepository : Repository {
 class CachedRepository(
     private val repository: Repository
 ) : Repository by repository {
-    private val cache = mutableListOf<String>()
+    @Volatile
+    private var cache: List<String>? = null
 
+    @Synchronized
     override fun findAll(): List<String> {
-        if (cache.isEmpty()) {
-            cache.addAll(repository.findAll())
-        }
-        return cache
+        return cache ?: repository.findAll().also { cache = it }
     }
 }
+// Caveat: When using class delegation (`by`), methods in `repository` that call other
+// methods on `this` dispatch to `repository`, NOT to overrides in `CachedRepository`.
 ```

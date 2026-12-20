@@ -1,6 +1,6 @@
-# 🛒 Play Store & Console Interview Guide
-> **Targeted for Senior Android Developer / Release Engineer Roles**
-> **Note:** Understanding the release process, policies, and Vitals is crucial for maintaining a healthy app.
+# 🛒 Play Store, App Signing, Vitals & Release Engineering Guide
+> **Targeted for Mid – Senior Android Developer / Release Engineer Roles**
+> **Note:** Covers Android App Bundles (AAB), Play App Signing (upload vs app signing keys), Android Vitals thresholds, In-App Updates, Play Integrity, Play Billing, and Google Play Target API policies.
 
 ![Play Store](https://img.shields.io/badge/Google-Play_Store-414141?style=for-the-badge&logo=googleplay&logoColor=white)
 ![Console](https://img.shields.io/badge/Console-Dashboard-blue?style=for-the-badge)
@@ -9,111 +9,71 @@
 ---
 
 ## 📖 Table of Contents
-- [1. General Play Store Questions](#general-play-store-questions)
-- [2. Console-Specific Questions](#console-specific-questions)
-- [3. Advanced/Scenario-Based](#advancedscenario-based)
+- [1. App Bundles (AAB) & Play App Signing](#1-app-bundles-aab--play-app-signing)
+- [2. Release Tracks, Staged Rollouts & Rollbacks](#2-release-tracks-staged-rollouts--rollbacks)
+- [3. Android Vitals & Bad Behavior Thresholds](#3-android-vitals--bad-behavior-thresholds)
+- [4. In-App Updates, Play Integrity & Play Billing](#4-in-app-updates-play-integrity--play-billing)
+- [5. Target SDK Policy, Pre-Launch Reports & Compliance](#5-target-sdk-policy-pre-launch-reports--compliance)
 
 ---
 
-## General Play Store Questions
+## 1. App Bundles (AAB) & Play App Signing
 
-### 1. What is the Google Play Console?
-The Google Play Console is a web-based platform provided by Google for Android developers to manage, publish, and monitor their apps on the Google Play Store. It offers tools for app release, analytics, user feedback, and policy compliance.
+### Android App Bundle (`.aab`) vs `.apk`
+- **APK:** A monolithic package containing resources and native libraries (`.so`) for all screen densities, languages, and ABIs unless manually split.
+- **AAB (Mandatory since August 2021 for new Google Play apps):** A publishing-only format containing compiled code and resources. Google Play's **Dynamic Delivery** uses `bundletool` on the Play Store backend to generate and serve compact, device-specific APKs (split by ABI, screen density, and locale) and supports **Play Feature Delivery** / **Play Asset Delivery**.
 
-### 2. How do you publish an app on the Play Store?
-To publish an app:
-1. Create a developer account on the Play Console.
-2. Prepare your app (APK/AAB, assets, metadata).
-3. Create a new app in the Play Console.
-4. Fill in the store listing details.
-5. Upload the APK/AAB.
-6. Set content rating, pricing, and distribution.
-7. Review and submit for review.
+### Play App Signing (Upload Key vs App Signing Key)
+> **Critical Interview Fact:** You **cannot** upload an unsigned AAB/APK when using Play App Signing!
 
-### 3. What are the steps involved in releasing an update?
-- Increment the app version code and name.
-- Build and sign the new APK/AAB.
-- Upload the new build to the Play Console.
-- Fill in the release notes.
-- Select the release track (internal, alpha, beta, production).
-- Review and roll out the update.
-
-### 4. What are the requirements for uploading an APK/AAB?
-- Must be signed with a valid key.
-- Meet Play Store policies and guidelines.
-- Target a supported API level.
-- File size within Play Store limits.
-- Pass pre-launch checks.
-
-### 5. What is the difference between APK and AAB?
-- APK (Android Package): The traditional Android app package distributed to users.
-- AAB (Android App Bundle): A publishing format that allows Google Play to generate optimized APKs for different device configurations, reducing app size.
-
-### 6. How do you manage app signing in Play Console?
-You can use Play App Signing, where Google manages your app signing key securely. You upload an unsigned APK/AAB, and Google signs it before distributing to users.
-
-### 7. What is the review process for apps on the Play Store?
-After submission, Google reviews the app for policy compliance, security, and content. The process can take a few hours to several days. You receive feedback or approval via the Play Console.
-
-### 8. How do you handle app versioning?
-Update the `versionCode` and `versionName` in your app’s manifest or build configuration for each release. The Play Store uses `versionCode` to distinguish updates.
-
-### 9. What are the Play Store policies developers must follow?
-Developers must adhere to content, privacy, security, and monetization policies outlined by Google. Violations can result in app suspension or removal.
+1. **Upload Key (Held by You / CI):** You **must digitally sign your `.aab`** with your private **upload key** before uploading it to the Play Console. Google Play verifies your identity with the upload key, strips it, and re-signs the generated distribution APKs with the **App Signing Key**.
+2. **App Signing Key (Managed by Google Play):** Held securely in Google's infrastructure. If your upload key is lost or compromised, you can request an **upload key reset** in Play Console without losing app update continuity!
 
 ---
 
-## Console-Specific Questions
+## 2. Release Tracks, Staged Rollouts & Rollbacks
 
-### 1. How do you use the Play Console to track app performance?
-Use the "Statistics" and "Android Vitals" sections to monitor installs, uninstalls, ratings, crashes, ANRs, and other performance metrics.
-
-### 2. What analytics and reports are available in the Play Console?
-Reports include user acquisition, retention, crash reports, ANRs, revenue, ratings, reviews, and pre-launch reports.
-
-### 3. How do you manage testers and beta releases?
-Create closed or open testing tracks, invite testers via email or link, and release builds to these tracks for feedback before production rollout.
-
-### 4. What is staged rollout and how is it configured?
-Staged rollout allows you to release an update to a percentage of users. In the release settings, specify the rollout percentage and monitor feedback before expanding.
-
-### 5. How do you handle crashes and ANRs using Play Console?
-Use the "Android Vitals" section to view crash and ANR reports, stack traces, and affected devices. Use this data to diagnose and fix issues.
-
-### 6. How do you manage in-app products and subscriptions?
-Set up in-app products and subscriptions under the "Monetize" section. Define product IDs, pricing, and descriptions, and integrate billing in your app.
-
-### 7. How do you set up and manage store listing experiments?
-Use the "Store Listing Experiments" feature to A/B test different versions of your app’s store listing (icons, descriptions, screenshots) and analyze which performs better.
-
-### 8. What is the Pre-launch report and how do you use it?
-The Pre-launch report runs your app on real devices in Google’s test lab, identifying crashes, performance issues, and security vulnerabilities before release.
-
-### 9. How do you respond to user reviews via the Play Console?
-Go to the "Reviews" section, read user feedback, and reply directly to users to address concerns or thank them for feedback.
-
-### 10. How do you use the Play Console for app localization?
-Use the "Store Presence" section to add translations for your app’s store listing, making your app accessible to users in different languages.
+- **Release Tracks:**
+  - **Internal Testing:** Fast distribution (minutes) to up to 100 internal testers without full store review.
+  - **Closed Testing (Alpha) & Open Testing (Beta):** Larger opt-in or invite-only cohorts before production.
+  - **Production (Staged Rollouts):** Roll out to a small percentage (e.g., `1%` -> `5%` -> `20%` -> `50%` -> `100%`) while monitoring crash/ANR spikes.
+- **Handling a Faulty Release:**
+  1. Immediately **Halt Rollout** in Play Console so no additional users receive the broken version.
+  2. Fix the regression, **increment `versionCode`** (Play Console never allows downgrading `versionCode` to an older build—even a rollback must ship as a higher `versionCode`), and release the patched/reverted build.
 
 ---
 
-## Advanced/Scenario-Based
+## 3. Android Vitals & Bad Behavior Thresholds
 
-### 1. How do you roll back a faulty release?
-If a release causes issues, halt the rollout or deactivate the release in the Play Console. Then, upload and release a previous stable version with a higher version code.
+Google Play **Android Vitals** monitors real-world app stability and battery health. Exceeding Play's **bad behavior thresholds** can trigger store listing warnings and reduce app discoverability/ranking:
 
-### 2. How do you handle app suspension or policy violations?
-Review the violation notice in the Play Console, address the issues, update your app to comply with policies, and submit an appeal or a new version for review.
+| Core Vital Metric | Overall Bad Behavior Threshold | Per-Phone-Model Threshold |
+| :--- | :---: | :---: |
+| **User-Perceived Crash Rate** | **1.09%** of daily active users | **8%** |
+| **User-Perceived ANR Rate** | **0.47%** of daily active users | **8%** |
 
-### 3. How do you use Play Console to manage multiple tracks (internal, alpha, beta, production)?
-Create separate release tracks for internal testing, closed/open beta, and production. Upload different builds to each track for controlled testing and staged releases.
-
-### 4. How do you monitor and improve app vitals?
-Regularly check the "Android Vitals" dashboard for crash rates, ANRs, battery usage, and other metrics. Address issues promptly to maintain app quality.
-
-### 5. How do you use Play Console for device exclusion or targeting?
-In the "Device Catalog," review supported devices and exclude devices with known issues or target specific device features to optimize app availability.
+- Always upload **R8/ProGuard `mapping.txt`** and native debug symbols (`.so` symbols) per release so Play Console deobfuscates crash and ANR stack traces accurately.
 
 ---
 
-*Tip: Be ready to demonstrate knowledge of the Play Console UI and its features.*
+## 4. In-App Updates, Play Integrity & Play Billing
+
+### In-App Updates (`AppUpdateManager`)
+Use the **Play In-App Updates** library (`com.google.android.play:app-update-ktx`) to prompt users on older versions:
+- **Flexible (`AppUpdateType.FLEXIBLE`):** Downloads in the background while the user keeps using the app; prompts to restart (`completeUpdate()`) when ready. Best for non-critical feature updates.
+- **Immediate (`AppUpdateType.IMMEDIATE`):** Full-screen blocking UI that downloads, installs, and restarts the app. Best for critical security fixes or breaking API deprecations.
+
+### Play Integrity API (Replacing Deprecated SafetyNet)
+Verifies app binary authenticity, Google Play licensing, and device integrity (backed by hardware attestation) before granting access to sensitive backend APIs or high-risk transactions.
+
+### Google Play Billing Library
+Digital goods and subscriptions distributed on Google Play must use **Google Play Billing** (`BillingClient`), acknowledging purchases within 3 days (`acknowledgePurchase` / `consumeAsync`) and verifying purchase tokens/subscription state on your backend via the **Google Play Developer API** + Real-Time Developer Notifications (RTDN).
+
+---
+
+## 5. Target SDK Policy, Pre-Launch Reports & Compliance
+
+- **Annual Target API Level Policy:** New apps and app updates must target within **1 year** of the latest major Android OS release (with extensions available upon request via Play Console); existing apps must keep meeting minimum target SDK thresholds to stay discoverable to newer OS users.
+- **16 KB Memory Page Size Compliance:** Apps with native C/C++ libraries (`.so` files) targeting Android 15+ must ensure ELF segment alignment supports 16 KB page sizes.
+- **Pre-Launch Reports:** Automated Firebase Test Lab crawls on real devices detect crashes, layout overlaps, accessibility warnings, and security flags before production rollout.
+- **Data Safety & Permissions:** Accurately declare collected/shared data types in Play Console's Data Safety section and justify sensitive permissions (e.g., `ACCESS_BACKGROUND_LOCATION`, `READ_MEDIA_*`, `USE_FULL_SCREEN_INTENT`) during review.

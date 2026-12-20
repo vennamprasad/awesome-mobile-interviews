@@ -52,11 +52,11 @@
 
 ## 7. What tools do you use for profiling and monitoring app performance?
 **Answer:**  
-- Android Profiler (CPU, Memory, Network)
-- Systrace
-- LeakCanary
-- StrictMode
-- Firebase Performance Monitoring
+- **Perfetto** (`ui.perfetto.dev`) and Android Studio Profiler (CPU, Memory, Network) *(replacing legacy Systrace)*
+- **LeakCanary** (debug heap leak traces)
+- **StrictMode** (main-thread disk/network & leaked `Closeable` detection)
+- **Jetpack Macrobenchmark** (startup & frame timing metrics in CI)
+- **Firebase Performance Monitoring** / Android Vitals
 
 ## 8. How do you minimize battery drain in your app?
 **Answer:**  
@@ -72,9 +72,9 @@
 
 ## 10. How do you handle large images efficiently in Android?
 **Answer:**  
-- Use libraries like Glide or Picasso for image loading and caching
-- Downsample images to required size
-- Use Bitmap recycling and avoid loading full-size images into memory
+- Use **Coil** or **Glide** *(modern replacements for legacy Picasso)* for lifecycle-aware image loading, memory/disk caching, and bitmap pooling (`inBitmap`)
+- Downsample images to target view dimensions (`inSampleSize` / `Size`) rather than decoding full-resolution camera images
+- Avoid retaining unused `Bitmap` references in memory (modern ART automatically collects unreachable bitmaps without manual `Bitmap.recycle()` calls)
 
 ## 11. How do you optimize database operations in Android?
 **Answer:**  
@@ -106,10 +106,10 @@
 
 ## 15. How do you monitor and improve ANR (Application Not Responding) rates?
 **Answer:**  
-- Analyze ANR traces from Play Console or logcat
-- Move heavy operations off the main thread
-- Optimize broadcast receivers and content providers
-- Use watchdogs and timeouts for long-running tasks
+- Inspect ANR traces via **Play Console Android Vitals**, Perfetto, and **`ApplicationExitInfo`** (`ActivityManager.getHistoricalProcessExitReasons` with `REASON_ANR`, API 30+)
+- Move heavy disk/network/JSON work off the main thread onto `Dispatchers.IO` / `Default`
+- Optimize `BroadcastReceiver.onReceive()` (use `goAsync()` or `WorkManager`) and `ContentProvider` initialization
+- Avoid synchronous Binder/lock waits on the main thread
 
 ## 16. How do you optimize APK size in Android apps?
 **Answer:**  
@@ -128,10 +128,10 @@
 
 ## 18. How do you ensure security without compromising performance?
 **Answer:**  
-- Use encrypted storage efficiently (e.g., EncryptedSharedPreferences)
-- Minimize cryptographic operations on the main thread
-- Use network security configuration for secure connections
-- Avoid storing sensitive data in memory longer than needed
+- Use **Jetpack DataStore + Google Tink** *(replacing deprecated `EncryptedSharedPreferences`)* and **SQLCipher** (`sqlcipher-android`) off the main thread
+- Keep cryptographic/Keystore operations on `Dispatchers.IO` / `Default`
+- Use Network Security Configuration for TLS / pinning
+- Clear sensitive credentials from memory/UI state when no longer needed
 
 ## 19. How do you handle configuration changes efficiently?
 **Answer:**  
@@ -142,7 +142,6 @@
 
 ## 20. How do you test app performance across different devices?
 **Answer:**  
-- Use Firebase Test Lab or physical device farms
-- Test on a range of API levels and hardware specs
-- Automate performance tests with Espresso or UI Automator
-- Monitor real-world performance with analytics and crash reporting tools
+- Use **Jetpack Macrobenchmark** (startup time, `FrameTimingMetric`) and **Microbenchmark** in CI
+- Run on Firebase Test Lab or physical device farms across low-end and flagship chipsets
+- Monitor real-world regressions via Play Console **Android Vitals** and observability RUM tools

@@ -45,10 +45,8 @@ Wrapping Firestore's native `EventListener<QuerySnapshot>` inside a Kotlin `call
 ```kotlin
 package com.example.firebase.firestore
 
-import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.MetadataChanges
-import com.google.firebase.firestore.Query
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -79,7 +77,7 @@ class OrderRepository @Inject constructor(
         val registration = docRef.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             if (error != null) {
                 trySend(Resource.Error(error.localizedMessage ?: "Unknown Firestore Error"))
-                close(error)
+                close() // Terminate cleanly after delivering terminal error state
                 return@addSnapshotListener
             }
 
@@ -291,10 +289,13 @@ service cloud.firestore {
         && request.resource.data.status == "SEARCHING"
         && request.resource.data.keys().hasAll(['riderId', 'status', 'pickupLat', 'pickupLng']);
 
-      // State transitions must be valid (e.g. cannot jump from CANCELLED to COMPLETED)
+      // State transitions must be valid and driver claim must bind caller UID without altering immutable fields
       allow update: if isAuthenticated() && (
         isAdmin() ||
-        (resource.data.status == "SEARCHING" && request.resource.data.status == "ACCEPTED") ||
+        (resource.data.status == "SEARCHING"
+          && request.resource.data.status == "ACCEPTED"
+          && request.resource.data.driverId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'driverId'])) ||
         (resource.data.driverId == request.auth.uid && request.resource.data.status in ["IN_TRANSIT", "COMPLETED"])
       );
     }

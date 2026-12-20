@@ -1,5 +1,5 @@
-# Dagger
+# Dagger 2
 
-- [Dagger Guide](./01_dagger.md)
+- [Dagger 2 Interview Guide](./01_dagger.md)
 
-[Back to Android](../../README.md)
+[⬅️ Back to Dependency Injection Hub](../README.md) | [🤖 Back to Android Hub](../../README.md)

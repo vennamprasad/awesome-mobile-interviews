@@ -1,86 +1,68 @@
-## **4. Offline-First Architecture (Network + Cache Pattern)**
+## **6. Offline-First Architecture (Network + Cache Pattern)**
 
-### **Problem**: Show cached data immediately, update from network in background
+### **Problem**: Emit cached database state immediately, show loading while syncing, and preserve error states if refresh fails
+
+> [!NOTE]
+> Avoid piping `flow { emit(Loading); ... }.flatMapLatest { dao.observe().map { Success(it) } }`—that immediately replaces `Resource.Loading` and `Resource.Error` with `Resource.Success`! Use `emitAll(...)` inside the `flow` builder instead.
 
 ```kotlin
+sealed interface Resource<out T> {
+    data class Loading<T>(val data: T? = null) : Resource<T>
+    data class Success<T>(val data: T) : Resource<T>
+    data class Error<T>(val message: String, val data: T? = null) : Resource<T>
+}
+
 class ArticleRepository(
     private val api: ArticleApi,
-    private val database: ArticleDao
+    private val dao: ArticleDao
 ) {
-    // Single source of truth pattern
-    fun getArticle(id: String): Flow<Resource<Article>> = flow {
-        // First, emit cached data
-        emit(Resource.Loading(data = database.getArticle(id)))
+    // Single source of truth: Room Flow drives updates after network sync
+    fun observeArticle(id: String): Flow<Resource<Article>> = flow {
+        val cached = dao.getArticle(id)
+        emit(Resource.Loading(data = cached))
 
         try {
-            // Fetch fresh data from network
-            val freshArticle = api.fetchArticle(id)
-
-            // Update cache
-            database.insertArticle(freshArticle)
-
-            // Emit fresh data (database will emit through Room's Flow)
-        } catch (e: IOException) {
-            // Network error - emit error but keep showing cached data
-            emit(Resource.Error(
-                message = "Network error",
-                data = database.getArticle(id)
-            ))
-        }
-    }.flatMapLatest {
-        // Observe database for any updates
-        database.observeArticle(id).map { article ->
-            Resource.Success(article)
-        }
-    }
-
-    // For list of articles
-    fun getArticles(): Flow<Resource<List<Article>>> = flow {
-        emit(Resource.Loading(data = database.getAllArticles()))
-
-        try {
-            val freshArticles = api.fetchArticles()
-            database.insertArticles(freshArticles)
-        } catch (e: IOException) {
-            emit(Resource.Error(
-                message = "Cannot fetch fresh data",
-                data = database.getAllArticles()
-            ))
-        }
-    }.flatMapLatest {
-        database.observeAllArticles().map { articles ->
-            Resource.Success(articles)
+            val fresh = api.fetchArticle(id)
+            dao.insertArticle(fresh)
+            emitAll(
+                dao.observeArticle(id)
+                    .filterNotNull()
+                    .map { Resource.Success(it) }
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val errorMessage = e.message ?: "Network error"
+            emitAll(
+                dao.observeArticle(id).map { current ->
+                    Resource.Error(message = errorMessage, data = current)
+                }
+            )
         }
     }
 }
+```
 
-sealed class Resource<T>(
-    val data: T? = null,
-    val message: String? = null
-) {
-    class Success<T>(data: T) : Resource<T>(data)
-    class Loading<T>(data: T? = null) : Resource<T>(data)
-    class Error<T>(message: String, data: T? = null) : Resource<T>(data, message)
-}
+### **Collecting in `ViewModel` Safely (No `!!`)**
 
-// Usage in ViewModel
-class ArticleViewModel : ViewModel() {
+```kotlin
+class ArticleViewModel(private val repository: ArticleRepository) : ViewModel() {
+    private val _uiState = MutableStateFlow<ArticleUiState>(ArticleUiState.Loading())
+    val uiState = _uiState.asStateFlow()
+
+    private var observeJob: Job? = null
+
     fun loadArticle(id: String) {
-        viewModelScope.launch {
-            repository.getArticle(id).collect { resource ->
-                when (resource) {
-                    is Resource.Loading -> {
-                        _uiState.value = UiState.Loading(resource.data)
-                    }
-                    is Resource.Success -> {
-                        _uiState.value = UiState.Success(resource.data!!)
-                    }
-                    is Resource.Error -> {
-                        _uiState.value = UiState.Error(
-                            message = resource.message!!,
-                            cachedData = resource.data
-                        )
-                    }
+        observeJob?.cancel()
+        observeJob = viewModelScope.launch {
+            repository.observeArticle(id).collect { resource ->
+                _uiState.value = when (resource) {
+                    is Resource.Loading -> ArticleUiState.Loading(cached = resource.data)
+                    is Resource.Success -> ArticleUiState.Success(article = resource.data)
+                    is Resource.Error -> ArticleUiState.Error(
+                        message = resource.message,
+                        cached = resource.data
+                    )
                 }
             }
         }

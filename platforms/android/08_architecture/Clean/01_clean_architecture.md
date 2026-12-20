@@ -1,5 +1,5 @@
 # 🧼 Clean Architecture Interview Guide
-> **Targeted for Senior Android Developer / Team Lead Roles**
+> **Targeted for Senior & Staff Android Developer Roles**
 
 ![Clean Architecture](https://img.shields.io/badge/Architecture-Clean-blue?style=for-the-badge)
 ![Android](https://img.shields.io/badge/Android-3DDC84?style=for-the-badge&logo=android&logoColor=white)
@@ -8,121 +8,91 @@
 
 ## 📘 Overview
 
-**Clean Architecture** is a software design pattern introduced by **Robert C. Martin (Uncle Bob)**. It promotes separation of concerns and independence of frameworks, UI, databases, and other external agencies. This makes the application more maintainable, testable, and scalable.
+**Clean Architecture** (introduced by Robert C. Martin) isolates core business rules from UI frameworks, databases, and network APIs using **Inversion of Control** and the **Dependency Rule**. On Android, it pairs naturally with Google's official App Architecture Guide (`UI` $\rightarrow$ optional `Domain` $\rightarrow$ `Data`) and Gradle multi-module boundaries.
 
 ---
 
-## 🧱 Layered Structure
+## 🧱 Dependency Direction vs Runtime Data Flow
+
+> **Critical Interview Distinction:** Source-code **dependencies always point inward** toward the `Domain` layer (`Data` depends on `Domain` interfaces, *not* vice versa), even though runtime data flows across the boundary via Dependency Inversion!
 
 ```mermaid
 flowchart TD
-    A[UI Layer] --> B[Presentation Layer]
-    B --> C[Domain Layer]
-    C --> D[Data Layer]
-    D --> E[Framework Layer]
-
+    UI["UI & Presentation Layer<br/>(Compose / ViewModel)"] -->|"Depends on"| Domain["Domain Layer (Pure Kotlin)<br/>(Models, UseCases, Repository Interfaces)"]
+    Data["Data Layer<br/>(Repository Impl, Room, Retrofit)"] -->|"Implements interfaces from"| Domain
+    DI["DI Wiring (Hilt / Koin / Dagger)"] -.->|"Binds Data Impl to Domain Interface"| Data
 ```
 
 ---
 
-## 🧩 Layers Explained
+## 🧩 Layers & Gradle Multi-Module Boundaries
 
-| Layer            | Responsibility                                                             |
-|------------------|----------------------------------------------------------------------------|
-| **UI**           | Displays data and observes `ViewModel` or `Presenter`.                     |
-| **Presentation** | Handles user actions, communicates with UseCases. ViewModel lives here.    |
-| **Domain**       | Contains business rules. UseCases are defined here. Framework-independent. |
-| **Data**         | Implements repository interfaces defined in Domain. Talks to network or local DB. |
-| **Framework**    | Includes actual implementations like Room, Retrofit, Firebase, etc.        |
-
----
-
-## 📦 Package Structure (Example)
-
-```
-com.example.app
-├── presentation
-│   └── viewmodel, ui, state
-├── domain
-│   └── usecase, model, repository
-├── data
-│   └── repository, api, db
-├── di
-│   └── modules for Hilt/Koin
-└── utils
-```
-
----
-
-## 🔄 Data Flow
-
-1. **UI** triggers an action (e.g., button click).
-2. **ViewModel** calls a **UseCase**.
-3. **UseCase** calls a **Repository** interface.
-4. **Repository** is implemented in **Data Layer**.
-5. **Data Source** (API/DB) is called.
-6. Result is passed back to UI via ViewModel state.
+| Layer | Gradle Module | Responsibility |
+| :--- | :--- | :--- |
+| **UI / Presentation** | `:feature:*` (Android Library) | Compose/View screens, `ViewModel`s, `UiState` mapping |
+| **Domain (Optional)** | `:core:domain` (Pure Kotlin/JVM!) | Pure business rules, domain models, repository interfaces, UseCases (no Android SDK imports!) |
+| **Data** | `:core:data` / `:core:network` / `:core:database` | Repository implementations, DTO $\leftrightarrow$ Domain mappers, Room DAOs, Retrofit/Ktor, DataStore |
 
 ---
 
 ## 🔐 Key Principles
 
-- **Dependency Rule**: Inner layers should never depend on outer layers.
-- **Inversion of Control**: Interfaces defined in inner layers and implemented in outer layers.
-- **Testability**: Domain and UseCases are easy to test as they are framework-agnostic.
+- **Dependency Rule:** Inner layers (`:core:domain`) never import outer layers (no Room `@Entity`, Retrofit `@SerializedName`, or `android.*` dependencies in Domain).
+- **Inversion of Control:** Domain defines `interface UserRepository`; Data implements `UserRepositoryImpl` and binds it via DI (`@Binds` in Hilt/Dagger).
+- **Mapper Isolation:** Map network DTOs and Room Entities to Domain models inside the Data layer so backend schema changes don't ripple into UI or UseCases.
 
 ---
 
-## ✅ Benefits
-
-- Decoupled and modular architecture
-- Easier to test each layer
-- High maintainability
-- Scales well for large applications
-
----
-
-## ⚠️ Challenges
-
-- May introduce boilerplate
-- Learning curve for small teams
-- Requires good understanding of abstraction and responsibility segregation
-
----
-
-## 📘 Example UseCase
+## 📘 Production UseCase & Mapper Example
 
 ```kotlin
-class GetUserProfileUseCase(private val repository: UserRepository) {
-    suspend operator fun invoke(userId: String): UserProfile {
-        return repository.getUserProfile(userId)
-    }
+// :core:domain (Pure Kotlin, zero Android imports)
+interface UserRepository {
+    suspend fun getUserProfile(userId: String): Result<UserProfile>
+}
+
+class GetUserProfileUseCase @Inject constructor(
+    private val repository: UserRepository,
+    @DefaultDispatcher private val dispatcher: CoroutineDispatcher
+) {
+    suspend operator fun invoke(userId: String): Result<UserProfile> =
+        withContext(dispatcher) {
+            if (userId.isBlank()) {
+                return@withContext Result.failure(IllegalArgumentException("Blank userId"))
+            }
+            repository.getUserProfile(userId)
+        }
+}
+
+// :core:data (Implements Domain interface & maps DTOs)
+class UserRepositoryImpl @Inject constructor(
+    private val api: UserApi,
+    private val dao: UserDao
+) : UserRepository {
+    override suspend fun getUserProfile(userId: String): Result<UserProfile> =
+        try {
+            val dto = api.fetchUser(userId)
+            val entity = dto.toEntity()
+            dao.upsert(entity)
+            Result.success(entity.toDomain())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            dao.getUser(userId)?.let { Result.success(it.toDomain()) }
+                ?: Result.failure(e)
+        }
 }
 ```
 
 ---
 
-## 🧠 Summary
+## 🔄 Comparison: Clean Architecture vs MVVM vs MVP
 
-Clean Architecture enforces **separation of concerns** and makes your app **robust and testable** by following a strict layered structure. It is ideal for large-scale applications and teams working on long-term maintainable Android projects.
+| Aspect | Clean Architecture | MVVM | MVP |
+| :--- | :--- | :--- | :--- |
+| **Main Focus** | Strict layer boundaries & Dependency Inversion across `:ui`, `:domain`, `:data` | Presentation separation (`View` $\rightarrow$ `ViewModel` $\rightarrow$ `Model`) | Presentation separation via View/Presenter contracts (legacy XML) |
+| **Domain Layer** | Explicit UseCases + pure Kotlin domain models | Optional; small apps talk to Repositories directly | Often omitted or merged into Presenter/Interactor |
+| **Framework Coupling** | `:domain` has zero Android dependencies | `ViewModel` uses Jetpack `ViewModel` + Coroutines | Presenter is plain Kotlin/Java with manual attach/detach |
+| **Best Fit** | Multi-team / multi-module apps with complex business logic | Standard modern Android apps (Compose + `StateFlow`) | Legacy XML codebases |
 
-# Comparison: Clean Architecture vs Other Architectures (MVVM, MVP)
-
-| Aspect               | Clean Architecture                               | MVVM (Model-View-ViewModel)                        | MVP (Model-View-Presenter)                      |
-|----------------------|-------------------------------------------------|---------------------------------------------------|------------------------------------------------|
-| **Main Idea**         | Separation of concerns into layers (Domain, Data, Presentation) with clear dependency rules. | Separation of UI (View) and business logic (ViewModel) with LiveData or StateFlow. | Separates View and Presenter, where Presenter handles UI logic and communicates with Model. |
-| **Layers**           | 1. **Entities (Domain layer)**<br>2. **Use Cases / Interactors**<br>3. **Interface Adapters / Presenters**<br>4. **Framework & Drivers (UI, DB, Network)** | Usually 3 layers:<br>1. Model<br>2. View<br>3. ViewModel | 3 layers:<br>1. Model<br>2. View<br>3. Presenter |
-| **Dependency Rule**   | Inner layers should never depend on outer layers; dependencies point inward. | View depends on ViewModel; ViewModel depends on Model or Repository. | View depends on Presenter; Presenter depends on Model/Repository. |
-| **Testability**       | High - business logic is isolated in domain/use case layer. | Moderate to high - ViewModel can be tested separately from View. | Moderate - Presenter can be tested, but View is often harder to isolate. |
-| **UI Framework Dependency** | UI frameworks are in the outermost layer; domain and use cases are independent of Android. | ViewModel can contain Android-specific code but often kept Android-agnostic for testability. | Presenter usually contains Android UI logic but aims to be platform-independent. |
-| **Code Complexity**   | Higher initial complexity due to many layers and interfaces. | Moderate complexity; easier to start with but can grow large. | Moderate complexity but can lead to tight coupling if not careful. |
-| **Typical Use Cases** | Large, complex apps where long-term maintenance and testability are important. | Apps with dynamic UI updates and reactive data streams, e.g., using Jetpack libraries. | Apps with simpler UI and logic separation needs, common before MVVM popularity. |
-| **Examples in Android** | Using Use Cases + Repositories + Clean separation + Dependency Injection (Hilt/Dagger) | Using Jetpack Compose or XML with ViewModel + LiveData/Flow | Using Activities/Fragments as Views + Presenter classes handling logic |
-
----
-
-### Summary
-
-- **Clean Architecture** focuses on strict layering and separation of concerns with clear rules on dependencies to keep business logic isolated from UI and frameworks. It’s ideal for maintainable, scalable, and testable large apps.
-- **MVVM** is simpler, focuses on reactive UI data binding, and fits well with Jetpack Compose and Android Architecture Components.
-- **MVP** separates UI and logic but often leads to more boilerplate and can become tightly coupled without careful design.
+> **Pragmatic Note:** Google's App Architecture Guide treats the **Domain layer as optional**—only introduce UseCases when encapsulating complex business logic, combining multiple repositories, or sharing logic across multiple ViewModels (avoid pass-through boilerplate UseCases that just forward a single method call).

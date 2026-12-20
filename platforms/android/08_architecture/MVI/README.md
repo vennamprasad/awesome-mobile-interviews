@@ -1,5 +1,5 @@
-# MVI
+# MVI Architecture
 
-- [MVI Guide](./01_mvi.md)
+- [MVI Architecture Guide](./01_mvi.md)
 
-[Back to Android](../../README.md)
+[⬅️ Back to Architecture Hub](../README.md) | [🤖 Back to Android Hub](../../README.md)

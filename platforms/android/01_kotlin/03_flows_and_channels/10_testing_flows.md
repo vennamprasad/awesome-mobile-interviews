@@ -1,34 +1,46 @@
-## **8. Testing Flows**
+## **10. Unit Testing Flows & `StateFlow`**
 
-### **Problem**: How to test asynchronous flows
+### **Problem**: Asserting hot/cold stream emissions deterministically without hanging tests
 
-**Using Turbine Library**:
+### **1. Using Cash App's Turbine (`flow.test { ... }`)**
+Turbine wraps collection in a dedicated test scope and provides `awaitItem()`, `awaitComplete()`, `awaitError()`, and `cancelAndIgnoreRemainingEvents()`:
+
 ```kotlin
-@Test
-fun `test search flow emits correct results`() = runTest {
-    val viewModel = SearchViewModel(fakeRepository)
+@OptIn(ExperimentalCoroutinesApi::class)
+class SearchViewModelTest {
 
-    viewModel.searchResults.test {
-        // Initial state
-        assertEquals(emptyList(), awaitItem())
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
-        // Trigger search
-        viewModel.onSearchQueryChanged("kotlin")
+    @Test
+    fun `search flow emits Idle then Success`() = runTest {
+        val viewModel = SearchViewModel(fakeRepository)
 
-        // Skip intermediate emissions if any
-        // Then assert final result
-        assertEquals(listOf("Kotlin Coroutines", "Kotlin Flows"), awaitItem())
+        viewModel.uiState.test {
+            assertEquals(SearchUiState.Idle, awaitItem())
 
-        cancelAndIgnoreRemainingEvents()
+            viewModel.onSearchQueryChanged("kotlin")
+            // Advance virtual time past 300ms debounce when using StandardTestDispatcher
+            advanceTimeBy(301)
+
+            assertEquals(SearchUiState.Loading, awaitItem())
+            val success = awaitItem() as SearchUiState.Success
+            assertEquals(listOf("Kotlin Coroutines", "Kotlin Flows"), success.results)
+
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 }
 ```
 
-**Without Turbine**:
+---
+
+### **2. Testing Cold Flows Without Turbine (`toList()`)**
+
 ```kotlin
 @Test
-fun `test flow emissions`() = runTest {
-    val flow = flow {
+fun `cold flow emits sequential values with virtual delay`() = runTest {
+    val numbers = flow {
         emit(1)
         delay(100)
         emit(2)
@@ -36,28 +48,32 @@ fun `test flow emissions`() = runTest {
         emit(3)
     }
 
-    val results = mutableListOf<Int>()
-    flow.toList(results)
-
-    assertEquals(listOf(1, 2, 3), results)
+    assertEquals(listOf(1, 2, 3), numbers.toList())
 }
+```
 
+---
+
+### **3. Testing `StateFlow` (especially `SharingStarted.WhileSubscribed`) Without Hanging**
+If you launch `viewModel.uiState.collect { ... }` in `runTest`'s main scope, `runTest` waits forever because `StateFlow` never completes! Use **`backgroundScope.launch(UnconfinedTestDispatcher(testScheduler))`** so the collector starts immediately, activates `WhileSubscribed`, records every emission, and is automatically cancelled when the test finishes:
+
+```kotlin
+@OptIn(ExperimentalCoroutinesApi::class)
 @Test
-fun `test StateFlow updates`() = runTest {
-    val viewModel = MyViewModel(fakeRepository)
+fun `StateFlow records Loading and Success states`() = runTest {
+    Dispatchers.setMain(UnconfinedTestDispatcher(testScheduler))
+    try {
+        val viewModel = MyViewModel(fakeRepository)
+        val states = mutableListOf<UiState>()
 
-    val job = launch {
-        viewModel.uiState.collect {
-            // Assertions here
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.toList(states)
         }
+
+        viewModel.loadData()
+        assertEquals(listOf(UiState.Idle, UiState.Loading, UiState.Success), states)
+    } finally {
+        Dispatchers.resetMain()
     }
-
-    viewModel.loadData()
-
-    advanceUntilIdle()  // Advance virtual time
-
-    assertEquals(UiState.Success, viewModel.uiState.value)
-
-    job.cancel()
 }
 ```

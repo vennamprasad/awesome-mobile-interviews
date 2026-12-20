@@ -8,6 +8,7 @@
 
 | Level | Architecture Blueprint | Key Concepts & Patterns |
 | :--- | :--- | :--- |
+| **Intro** | **[45-Minute Interview Framework](./00_Intro.md)** | Requirements scoping, client architecture blueprints, trade-off articulation, and Staff/Principal rubric. |
 | **Level 1** | **[Offline-First Mobile Architecture](./01_Level_1_Offline-First_Architecture.md)** | Single Source of Truth (SSOT), Transactional Outbox Pattern, Optimistic UI updates, Tombstoning deletions, Conflict resolution (LWW vs. CRDTs), and Room + WorkManager sync. |
 | **Level 2** | **[Real-Time Synchronization & Messaging](./02_Level_2_Real-Time_Synchronization.md)** | WebSocket connection lifecycles, half-open TCP detection via ping/pong heartbeats, 4-stage delivery receipt protocol (WhatsApp model), monotonic sequence gap recovery, and hybrid FCM fallback. |
 | **Level 3** | **[Image Loading Library from Scratch](./03_Level_3_Image_Loading_Library.md)** | Multi-tier caching (RAM LRU, DiskLruCache, BitmapPool memory recycling via `inBitmap`), mathematical `inSampleSize` downsampling to prevent OOM, request coalescing, and lifecycle-aware cancellation. |

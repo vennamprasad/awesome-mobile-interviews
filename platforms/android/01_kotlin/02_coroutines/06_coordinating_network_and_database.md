@@ -1,41 +1,53 @@
-## **5. Coordinating Network + Database (Offline-First)**
+## **6. Coordinating Network + Database (Offline-First)**
 
-### **Problem**: Show cached data immediately, then update from network
+### **Problem**: Emit cached data immediately, refresh from the network, and handle failures without breaking cancellation
 
 ```kotlin
+sealed interface SyncResult<out T> {
+    data class Data<T>(val value: T, val isStale: Boolean = false) : SyncResult<T>
+    data class Error(val cause: Throwable) : SyncResult<Nothing>
+}
+
 class ArticleRepository(
     private val api: ArticleApi,
-    private val database: ArticleDatabase
+    private val dao: ArticleDao
 ) {
+    // One-shot suspend read with cache fallback
     suspend fun getArticle(id: String): Article {
-        // First, show cached data immediately
-        val cached = database.getArticle(id)
-
         return try {
-            // Then fetch fresh data in background
             val fresh = api.fetchArticle(id)
-            database.saveArticle(fresh)
+            dao.insertArticle(fresh)
             fresh
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IOException) {
-            // Network failed - return cached or throw if no cache
-            cached ?: throw e
+            dao.getArticle(id) ?: throw e
         }
     }
 
-    // Flow-based approach (better for reactive UI)
-    fun observeArticle(id: String): Flow<Article> = flow {
-        // Emit cached first
-        database.observeArticle(id).firstOrNull()?.let { emit(it) }
+    // Reactive stream: emit cached DB state first, then refresh from network
+    fun observeArticle(id: String): Flow<SyncResult<Article>> = flow {
+        val cached = dao.getArticle(id)
+        if (cached != null) {
+            emit(SyncResult.Data(cached, isStale = true))
+        }
 
-        // Then fetch and emit fresh data
         try {
             val fresh = api.fetchArticle(id)
-            database.saveArticle(fresh)
-            emit(fresh)
+            dao.insertArticle(fresh)
+            emitAll(dao.observeArticle(id).filterNotNull().map { SyncResult.Data(it, isStale = false) })
+        } catch (e: CancellationException) {
+            throw e // Always rethrow coroutine cancellation
         } catch (e: Exception) {
-            // Already emitted cache, so just log
-            Log.e("Repo", "Failed to fetch fresh data", e)
+            if (cached == null) {
+                emit(SyncResult.Error(e))
+            } else {
+                // Keep observing local cache updates and surface non-fatal sync error if needed
+                Log.w("ArticleRepo", "Background refresh failed; serving cached article", e)
+            }
         }
     }
 }
 ```
+
+> See also [06. Offline-First Cache & Network](../03_flows_and_channels/06_offline_first_cache_and_network.md) for the full `Resource<T>` reactive Flow pattern with `emitAll`.

@@ -82,7 +82,7 @@ val key = Person.NAME_KEY
 val name = "Adam"
 val greeting = "Hello, " + name
 val greetingTemplate = "Hello, $name"
-val interpolated = "Hello, ${name.toUpperCase()}"
+val interpolated = "Hello, ${name.uppercase()}"
 ```
 
 ## Booleans
@@ -120,11 +120,11 @@ for (c in 'a'..'d') {
 
 ### Nullable properties
 ```kotlin
-val cannotBeNull: String = null // Invalid
+// val cannotBeNull: String = null // Compile error
 val canBeNull: String? = null // Valid
 
-val cannotBeNull: Int = null // Invalid
-val canBeNull: Int? = null // Valid
+// val cannotBeNullInt: Int = null // Compile error
+val canBeNullInt: Int? = null // Valid
 ```
 
 ### Safe Operator
@@ -148,7 +148,7 @@ if (name != null && name.length > 0) {
 ```kotlin
 val nonNullStringLength: Int = nullableString?.length ?: 0
 val nonNullDepartmentHead: String = person?.department?.head?.name ?: ""
-val nonNullDepartmentHead: String = person?.department?.head?.name.orEmpty()
+val departmentHeadOrEmpty: String = person?.department?.head?.name.orEmpty()
 ```
 
 ### Safe Casts
@@ -169,8 +169,8 @@ val mutableNumList = mutableListOf(1, 2, 3)
 ### Accessing
 ```kotlin
 val firstItem = numList[0]
-val firstItem = numList.first()
-val firstItem = numList.firstOrNull()
+val firstViaFn = numList.first()
+val firstOrNull = numList.firstOrNull()
 ```
 
 ### Iterating
@@ -209,7 +209,7 @@ val mutableMap = immutableMap.toMutableMap()
 val evenNumbers = numList.filter { it % 2 == 0 }
 val containsEven = numList.any { it % 2 == 0 }
 val containsNoEvens = numList.none { it % 2 == 0 }
-val containsNoEvens = numList.all { it % 2 == 1 }
+val allOdd = numList.all { it % 2 != 0 } // Works for negative odd numbers too
 val firstEvenNumber: Int = numList.first { it % 2 == 0 }
 val firstEvenOrNull: Int? = numList.firstOrNull { it % 2 == 0 }
 val fullMenu = objList.map { "${it.name} - $${it.detail}" }
@@ -250,14 +250,14 @@ val welcome = getGreeting(Person("Adam"), "Welcome,")
 
 ### Named Parameters
 ```kotlin
-class Person(val name: String = "", age: Int = 0)
+class Person(var name: String = "", var age: Int = 0)
 
 // All valid
-val person = Person()
-val person = Person("Adam", 100)
-val person = Person(name = "Adam", age = 100)
-val person = Person(age = 100)
-val person = Person(age = 100, name = "Adam")
+val pDefault = Person()
+val pPositional = Person("Adam", 100)
+val pNamed = Person(name = "Adam", age = 100)
+val pAgeOnly = Person(age = 100)
+val pReordered = Person(age = 100, name = "Adam")
 ```
 
 ### Higher Order Functions
@@ -331,7 +331,7 @@ fun main() {
 // 'let' takes object as argument, returns lambda result
 val message: String? = "Hello"
 message?.let {
-    print(it.toUpperCase()) // Output: "HELLO"
+    print(it.uppercase()) // Output: "HELLO"
 }
 ```
 
@@ -340,7 +340,7 @@ message?.let {
 // 'run' takes object as context, returns lambda result
 val message: String? = "Hello"
 message?.run {
-    print(this.toUpperCase()) // Output: "HELLO"
+    print(this.uppercase()) // Output: "HELLO"
 }
 ```
 
@@ -368,7 +368,7 @@ person.apply {
 // 'also' performs side effects, returns object itself
 val message: String? = "Hello"
 message?.also {
-    print(it.toUpperCase()) // Output: "HELLO"
+    print(it.uppercase()) // Output: "HELLO"
 }
 ```
 
@@ -423,22 +423,22 @@ if (someBoolean) {
 
 ### For Loops
 ```kotlin
-for (i in 0..10) { } // 1 - 10
-for (i in 0 until 10) // 1 - 9
+for (i in 0..10) { } // 0..10 (inclusive)
+for (i in 0 until 10) { } // 0..9 (half-open; or `0..<10` in Kotlin 1.9+)
 (0..10).forEach { }
-for (i in 0 until 10 step 2) // 0, 2, 4, 6, 8
+for (i in 0 until 10 step 2) { } // 0, 2, 4, 6, 8
 ```
 
 ### When Statements
 ```kotlin
+enum class Direction { NORTH, SOUTH, EAST, WEST }
+
 when (direction) {
-    NORTH -> {
+    Direction.NORTH -> {
         print("North")
     }
-    SOUTH -> print("South")
-    EAST, WEST -> print("East or West")
-    "N/A" -> print("Unavailable")
-    else -> print("Invalid Direction")
+    Direction.SOUTH -> print("South")
+    Direction.EAST, Direction.WEST -> print("East or West")
 }
 ```
 

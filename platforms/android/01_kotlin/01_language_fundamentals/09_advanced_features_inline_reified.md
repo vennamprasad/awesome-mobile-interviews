@@ -14,8 +14,8 @@ value class UserId(val id: Long)
 value class Password(val value: String)
 
 // Type safety
-fun getUser(userId: UserId): User { }
-fun setPassword(password: Password) { }
+fun getUser(userId: UserId): User = User(userId)
+fun setPassword(password: Password) {}
 
 // Cannot accidentally mix types
 val userId = UserId(123)
@@ -33,10 +33,9 @@ getUser(userId) // ✅ OK
 // 3. Named types
 
 // Restrictions:
-// - Must have single property
-// - Must be val
-// - Cannot have init block
-// - Cannot extend other classes
+// - Must have single primary constructor val property
+// - Supports `init` blocks and secondary properties/methods (since Kotlin 1.4.30 / 1.5)
+// - Cannot extend other classes (can implement interfaces)
 
 // Use cases:
 @JvmInline
@@ -90,9 +89,11 @@ inline fun <reified T : Activity> Context.startActivity() {
 // Usage
 startActivity<MainActivity>()
 
-// 3. JSON parsing
-inline fun <reified T> String.fromJson(): T {
-    return Gson().fromJson(this, T::class.java)
+// 3. JSON parsing (reuse a shared Gson instance rather than allocating per call;
+//    for generic types like List<User>, use TypeToken)
+val sharedGson = Gson()
+inline fun <reified T> String.fromJson(gson: Gson = sharedGson): T {
+    return gson.fromJson(this, object : com.google.gson.reflect.TypeToken<T>() {}.type)
 }
 
 val user: User = jsonString.fromJson()
@@ -266,13 +267,15 @@ val myRouter = router {
 ```kotlin
 // Regular recursion (stack overflow risk)
 fun factorial(n: Int): Long {
-    return if (n == 1) 1
+    require(n >= 0) { "n must be non-negative" }
+    return if (n <= 1) 1L
     else n * factorial(n - 1) // Not tail recursive
 }
 
 // Tail recursion (last operation is recursive call)
-tailrec fun factorialTail(n: Int, acc: Long = 1): Long {
-    return if (n == 1) acc
+tailrec fun factorialTail(n: Int, acc: Long = 1L): Long {
+    require(n >= 0) { "n must be non-negative" }
+    return if (n <= 1) acc
     else factorialTail(n - 1, n * acc) // Tail recursive
 }
 

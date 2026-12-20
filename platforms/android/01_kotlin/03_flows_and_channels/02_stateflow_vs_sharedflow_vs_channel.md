@@ -4,14 +4,16 @@ Choosing the wrong coroutine stream primitive is one of the most common sources 
 
 ---
 
-### **1. `Flow` (Cold Stream)**
+### **1. Cold streams built with `flow { ... }`**
 - **Use Case:** One-shot asynchronous operations, database queries (`Room`), and network requests.
 - **Execution:** Lazy/cold — the `flow { ... }` block executes **from scratch for each collector** and stops when collection cancels or finishes.
 
 ```kotlin
 class UserRepository(private val api: UserApi) {
+    suspend fun fetchUser(id: String): User = api.fetchUser(id)
+
     fun getUser(id: String): Flow<User> = flow {
-        emit(api.fetchUser(id))
+        emit(fetchUser(id))
     }
 }
 
@@ -34,14 +36,21 @@ class UserViewModel(private val repository: UserRepository) : ViewModel() {
     private val _uiState = MutableStateFlow<UserUiState>(UserUiState.Loading)
     val uiState: StateFlow<UserUiState> = _uiState.asStateFlow()
 
+    private var loadJob: Job? = null
+
+    @androidx.annotation.MainThread
     fun loadUser(id: String) {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             _uiState.value = UserUiState.Loading
             try {
-                _uiState.value = UserUiState.Success(repository.fetchUser(id))
+                val user = repository.fetchUser(id)
+                ensureActive()
+                _uiState.value = UserUiState.Success(user)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()
                 _uiState.value = UserUiState.Error(e.message ?: "Unknown error")
             }
         }
@@ -62,7 +71,7 @@ lifecycleScope.launch {
 ### **3. `SharedFlow` (Hot Multicast Stream)**
 - **Use Case:** Broadcasting events or shared hot streams to **zero or more** active collectors (e.g., repository invalidation signals, multi-subscriber telemetry).
 - **Behavior:**
-  - **No initial value:** Starts empty unless `replay > 0`.
+    - **No initial value:** Even with positive replay capacity, a new `MutableSharedFlow` starts empty.
   - **Replay & Buffering:** Configurable `replay`, `extraBufferCapacity`, and `onBufferOverflow` (`SUSPEND`, `DROP_OLDEST`, `DROP_LATEST`).
   - **No equality deduplication:** Re-emitting the same value emits again.
   - **Subscriber absence hazard:** With default `MutableSharedFlow()` (`replay = 0`, `extraBufferCapacity = 0`), any event emitted while **no collector is active** (for instance, when the app is backgrounded under `repeatOnLifecycle(STARTED)` or mid-configuration change) is **silently dropped**.
@@ -74,7 +83,8 @@ class EventViewModel : ViewModel() {
     val events = _events.asSharedFlow()
 
     fun onSubmitSuccess() {
-        _events.tryEmit(UiEvent.ShowSavedBanner)
+        // Best effort only. A full buffer may reject this banner.
+        if (!_events.tryEmit(UiEvent.ShowSavedBanner)) return
     }
 }
 ```
@@ -85,10 +95,10 @@ class EventViewModel : ViewModel() {
 - **Use Case:** Coroutine-to-coroutine producer/consumer queues (background work pipelines, actor-style queues, or single-consumer UI effect streams consumed via `receiveAsFlow()`).
 - **Behavior:**
   - **1-to-1 delivery:** Each sent element is delivered to **at most one** consumer (unlike `SharedFlow`, which broadcasts to all collectors).
-  - **Buffering when no collector is active:** `Channel(Channel.BUFFERED)` (default capacity 64) or `Channel(Channel.UNLIMITED)` queues items until a consumer collects, instead of dropping them immediately when a UI collector is paused.
+    - **Without a receiver:** A buffered channel queues elements up to its capacity. The default `Channel()` is a rendezvous channel.
   - **Capacity Modes:**
     - `RENDEZVOUS` (0): `send()` suspends until `receive()` is ready.
-    - `BUFFERED` (default 64): Suspends only when the buffer fills.
+        - `BUFFERED` with `SUSPEND` uses 64 slots by default on the JVM, configurable by system property.
     - `CONFLATED` (1, `DROP_OLDEST`): Keeps only the latest unread item.
     - `UNLIMITED`: Unbounded queue (risks OOM if producer outpaces consumer).
 
@@ -111,17 +121,17 @@ class CheckoutViewModel : ViewModel() {
 
 Be careful not to claim that `SharedFlow` or `Channel` guarantees "exact once-and-only-once UI event delivery" in every Android scenario:
 
-1. **Subscriber absence (`SharedFlow`):** With `replay = 0`, events emitted while the Activity/Fragment is `STOPPED` (backgrounded, permission dialog, or recreating) are lost. Raising `replay >= 1` causes **duplicate replay** on every screen rotation!
-2. **`Channel` with `Dispatchers.Main.immediate`:** Collecting a `Channel` inside `repeatOnLifecycle(STARTED)` on `Dispatchers.Main.immediate` prevents losing events while backgrounded (the channel buffers them) and avoids re-delivering already-consumed events on rotation. **However**, if an event is received and dispatched right as the lifecycle transitions or the process is killed before navigation finishes, delivery is not transactional. Multiple simultaneous collectors on `receiveAsFlow()` will also compete for items rather than each receiving every item.
-3. **Configuration Changes:** `ViewModel` survives configuration changes, so `StateFlow` immediately re-emits the current state to the recreated UI without re-running work when combined with `SharingStarted.WhileSubscribed(5_000)`.
+1. **Subscriber absence:** With zero replay and no subscribers, a SharedFlow drops events. Positive replay can repeat an already handled effect for a new subscriber.
+2. **Channel:** Buffering comes from channel capacity. A collector can be cancelled after receiving an item and before handling it. Multiple collectors of `receiveAsFlow()` compete for items.
+3. **Configuration changes:** A retained ViewModel can keep state. With `WhileSubscribed(5_000)`, a gap longer than five seconds can stop upstream work and cause a restart on resubscription.
 4. **Process Recreation (Process Death):** **None** of `Flow`, `StateFlow`, `SharedFlow`, or `Channel` survive OS-initiated process death! Persist critical UI state/drafts in `SavedStateHandle` (for small state) or Room/DataStore (for durable state).
-5. **Google's Recommended Alternative (Events as State):** Whenever feasible (snackbars, banners, error dialogs, navigation state), model events as properties inside `StateFlow<UiState>` (e.g., `userMessages: List<UserMessage>` with an `onMessageShown(id)` callback). State survives configuration changes, cannot be dropped when no collector is active, and integrates cleanly with Compose.
+5. **Events as state:** Keep pending messages with stable IDs in UI state and remove them on acknowledgement. Persist important outcomes separately if they must survive process death.
 
 ---
 
 ### **Comparison Table**
 
-| Feature | `Flow` | `StateFlow` | `SharedFlow` | `Channel` |
+| Feature | `flow { ... }` | `StateFlow` | `SharedFlow` | `Channel` |
 | :--- | :--- | :--- | :--- | :--- |
 | **Stream Type** | Cold | Hot | Hot | Hot (Queue) |
 | **Initial Value** | No | Required | None (`replay` caches past values) | None |

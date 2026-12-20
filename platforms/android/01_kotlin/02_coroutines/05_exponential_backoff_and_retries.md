@@ -18,7 +18,8 @@ suspend fun <T> retryWithExponentialBackoff(
     require(factor.isFinite() && factor >= 1.0)
     var currentDelay = initialDelayMs
 
-    repeat(times - 1) { attempt ->
+    repeat(times - 1) {
+        currentCoroutineContext().ensureActive()
         try {
             return block()
         } catch (e: CancellationException) {
@@ -27,13 +28,14 @@ suspend fun <T> retryWithExponentialBackoff(
             if (!shouldRetry(e)) throw e
             // Full jitter spreads retry storms across clients
             val jitterDelay = Random.nextLong(from = 0L, until = currentDelay + 1L)
-            Log.w("Retry", "Attempt ${attempt + 1} failed; retrying in ${jitterDelay}ms", e)
+            currentCoroutineContext().ensureActive()
             delay(jitterDelay)
             currentDelay = (currentDelay * factor).toLong().coerceAtMost(maxDelayMs)
         }
     }
 
-    return block() // Final attempt: let any failure propagate cleanly
+    currentCoroutineContext().ensureActive()
+    return block()
 }
 ```
 

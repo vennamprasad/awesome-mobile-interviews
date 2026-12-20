@@ -39,8 +39,8 @@ viewModelScope.launch {
 
 ### **3. `coroutineScope` vs `supervisorScope`**
 
-- **`coroutineScope`**: If one child fails, all sibling children are cancelled and the scope rethrows.
-- **`supervisorScope`**: A child's failure does not cancel sibling children. **Important:** calling `deferred.await()` on a failed `async` child still throws that child's exception at the `await()` call site, so wrap `await()` (or `runCatching`) appropriately.
+- **`coroutineScope`** propagates a child’s non-cancellation failure and cancels siblings.
+- **`supervisorScope`** isolates direct child failures. Handle expected errors around each `await()` so one failed result does not escape the block and cancel remaining work.
 
 ```kotlin
 suspend fun loadDashboard(): Dashboard = supervisorScope {
@@ -60,7 +60,7 @@ private inline fun <T> runCatchingExceptCancellation(block: () -> T): Result<T> 
         Result.success(block())
     } catch (e: CancellationException) {
         throw e
-    } catch (e: Throwable) {
+    } catch (e: IOException) { // Only expected network failures use the fallback.
         Result.failure(e)
     }
 ```

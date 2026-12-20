@@ -13,21 +13,25 @@ class SearchViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     @Test
-    fun `search flow emits Idle then Success`() = runTest {
+    fun `search emits loading before the delayed result`() = runTest {
+        val expected = listOf(SearchResult("Kotlin Coroutines"), SearchResult("Kotlin Flows"))
+        val fakeRepository = SearchRepository { expected }
         val viewModel = SearchViewModel(fakeRepository)
+        try {
+            viewModel.uiState.test {
+                assertEquals(SearchUiState.Idle, awaitItem())
+                viewModel.onSearchQueryChanged("kotlin")
+                runCurrent()
+                assertEquals(SearchUiState.Loading, awaitItem())
+                advanceTimeBy(300)
+                runCurrent()
+                val success = awaitItem() as SearchUiState.Success
+                assertEquals(expected, success.results)
 
-        viewModel.uiState.test {
-            assertEquals(SearchUiState.Idle, awaitItem())
-
-            viewModel.onSearchQueryChanged("kotlin")
-            // Advance virtual time past 300ms debounce when using StandardTestDispatcher
-            advanceTimeBy(301)
-
-            assertEquals(SearchUiState.Loading, awaitItem())
-            val success = awaitItem() as SearchUiState.Success
-            assertEquals(listOf("Kotlin Coroutines", "Kotlin Flows"), success.results)
-
-            cancelAndIgnoreRemainingEvents()
+                cancelAndIgnoreRemainingEvents()
+            }
+        } finally {
+            viewModel.viewModelScope.coroutineContext.job.cancelAndJoin()
         }
     }
 }

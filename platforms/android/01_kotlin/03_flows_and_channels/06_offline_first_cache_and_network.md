@@ -21,23 +21,21 @@ class ArticleRepository(
         val cached = dao.getArticle(id)
         emit(Resource.Loading(data = cached))
 
-        try {
+        val refreshError = try {
             val fresh = api.fetchArticle(id)
             dao.insertArticle(fresh)
-            emitAll(
-                dao.observeArticle(id)
-                    .filterNotNull()
-                    .map { Resource.Success(it) }
-            )
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            val errorMessage = e.message ?: "Network error"
-            emitAll(
-                dao.observeArticle(id).map { current ->
-                    Resource.Error(message = errorMessage, data = current)
-                }
-            )
+            null
+        } catch (e: IOException) {
+            currentCoroutineContext().ensureActive()
+            e
+        }
+
+        dao.observeArticle(id).collect { current ->
+            when {
+                refreshError != null -> emit(Resource.Error("Refresh failed", current))
+                current == null -> emit(Resource.Error<Article>("Article unavailable"))
+                else -> emit(Resource.Success(current))
+            }
         }
     }
 }
@@ -52,10 +50,15 @@ class ArticleViewModel(private val repository: ArticleRepository) : ViewModel() 
 
     private var observeJob: Job? = null
 
+    @androidx.annotation.MainThread
     fun loadArticle(id: String) {
         observeJob?.cancel()
         observeJob = viewModelScope.launch {
-            repository.observeArticle(id).collect { resource ->
+            repository.observeArticle(id).catch { error ->
+                if (error is CancellationException) throw error
+                emit(Resource.Error<Article>("Unable to observe article"))
+            }.collect { resource ->
+                currentCoroutineContext().ensureActive()
                 _uiState.value = when (resource) {
                     is Resource.Loading -> ArticleUiState.Loading(cached = resource.data)
                     is Resource.Success -> ArticleUiState.Success(article = resource.data)

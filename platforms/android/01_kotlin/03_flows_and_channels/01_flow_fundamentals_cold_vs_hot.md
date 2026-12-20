@@ -6,7 +6,7 @@
 
 ## 📌 Executive Summary
 
-Kotlin **Flow** is a reactive asynchronous stream library built on top of Kotlin Coroutines. Unlike RxJava, which required complex operators, thread-pool schedulers, and disposable disposals, Kotlin Flow leverages **suspending functions** to provide sequential, non-blocking, and backpressure-resilient data streams.
+Kotlin Flow models asynchronous streams. By default, operators run sequentially in the collecting coroutine. Suspension can slow the producer when the collector is busy. Blocking work still occupies a thread.
 
 ---
 
@@ -25,7 +25,7 @@ Cold Flow (Lazy / On-Demand):
 [ Consumer 2 calls .collect() ] ──> Starts independent execution for Consumer 2
 
 Hot Flow (StateFlow / SharedFlow):
-[ Producer ] ──> (Emits continuously regardless of active collectors)
+[ Shared instance ] ──> (Production depends on the sharing policy)
                        │
        ┌───────────────┴───────────────┐
        ▼                               ▼
@@ -33,11 +33,11 @@ Hot Flow (StateFlow / SharedFlow):
 (Receives broadcast deltas)     (Receives broadcast deltas)
 ```
 
-| Dimension | Cold Flow (`Flow<T>`) | Hot Flow (`StateFlow<T>`, `SharedFlow<T>`) |
+| Dimension | Cold example (`flow { ... }`) | Hot Flow (`StateFlow<T>`, `SharedFlow<T>`) |
 | :--- | :--- | :--- |
-| **Execution Trigger** | Executes **only when collected** (`.collect()`). | Active independently of whether there are subscribers. |
-| **State Storage** | Does not store state. | `StateFlow` stores latest value; `SharedFlow` stores replay buffer. |
-| **Multiple Collectors** | Each collector runs a separate producer execution block. | Broadcasts values to all active collectors simultaneously. |
+| **Execution Trigger** | Starts per collection. | The shared instance exists independently. `WhileSubscribed` can stop and restart upstream work. |
+| **State Storage** | Operators can maintain per-collection state. | `StateFlow` stores the latest value. `SharedFlow` can cache recent emissions. |
+| **Multiple Collectors** | Separate executions. | Collectors can process shared updates at different speeds. |
 | **Unicast vs Multicast** | Unicast (1 producer to 1 consumer). | Multicast (1 producer to many consumers). |
 | **Typical Use Case** | Room Database queries, Network polling requests, File reading. | UI ViewState in ViewModel, One-off Navigation / Snackbar events. |
 
@@ -86,9 +86,9 @@ fun listenToMultipleSensors(): Flow<SensorData> = channelFlow {
 Flow enforces two strict architectural rules:
 
 ### 1. Context Preservation (`flowOn`)
-You cannot change the CoroutineContext inside a `flow {}` builder using `withContext()`:
+You may compute a value inside `withContext`. Return to the builder’s original context before calling `emit`.
 ```kotlin
-// ❌ RUNTIME CRASH: Violates Context Preservation (compiles, throws at collection time)
+// Collect from Main so the switch to IO changes the emission context.
 fun badFlow() = flow {
     withContext(Dispatchers.IO) {
         emit(fetchData()) // IllegalStateException: Flow invariant is violated
@@ -102,7 +102,7 @@ fun goodFlow(): Flow<Data> = flow {
 ```
 
 ### 2. Exception Transparency (`catch`)
-Upstream errors must be caught using the `.catch` operator, not by wrapping `emit()` in a try-catch block:
+Catch expected errors around the operation that can fail, or use `catch` downstream. Never attempt a fallback emission after a downstream collector throws.
 
 ```kotlin
 repository.observeUserData()
@@ -119,7 +119,7 @@ repository.observeUserData()
 
 ## 📱 Android Lifecycle-Safe Collection
 
-Collecting flows naively inside `lifecycleScope.launch` in Android Activities or Fragments is a dangerous memory leak and battery drain:
+Launching a collector in `lifecycleScope` alone can keep it active after the UI stops. Use the Fragment’s `viewLifecycleOwner` for view work.
 - Even when the app is in the background (`onStop`), `lifecycleScope.launch` keeps collecting data!
 - If the flow is observing location or a camera stream, it drains battery while the user isn't even looking at the screen.
 
@@ -133,8 +133,7 @@ class UserProfileActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         lifecycleScope.launch {
-            // repeatOnLifecycle suspends when lifecycle is below STARTED (app backgrounded)
-            // and automatically restarts collection when lifecycle enters STARTED (app foregrounded)
+            // Cancel the child collector below STARTED and relaunch it upon re-entry.
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
                     renderUi(state)

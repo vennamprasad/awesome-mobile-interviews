@@ -3,7 +3,7 @@
 ### Q8. What are data classes and their benefits?
 
 **Answer:**
-Data classes are classes whose main purpose is to hold data. The compiler automatically generates:
+For a data class like the one below, Kotlin derives these members from primary-constructor properties. A copy is shallow. Explicit implementations or final inherited implementations can replace generated equality, hashing or string conversion.
 - `equals()` and `hashCode()`
 - `toString()`
 - `copy()` function
@@ -97,8 +97,8 @@ fun handle(result: Result) = when (result) {
 | Type | Inheritance | Instantiation | Subclasses |
 |------|-------------|---------------|------------|
 | **open** | Can be inherited | Can be instantiated | Anywhere |
-| **abstract** | Must be inherited | Cannot be instantiated | Anywhere |
-| **sealed** | Restricted hierarchy | Cannot be instantiated | Same module & package (Kotlin 1.5+) |
+| **abstract** | Can be extended | Cannot be instantiated | Subject to visibility |
+| **sealed** | Restricted direct hierarchy | Cannot be instantiated | Direct subclasses in the same package and module on JVM (Kotlin 1.5+) |
 
 ---
 
@@ -240,7 +240,7 @@ class Person(override val name: String) : User
 | **Multiple inheritance** | Yes | No (single inheritance) |
 | **Constructors** | No | Yes |
 | **State (properties)** | No backing fields | Yes, can have state |
-| **Access modifiers** | Public only | Any modifier |
+| **Member visibility** | Public by default. Private helpers can have bodies. | Public, internal, protected or private |
 | **Implementation** | Can have default | Can have any |
 
 ```kotlin

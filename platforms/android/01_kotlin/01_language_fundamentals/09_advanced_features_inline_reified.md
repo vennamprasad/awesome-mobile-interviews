@@ -54,7 +54,7 @@ fun distance(meters: Meters): Kilometers {
 ### Q45. What is `reified` type parameter?
 
 **Answer:**
-`reified` allows access to generic type at runtime in inline functions.
+An inline function can use a `reified` type parameter for runtime checks such as `value is T`. For `T = List<String>`, this checks the list type only. Element types remain erased.
 
 ```kotlin
 // Without reified - type erased at runtime
@@ -81,12 +81,12 @@ inline fun <reified T> Any.safeCast(): T? {
 val number: Int? = "123".safeCast() // null
 
 // 2. Starting Activity in Android
-inline fun <reified T : Activity> Context.startActivity() {
+inline fun <reified T : Activity> Activity.startActivity() {
     val intent = Intent(this, T::class.java)
     startActivity(intent)
 }
 
-// Usage
+// Usage inside an Activity
 startActivity<MainActivity>()
 
 // 3. JSON parsing (reuse a shared Gson instance rather than allocating per call;
@@ -267,23 +267,24 @@ val myRouter = router {
 ```kotlin
 // Regular recursion (stack overflow risk)
 fun factorial(n: Int): Long {
-    require(n >= 0) { "n must be non-negative" }
+    require(n in 0..20) { "Expected n in 0..20" }
     return if (n <= 1) 1L
     else n * factorial(n - 1) // Not tail recursive
 }
 
 // Tail recursion (last operation is recursive call)
-tailrec fun factorialTail(n: Int, acc: Long = 1L): Long {
-    require(n >= 0) { "n must be non-negative" }
-    return if (n <= 1) acc
-    else factorialTail(n - 1, n * acc) // Tail recursive
+fun factorialTail(n: Int): Long {
+    require(n in 0..20)
+    tailrec fun loop(k: Int, acc: Long): Long =
+        if (k <= 1) acc else loop(k - 1, k * acc)
+    return loop(n, 1L)
 }
 
 // Compiled to loop:
-fun factorialOptimized(n: Int, acc: Long = 1L): Long {
-    require(n >= 0) { "n must be non-negative" }
+fun factorialOptimized(n: Int): Long {
+    require(n in 0..20)
     var n2 = n
-    var acc2 = acc
+    var acc2 = 1L
     while (true) {
         if (n2 <= 1) return acc2
         else {
@@ -294,9 +295,11 @@ fun factorialOptimized(n: Int, acc: Long = 1L): Long {
 }
 
 // More examples
-tailrec fun sum(n: Int, acc: Int = 0): Int {
-    return if (n == 0) acc
-    else sum(n - 1, acc + n)
+fun sum(n: Int): Long {
+    require(n >= 0)
+    tailrec fun loop(k: Int, acc: Long): Long =
+        if (k == 0) acc else loop(k - 1, acc + k)
+    return loop(n, 0L)
 }
 
 tailrec fun findElement(
@@ -304,6 +307,7 @@ tailrec fun findElement(
     target: Int,
     index: Int = 0
 ): Int? {
+    require(index >= 0)
     return when {
         index >= list.size -> null
         list[index] == target -> index
@@ -314,6 +318,6 @@ tailrec fun findElement(
 // Requirements for tailrec:
 // 1. Last operation must be recursive call
 // 2. Cannot have try-catch around recursive call
-// 3. Cannot be open/override
+// 3. The function must not be open for overriding.
 // 4. Only for functions, not lambdas
 ```

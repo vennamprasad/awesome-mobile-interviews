@@ -7,11 +7,18 @@
 - `catch` propagates cancellation of the collecting coroutine. An upstream operation can independently throw a `CancellationException` while the collector is active. Decide explicitly how to handle that case.
 
 ```kotlin
+// Application-specific result model for this excerpt.
+sealed interface FetchState<out T> {
+    data object Loading : FetchState<Nothing>
+    data class Success<T>(val value: T) : FetchState<T>
+    data class Error(val message: String) : FetchState<Nothing>
+}
+
 class NetworkRepository(private val api: DataApi) {
-    fun fetchDataWithRetry(): Flow<Result<Data>> = flow {
-        emit(Result.Loading)
+    fun fetchDataWithRetry(): Flow<FetchState<Data>> = flow<FetchState<Data>> {
+        emit(FetchState.Loading)
         val data = api.fetchData()
-        emit(Result.Success(data))
+        emit(FetchState.Success(data))
     }
         .retry(3) { cause ->
             val shouldRetry = cause is IOException
@@ -20,7 +27,7 @@ class NetworkRepository(private val api: DataApi) {
         }
         .catch { exception ->
             if (exception is CancellationException) throw exception
-            emit(Result.Error(exception.message ?: "Unknown error"))
+            emit(FetchState.Error(exception.message ?: "Unknown error"))
         }
 
     // Exponential backoff with full jitter using retryWhen

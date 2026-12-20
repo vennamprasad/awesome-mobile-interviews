@@ -2647,19 +2647,19 @@
   },
   {
     "title": "What is Kotlin?",
-    "summary": "What is Kotlin? Kotlin is a modern, statically typed programming language developed by JetBrains. It runs on the Java Virtual Machine (JVM) and can also be compiled to JavaScript or native code. Kotlin is fully interoperable with Java, meaning you can use Kotlin and Java code together in the same project. Key Features of Kotlin - Concise Syntax: Reduces boilerplate code compared to Java - Null Safety: Built-in null safety helps prevent null pointer exceptions - Extension Functions: Allows you to",
+    "summary": "What is Kotlin? Kotlin is a statically typed language developed by JetBrains. It targets the JVM, JavaScript, Native and Wasm. On the JVM, Kotlin and Java can share a project. Check platform types and Java-facing signatures at the boundary. Key Features of Kotlin - Concise Syntax: Reduces boilerplate code compared to Java - Null Safety: Built-in null safety helps prevent null pointer exceptions - Extension Functions: Allows you to extend existing classes with new functionality - Coroutines: Simp",
     "path": "platforms/android/01_kotlin/01_language_fundamentals/01_what_is_kotlin.md",
     "category": "platforms"
   },
   {
     "title": "Kotlin Basics",
-    "summary": "Kotlin Basics Q1. What are the basic data types in Kotlin? Answer: Kotlin has the following basic types: Numbers: - `Byte` (8-bit) - `Short` (16-bit) - `Int` (32-bit) - `Long` (64-bit) - `Float` (32-bit) - `Double` (64-bit) Other: - `Boolean` (true/false) - `Char` (16-bit Unicode character) - `String` (immutable text) Important: At the language syntax level, Kotlin treats all basic types (`Int`, `Boolean`, etc.) uniformly as classes with methods/properties. At compile time on the JVM/ART, non-nu",
+    "summary": "Kotlin Basics Q1. What are the basic data types in Kotlin? Answer: Kotlin has the following basic types: Numbers: - `Byte` (8-bit) - `Short` (16-bit) - `Int` (32-bit) - `Long` (64-bit) - `Float` (32-bit) - `Double` (64-bit) Other: - `Boolean` (true/false) - `Char` (one UTF-16 code unit) - `String` (immutable text) JVM representation: A non-null `Int` can use a primitive `int`. Nullable numbers and generic elements such as those in `List ` normally use boxed representations. --- Q2. What is the d",
     "path": "platforms/android/01_kotlin/01_language_fundamentals/02_basics_syntax_and_types.md",
     "category": "platforms"
   },
   {
     "title": "Object-Oriented Programming",
-    "summary": "Object-Oriented Programming Q8. What are data classes and their benefits? Answer: Data classes are classes whose main purpose is to hold data. The compiler automatically generates: - `equals()` and `hashCode()` - `toString()` - `copy()` function - `componentN()` functions for destructuring Requirements: - Primary constructor must have at least one parameter - All parameters must be `val` or `var` - Cannot be abstract, open, sealed, or inner --- Q9. What is the difference between open, abstract, ",
+    "summary": "Object-Oriented Programming Q8. What are data classes and their benefits? Answer: For a data class like the one below, Kotlin derives these members from primary-constructor properties. A copy is shallow. Explicit implementations or final inherited implementations can replace generated equality, hashing or string conversion. - `equals()` and `hashCode()` - `toString()` - `copy()` function - `componentN()` functions for destructuring Requirements: - Primary constructor must have at least one param",
     "path": "platforms/android/01_kotlin/01_language_fundamentals/03_object_oriented_programming.md",
     "category": "platforms"
   },
@@ -2677,13 +2677,13 @@
   },
   {
     "title": "Collections",
-    "summary": "Collections Q22. What are the different collection types in Kotlin? Answer: Read-Only Collection Interfaces (Not Truly Immutable): Note: `List`, `Set`, and `Map` are read-only interfaces (backed at runtime by mutable implementations such as `Arrays$ArrayList` or `ArrayList`—for truly persistent/immutable collections, use `kotlinx.collections.immutable`). Mutable Collections: Specific Implementations: --- Q23. What are collection operations in Kotlin? Answer: Transformation: Filtering: Aggregatio",
+    "summary": "Collections Q22. What are the different collection types in Kotlin? Answer: Read-Only Collection Interfaces (Not Truly Immutable): `List`, `Set` and `Map` expose read-only operations. Another reference may mutate the backing data. Choose persistent collections when updates should produce new versions. Mutable Collections: Specific Implementations: --- Q23. What are collection operations in Kotlin? Answer: Transformation: Filtering: Aggregation: Grouping: Ordering: --- Q24. What are sequences and",
     "path": "platforms/android/01_kotlin/01_language_fundamentals/06_collections_and_sequences.md",
     "category": "platforms"
   },
   {
     "title": "Generics",
-    "summary": "Generics Q39. What are generics in Kotlin? Answer: Generics allow writing type-safe code that works with any type. --- Q40. What is variance (covariance and contravariance)? Answer: Covariance (`out`) - Producer: Contravariance (`in`) - Consumer: Invariance - Neither: Summary: - `out T` - Covariant - Producer - Can only return T - `in T` - Contravariant - Consumer - Can only accept T - `T` - Invariant - Both - Can do both --- Q41. What are star-projections? Answer: Star-projection (` `) represen",
+    "summary": "Generics Q39. What are generics in Kotlin? Answer: Generics allow writing type-safe code that works with any type. --- Q40. What is variance (covariance and contravariance)? Answer: Covariance (`out`) - Producer: Contravariance (`in`) - Consumer: Invariance - Neither: Summary: - `out T` allows covariant use. An ordinary producer can return `T`. - `in T` allows contravariant use. An ordinary consumer can accept `T`. - `T` - Invariant - Both - Can do both --- Q41. What are star-projections? Answer",
     "path": "platforms/android/01_kotlin/01_language_fundamentals/07_generics_and_variance.md",
     "category": "platforms"
   },
@@ -2695,7 +2695,7 @@
   },
   {
     "title": "Advanced Features",
-    "summary": "Advanced Features Q44. What are inline classes (value classes)? Answer: Value classes wrap a single value and let the compiler use the underlying representation in supported contexts. They can reduce or remove wrapper allocations, but they may still be boxed for generics, nullable types, interfaces, reflection, or platform boundaries. --- Q45. What is `reified` type parameter? Answer: `reified` allows access to generic type at runtime in inline functions. --- Q46. What are sealed interfaces? Ans",
+    "summary": "Advanced Features Q44. What are inline classes (value classes)? Answer: Value classes wrap a single value and let the compiler use the underlying representation in supported contexts. They can reduce or remove wrapper allocations, but they may still be boxed for generics, nullable types, interfaces, reflection, or platform boundaries. --- Q45. What is `reified` type parameter? Answer: An inline function can use a `reified` type parameter for runtime checks such as `value is T`. For `T = List `, ",
     "path": "platforms/android/01_kotlin/01_language_fundamentals/09_advanced_features_inline_reified.md",
     "category": "platforms"
   },
@@ -2719,7 +2719,7 @@
   },
   {
     "title": "2. Sequential vs Parallel Execution",
-    "summary": "2. Sequential vs Parallel Execution Problem : Fetching data from multiple APIs efficiently without losing structured concurrency Sequential (Takes sum of all latencies) : Parallel (Takes max latency of independent calls) : Fan-Out with `awaitAll()` (For Homogeneous Collections) : [!WARNING] Common Bug — Calling `.await()` Inside the Loop: `ids.map { async { api.fetchUser(it) }.await() }` runs sequentially because each iteration suspends on `await()` before the next `async` starts! Always collect",
+    "summary": "2. Sequential vs Parallel Execution Problem : Fetching data from multiple APIs efficiently without losing structured concurrency Sequential (Takes sum of all latencies) : Concurrent requests (with full overlap, elapsed time approaches the slowest call) Fan-Out with `awaitAll()` (For Homogeneous Collections) : [!WARNING] Common Bug — Calling `.await()` Inside the Loop: `ids.map { async { api.fetchUser(it) }.await() }` runs sequentially because each iteration suspends on `await()` before the next ",
     "path": "platforms/android/01_kotlin/02_coroutines/02_sequential_vs_parallel_execution.md",
     "category": "platforms"
   },
@@ -2731,7 +2731,7 @@
   },
   {
     "title": "4. Thread Safety & Race Conditions",
-    "summary": "4. Thread Safety & Race Conditions Problem : Multiple coroutines concurrently reading and mutating shared state ❌ Race Condition (Unsafe) --- ✅ Option 1: `Mutex` (Suspending Mutual Exclusion) - Unlike `synchronized`, `Mutex.withLock` suspends the coroutine instead of blocking the OS thread. - Warning: `Mutex` is non-reentrant —calling a `mutex.withLock` function from inside another `mutex.withLock` on the same `Mutex` causes an immediate deadlock. --- ✅ Option 2: Atomic Primitives (`AtomicIntege",
+    "summary": "4. Thread Safety & Race Conditions Problem : Multiple coroutines concurrently reading and mutating shared state ❌ Race Condition (Unsafe) --- ✅ Option 1: `Mutex` (Suspending Mutual Exclusion) - A contended `Mutex` suspends the waiter. Blocking work inside the critical section can still block its thread. - A mutex is non-reentrant. Reacquiring it in the same coroutine without an owner token can suspend indefinitely. Reusing the same non-null owner token throws. --- ✅ Option 2: Atomic Primitives (",
     "path": "platforms/android/01_kotlin/02_coroutines/04_thread_safety_and_mutex.md",
     "category": "platforms"
   },
@@ -2749,7 +2749,7 @@
   },
   {
     "title": "7. Proper Cancellation Handling",
-    "summary": "7. Proper Cancellation Handling Problem : Coroutines keep doing CPU/IO work after cancellation, or `finally` cleanup skips suspending calls 1. Cooperative Cancellation (`ensureActive()`, `isActive`, `yield()`) Coroutine cancellation is cooperative : a tight CPU loop that never calls a suspending function ignores cancellation unless it checks explicitly. --- 2. Cleanup on Cancellation (`finally` + `withContext(NonCancellable)`) When a coroutine is cancelled, its `Job` enters the Cancelling state.",
+    "summary": "7. Proper Cancellation Handling Problem : Coroutines keep doing CPU/IO work after cancellation, or `finally` cleanup skips suspending calls 1. Cooperative Cancellation (`ensureActive()`, `isActive`, `yield()`) Coroutine cancellation is cooperative : a tight CPU loop that never calls a suspending function ignores cancellation unless it checks explicitly. --- 2. Cleanup on Cancellation (`finally` + `withContext(NonCancellable)`) Cancellation is cooperative. Ordinary cleanup in `finally` can run, b",
     "path": "platforms/android/01_kotlin/02_coroutines/07_proper_cancellation_handling.md",
     "category": "platforms"
   },
@@ -2761,7 +2761,7 @@
   },
   {
     "title": "9. Performance Optimizations & Thread Pool Tuning",
-    "summary": "9. Performance Optimizations & Thread Pool Tuning 1. Choosing `Dispatchers.Default` vs `Dispatchers.IO` & Avoiding Starvation - `Dispatchers.Default` is sized to the number of CPU cores (minimum 2). Never run blocking I/O (`Thread.sleep`, synchronous file/socket reads, `CountDownLatch.await`) on `Dispatchers.Default`, or you will starve CPU-bound coroutines across the entire app. - `Dispatchers.IO` shares underlying OS threads with `Dispatchers.Default` (`kotlinx.coroutines` elasticity expands u",
+    "summary": "9. Performance Optimizations & Thread Pool Tuning 1. Choosing `Dispatchers.Default` vs `Dispatchers.IO` & Avoiding Starvation - `Dispatchers.Default` is sized to the number of CPU cores (minimum 2). Never run blocking I/O (`Thread.sleep`, synchronous file/socket reads, `CountDownLatch.await`) on `Dispatchers.Default`, or you will starve CPU-bound coroutines across the entire app. - On the JVM, `Dispatchers.IO` shares threads with Default. Its default blocking parallelism is the larger of 64 and ",
     "path": "platforms/android/01_kotlin/02_coroutines/09_performance_optimizations.md",
     "category": "platforms"
   },
@@ -2779,13 +2779,13 @@
   },
   {
     "title": "🌊 Kotlin Flow Fundamentals: Cold Streams, Hot Streams & Flow Builders",
-    "summary": "🌊 Kotlin Flow Fundamentals: Cold Streams, Hot Streams & Flow Builders Mastering reactive asynchronous streams in Kotlin: Cold Flows, Hot State, Backpressure, Exception Transparency, and Android Lifecycle Safety. --- 📌 Executive Summary Kotlin Flow is a reactive asynchronous stream library built on top of Kotlin Coroutines. Unlike RxJava, which required complex operators, thread-pool schedulers, and disposable disposals, Kotlin Flow leverages suspending functions to provide sequential, non-blocki",
+    "summary": "🌊 Kotlin Flow Fundamentals: Cold Streams, Hot Streams & Flow Builders Mastering reactive asynchronous streams in Kotlin: Cold Flows, Hot State, Backpressure, Exception Transparency, and Android Lifecycle Safety. --- 📌 Executive Summary Kotlin Flow models asynchronous streams. By default, operators run sequentially in the collecting coroutine. Suspension can slow the producer when the collector is busy. Blocking work still occupies a thread. --- ❄️ Cold Streams vs. 🔥 Hot Streams Understanding the",
     "path": "platforms/android/01_kotlin/03_flows_and_channels/01_flow_fundamentals_cold_vs_hot.md",
     "category": "platforms"
   },
   {
     "title": "1. Flow vs StateFlow vs SharedFlow vs Channel — When to Use What",
-    "summary": "1. Flow vs StateFlow vs SharedFlow vs Channel — When to Use What Choosing the wrong coroutine stream primitive is one of the most common sources of dropped UI events, duplicate side effects on rotation, and background collection bugs on Android. --- 1. `Flow` (Cold Stream) - Use Case: One-shot asynchronous operations, database queries (`Room`), and network requests. - Execution: Lazy/cold — the `flow { ... }` block executes from scratch for each collector and stops when collection cancels or fin",
+    "summary": "1. Flow vs StateFlow vs SharedFlow vs Channel — When to Use What Choosing the wrong coroutine stream primitive is one of the most common sources of dropped UI events, duplicate side effects on rotation, and background collection bugs on Android. --- 1. Cold streams built with `flow { ... }` - Use Case: One-shot asynchronous operations, database queries (`Room`), and network requests. - Execution: Lazy/cold — the `flow { ... }` block executes from scratch for each collector and stops when collect",
     "path": "platforms/android/01_kotlin/03_flows_and_channels/02_stateflow_vs_sharedflow_vs_channel.md",
     "category": "platforms"
   },
@@ -2803,7 +2803,7 @@
   },
   {
     "title": "5. Reactive Pagination with Flows",
-    "summary": "5. Reactive Pagination with Flows Problem : Load pages incrementally without duplicate page requests, `refresh()` races, or wiping existing items on error Safe Cursor / Page Pagination in `ViewModel` Using Jetpack `PagingSource` (Recommended for Large Offline-First Lists) For production lists backed by Room + network, use Jetpack Paging 3 (`PagingSource` + `RemoteMediator`) and cache in `viewModelScope`:",
+    "summary": "5. Reactive Pagination with Flows Problem : Load pages incrementally without duplicate page requests, `refresh()` races, or wiping existing items on error Cursor pagination in a ViewModel This excerpt confines all entry points to Main. Refresh supersedes a page load. While a refresh is active, additional refresh taps are ignored. The API returns a nullable next cursor. Using Jetpack `PagingSource` (Recommended for Large Offline-First Lists) For Room plus network, supply a configured `RemoteMedia",
     "path": "platforms/android/01_kotlin/03_flows_and_channels/05_reactive_pagination.md",
     "category": "platforms"
   },
@@ -2815,7 +2815,7 @@
   },
   {
     "title": "7. Combining Multiple Flows",
-    "summary": "7. Combining Multiple Flows Problem : Merge state or emissions from multiple independent data streams 1. `combine` (Recomputes whenever ANY upstream emits after all have emitted once) Once every input flow has produced at least one value, `combine` triggers the transform on every subsequent emission from any flow using the latest values of the others. 2. `zip` (Pairs 1-to-1 emissions in lockstep) Waits until both flows emit a fresh pair and completes as soon as the shorter flow finishes: 3. `mer",
+    "summary": "7. Combining Multiple Flows Problem : Merge state or emissions from multiple independent data streams 1. `combine` (Latest values from all sources) After every source has emitted, `combine` uses the most recent value of each source. Concurrent or conflated updates can skip intermediate combinations. 2. `zip` (Pairs 1-to-1 emissions in lockstep) Waits until both flows emit a fresh pair and completes as soon as the shorter flow finishes: 3. `merge` (Interleaves emissions as they arrive) Combines m",
     "path": "platforms/android/01_kotlin/03_flows_and_channels/07_combining_multiple_flows.md",
     "category": "platforms"
   },
@@ -2839,7 +2839,7 @@
   },
   {
     "title": "11. Production Patterns & Staff-Level Interview Scenarios",
-    "summary": "11. Production Patterns & Staff-Level Interview Scenarios Pattern 1: Loading States Without Duplicate Collector Leaks Calling `repository.getNews().collect { ... }` inside an unguarded `loadNews()` function starts a brand-new concurrent collector on every button tap or retry! Cancel the previous job (or drive loading via a `MutableSharedFlow`/`StateFlow` trigger + `flatMapLatest`). --- Pattern 2: One-Time Navigation / Checkout Events (With Caveats) Using a bare `MutableSharedFlow ()` (`replay = ",
+    "summary": "11. Production Patterns & Staff-Level Interview Scenarios Pattern 1: Loading States Without Duplicate Collector Leaks Calling `repository.getNews().collect { ... }` inside an unguarded `loadNews()` function starts a brand-new concurrent collector on every button tap or retry! Cancel the previous job (or drive loading via a `MutableSharedFlow`/`StateFlow` trigger + `flatMapLatest`). --- Pattern 2: One-Time Navigation / Checkout Events (With Caveats) A buffered channel can deliver a transient UI h",
     "path": "platforms/android/01_kotlin/03_flows_and_channels/11_production_patterns_and_interviews.md",
     "category": "platforms"
   },
@@ -2851,7 +2851,7 @@
   },
   {
     "title": "⚡ Kotlin Cheatsheet",
-    "summary": "⚡ Kotlin Cheatsheet Quick Reference for Android Developers Note: A comprehensive guide to Kotlin syntax and features. Kotlin Cheatsheet --- First Kotlin program Comments Data types Mutability Numbers Static Fields Strings Booleans Ranges Null Safety Nullable properties Safe Operator Checking for null Elvis Operator Safe Casts Collections Creation Accessing Iterating Maps Mutability Filtering & Searching Functions Parameters & Return Types Default Parameters Named Parameters Higher Order Function",
+    "summary": "⚡ Kotlin Cheatsheet Quick Reference for Android Developers Read the blocks as independent Kotlin/JVM excerpts. Place executable statements inside a function. Examples use illustrative app types and variables where the focus is syntax. Kotlin Cheatsheet --- First Kotlin program Comments Data types Mutability Numbers Static Fields Strings Booleans Ranges Null Safety Nullable properties Safe Operator Checking for null Elvis Operator Safe Casts Collections Creation Accessing Iterating Maps Mutabilit",
     "path": "platforms/android/01_kotlin/04_cheatsheet.md",
     "category": "platforms"
   },
@@ -2863,7 +2863,7 @@
   },
   {
     "title": "💜 Kotlin Mastery for Android & Mobile Engineers",
-    "summary": "💜 Kotlin Mastery for Android & Mobile Engineers A practical curriculum for Kotlin: Language Internals, Advanced Coroutines, Reactive Asynchronous Flows, and Interview Coding Patterns. Kotlin Coroutines Flows --- 📖 Module Catalog Submodule Description Link :--- :--- :--- 01. Language Fundamentals 10-chapter deep-dive into language fundamentals, OOP, null safety, lambdas, collections, generics, delegation, and modern best practices. 01. Language Fundamentals 02. Coroutines Concurrency 10-part mast",
+    "summary": "💜 Kotlin Mastery for Android & Mobile Engineers A practical curriculum for Kotlin: Language Internals, Advanced Coroutines, Reactive Asynchronous Flows, and Interview Coding Patterns. Kotlin Coroutines Flows Examples target Kotlin/JVM 1.9+ on Android. Treat each example as a separate excerpt unless it explicitly builds on another. Imports, app models, layouts and repository implementations may be omitted. Test excerpts assume the indicated test libraries and fixtures. --- 📖 Module Catalog Submod",
     "path": "platforms/android/01_kotlin/README.md",
     "category": "platforms"
   },

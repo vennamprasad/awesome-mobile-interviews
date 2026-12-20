@@ -9,9 +9,17 @@ Placing `.filter { it.length >= 3 }` **before** `.flatMapLatest { ... }` causes 
 2. **In-flight network requests are not cancelled:** Because `""` and `"ko"` are filtered out before reaching `flatMapLatest`, any still-running `"kotlin"` request continues executing instead of being cancelled.
 3. **Broken `distinctUntilChanged()`:** Searching `"kotlin"`, clearing to `""`, and typing `"kotlin"` again produces two consecutive `"kotlin"` emissions after `.filter`—so `.distinctUntilChanged()` suppresses the second search.
 
-### **Production Solution (Kotlin Flow + Sealed UI State + Lifecycle-Aware Collection)**
+### **Search example (Kotlin Flow + sealed UI state + lifecycle-aware collection)**
+
+The UI and dependency injection snippets are excerpts. The repository below returns the same domain model used by the Turbine example.
 
 ```kotlin
+data class SearchResult(val title: String)
+
+fun interface SearchRepository {
+    suspend fun search(query: String): List<SearchResult>
+}
+
 sealed interface SearchUiState {
     data object Idle : SearchUiState
     data object Loading : SearchUiState
@@ -34,7 +42,7 @@ class SearchViewModel(
             if (query.length < MIN_QUERY_LENGTH) {
                 flowOf(SearchUiState.Idle)
             } else {
-                flow {
+                flow<SearchUiState> {
                     emit(SearchUiState.Loading)
                     delay(SEARCH_DEBOUNCE_MS)
                     val results = searchRepository.search(query)

@@ -8,7 +8,7 @@ Every coroutine runs in a **`CoroutineScope`** backed by a **`CoroutineContext`*
 - **`CoroutineName`:** Optional debugging name.
 - **`CoroutineExceptionHandler`:** Handles uncaught exceptions in root `launch` coroutines.
 
-**Structured concurrency** guarantees that a parent scope/job cannot complete until all its children complete, cancelling a parent automatically cancels all descendants, and an uncaught child failure cancels the parent (unless supervised via `SupervisorJob` or `supervisorScope`).
+A parent waits for its children to finish and propagates cancellation downwards. A child failure other than `CancellationException` normally cancels its parent. Supervision isolates failures of direct children.
 
 ---
 
@@ -17,11 +17,18 @@ Every coroutine runs in a **`CoroutineScope`** backed by a **`CoroutineContext`*
 ### `viewModelScope` (Android)
 - The default Android `viewModelScope` uses `SupervisorJob() + Dispatchers.Main.immediate`. Clearing the ViewModel cancels that scope before invoking `onCleared()`.
 ```kotlin
+// ViewModel excerpt. The repository throws IOException for expected network failures.
 class MyViewModel(private val repository: UserRepository) : ViewModel() {
     fun load() {
         viewModelScope.launch {
-            val data = repository.fetchData()
-            _uiState.value = data
+            try {
+                val data = repository.fetchData()
+                ensureActive()
+                _uiState.value = data
+            } catch (failure: IOException) {
+                ensureActive()
+                Log.w("MyViewModel", "Load failed", failure)
+            }
         }
     }
 }
@@ -56,7 +63,7 @@ fun main() = runBlocking {
 ```
 
 ### `GlobalScope` (Avoid in App Code)
-- Bound to no `Job` or lifecycle (`EmptyCoroutineContext`). Marked `@DelicateCoroutinesApi` because coroutines launched on it outlive screens, leak memory, and break structured concurrency. Prefer `viewModelScope`, `lifecycleScope`, or an application-scoped `CoroutineScope(SupervisorJob() + Dispatchers.Default)` injected via DI.
+`GlobalScope` has no parent job. Work can outlive the screen that started it. Prefer a managed scope with a clear cancellation owner.
 
 ---
 
@@ -66,7 +73,7 @@ fun main() = runBlocking {
 | :--- | :--- | :--- |
 | **`Dispatchers.Main`** | Android UI Looper thread | Updating Views / Compose state |
 | **`Dispatchers.Main.immediate`** | Executes immediately if already on Main thread | Default for `viewModelScope` and `lifecycleScope` (avoids extra frame dispatch) |
-| **`Dispatchers.IO`** | Elastic pool (min 64 threads or core count) | Blocking disk/file I/O, Room/SQLite, legacy blocking network APIs |
+| **`Dispatchers.IO`** | JVM blocking-work parallelism defaults to the larger of 64 and the processor count. Threads are shared with Default. | Blocking file, database or socket calls |
 | **`Dispatchers.Default`** | CPU-core-sized pool (min 2 threads) | CPU-bound work (JSON parsing, sorting, bitmap math, diffing) |
 | **`Dispatchers.Unconfined`** | Starts in caller thread, resumes in whichever thread the suspending function resumes it on | Specialized framework/testing use only; avoid in production business logic |
 
@@ -96,7 +103,7 @@ suspend fun demoCancellation() = coroutineScope {
 
 ### `withTimeout` / `withTimeoutOrNull`
 - `withTimeout(ms)` cancels the block and throws `TimeoutCancellationException` (a subclass of `CancellationException`) if exceeded.
-- `withTimeoutOrNull(ms)` returns `null` instead of throwing, which is often safer when timeouts shouldn't abort the calling coroutine with an exception (`TimeoutCancellationException` cancels the failing `withTimeout`/calling coroutine, not an enclosing parent `CoroutineScope`).
+- `withTimeoutOrNull(ms)` returns `null` on its own timeout. Both forms request cooperative cancellation. Catching a local timeout does not itself cancel the surrounding job. External cancellation still propagates.
 
 ```kotlin
 val result = withTimeoutOrNull(1_300L) {
@@ -108,7 +115,7 @@ val result = withTimeoutOrNull(1_300L) {
 
 ## 6. `async` / `await` Inside `coroutineScope`
 
-Always launch parallel `async` children inside a `coroutineScope` (or `supervisorScope`) so structured concurrency cleans up siblings if one fails or the caller is cancelled:
+Use `coroutineScope` when one child failure should cancel its siblings. Use `supervisorScope` for independent children and handle their failures individually. If an exception escapes the supervisor block, its remaining children are cancelled.
 
 ```kotlin
 suspend fun loadSummary(): Summary = coroutineScope {
@@ -124,5 +131,5 @@ suspend fun loadSummary(): Summary = coroutineScope {
 
 1. **Avoid `GlobalScope` and unparented `CoroutineScope(Job())`:** Always tie coroutines to a managed lifecycle scope.
 2. **Switch dispatchers inside `suspend` functions:** Repository/data sources should be **main-safe** via `withContext(Dispatchers.IO)` or `withContext(Dispatchers.Default)` rather than forcing callers to remember dispatchers.
-3. **Understand exception rules:** `CoroutineExceptionHandler` only handles uncaught exceptions in **root `launch`** coroutines—it does **not** catch exceptions thrown by `async` (those surface on `await()` or cancel the parent `Job`) or nested child coroutines.
+3. **Understand exception rules:** A `CoroutineExceptionHandler` can report uncaught failures from root or directly supervised `launch` coroutines. Regular children delegate to their parent. `async` exposes failure through its deferred and may also cancel a regular parent.
 4. **Never swallow `CancellationException`:** In `catch (e: Exception)` blocks, always check `if (e is CancellationException) throw e`.

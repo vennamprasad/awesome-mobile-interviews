@@ -1,6 +1,6 @@
 # ⚡ Kotlin Cheatsheet
 > **Quick Reference for Android Developers**
-> **Note:** A comprehensive guide to Kotlin syntax and features.
+> Read the blocks as independent Kotlin/JVM excerpts. Place executable statements inside a function. Examples use illustrative app types and variables where the focus is syntax.
 
 ![Kotlin](https://img.shields.io/badge/Language-Kotlin-7F52FF?style=for-the-badge&logo=kotlin&logoColor=white)
 ![Cheatsheet](https://img.shields.io/badge/Type-Cheatsheet-blue?style=for-the-badge)
@@ -70,7 +70,7 @@ val floatNum = 10.0F
 ```kotlin
 class Person {
     companion object {
-        val NAME_KEY = "name_key"
+        const val NAME_KEY = "name_key"
     }
 }
 
@@ -197,11 +197,11 @@ faceCards["Ace"] = 1
 
 ### Mutability
 ```kotlin
-val immutableList = listOf(1, 2, 3)
-val mutableList = immutableList.toMutableList()
+val readOnlyList = listOf(1, 2, 3)
+val mutableList = readOnlyList.toMutableList()
 
-val immutableMap = mapOf("Jack" to 11, "Queen" to 12, "King" to 13)
-val mutableMap = immutableMap.toMutableMap()
+val readOnlyMap = mapOf("Jack" to 11, "Queen" to 12, "King" to 13)
+val mutableMap = readOnlyMap.toMutableMap()
 ```
 
 ### Filtering & Searching
@@ -219,6 +219,8 @@ val fullMenu = objList.map { "${it.name} - $${it.detail}" }
 
 ### Parameters & Return Types
 ```kotlin
+data class Person(val name: String)
+
 fun printName() {
     print("Adam")
 }
@@ -231,8 +233,9 @@ fun getGreeting(person: Person): String {
     return "Hello, ${person.name}"
 }
 
-fun getGreeting(person: Person): String = "Hello, ${person.name}"
-fun getGreeting(person: Person) = "Hello, ${person.name}"
+// Alternative bodies for the same signature. Choose one definition.
+// fun getGreeting(person: Person): String = "Hello, ${person.name}"
+// fun getGreeting(person: Person) = "Hello, ${person.name}"
 ```
 
 ### Default Parameters
@@ -278,15 +281,14 @@ val square: (Int) -> Int = { it * it }
 
 ### Static Functions (Companion Object)
 ```kotlin
-class Fragment(val args: Bundle) {
+class Label private constructor(val text: String) {
     companion object {
-        fun newInstance(args: Bundle): Fragment {
-            return Fragment(args)
-        }
+        @JvmStatic // Also generate a static method on Label for Java callers.
+        fun create(text: String): Label = Label(text)
     }
 }
 
-val fragment = Fragment.newInstance(args)
+val label = Label.create("Welcome")
 ```
 
 ### Extension Functions
@@ -390,8 +392,8 @@ class Person(val name: String) {
     }
 }
 
-// Above can be replaced with default params
-class Person(val name: String, val age: Int? = null)
+// Alternative preserving private storage without redeclaring Person.
+class PersonWithDefaults(val name: String, private val age: Int? = null)
 ```
 
 ### Inheritance & Implementation
@@ -457,7 +459,8 @@ do {
 
 ### Objects & Lists
 ```kotlin
-val person = Person("Adam", 100)
+data class Entry(val name: String, val age: Int)
+val person = Entry("Adam", 100)
 val (name, age) = person
 
 val pair = Pair(1, 2)

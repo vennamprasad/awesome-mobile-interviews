@@ -9,8 +9,12 @@ class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() 
     private val _uiState = MutableStateFlow<ProfileUiState>(ProfileUiState.Loading)
     val uiState = _uiState.asStateFlow()
 
+    private var profileJob: Job? = null
+
+    @androidx.annotation.MainThread
     fun loadProfile(userId: String) {
-        viewModelScope.launch {
+        profileJob?.cancel()
+        profileJob = viewModelScope.launch {
             _uiState.value = ProfileUiState.Loading
             try {
                 coroutineScope {
@@ -18,15 +22,18 @@ class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() 
                     val postsDeferred = async { repository.fetchPosts(userId) }
                     val followersDeferred = async { repository.fetchFollowers(userId) }
 
-                    _uiState.value = ProfileUiState.Success(
+                    val result = ProfileUiState.Success(
                         user = userDeferred.await(),
                         posts = postsDeferred.await(),
                         followers = followersDeferred.await()
                     )
+                    ensureActive()
+                    _uiState.value = result
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()
                 _uiState.value = ProfileUiState.Error(e.message ?: "Unknown error")
             }
         }
@@ -46,7 +53,7 @@ class ProfileViewModel(private val repository: ProfileRepository) : ViewModel() 
 
 **❌ Common Bug:** Calling `refreshJob?.cancel()` immediately followed by launching a new job creates a race: the cancelled job's `finally { _isRefreshing.value = false }` can execute *after* the new job sets `_isRefreshing.value = true`!
 
-**✅ Safe Fix (`cancelAndJoin()` or Generation Token):**
+**Single-flight alternative:** Ignore additional refresh taps while a request is active. Call this method on Main. Use a generation token if newer requests must supersede older ones.
 ```kotlin
 class FeedViewModel(private val repository: FeedRepository) : ViewModel() {
     private val _isRefreshing = MutableStateFlow(false)
@@ -55,15 +62,19 @@ class FeedViewModel(private val repository: FeedRepository) : ViewModel() {
     private val _feedData = MutableStateFlow<List<FeedItem>>(emptyList())
     val feedData = _feedData.asStateFlow()
 
-    private var refreshJob: Job? = null
-
+    // Main-thread callers share the refreshing flag.
+    @androidx.annotation.MainThread
     fun refresh() {
-        val previousJob = refreshJob
-        refreshJob = viewModelScope.launch {
-            previousJob?.cancelAndJoin() // Wait until old job's finally finishes
-            _isRefreshing.value = true
+        if (_isRefreshing.value) return
+        _isRefreshing.value = true
+        viewModelScope.launch {
             try {
-                _feedData.value = repository.fetchLatestFeed()
+                val latest = repository.fetchLatestFeed()
+                ensureActive()
+                _feedData.value = latest
+            } catch (failure: IOException) {
+                ensureActive()
+                Log.w("Feed", "Refresh failed. Keeping previous data.", failure)
             } finally {
                 _isRefreshing.value = false
             }

@@ -5,10 +5,10 @@ Calling `repository.getNews().collect { ... }` inside an unguarded `loadNews()` 
 
 ```kotlin
 sealed interface UiState<out T> {
-    data object Idle : UiState<Nothing>()
-    data object Loading : UiState<Nothing>()
-    data class Success<T>(val data: T) : UiState<T>()
-    data class Error(val message: String) : UiState<Nothing>()
+    data object Idle : UiState<Nothing>
+    data object Loading : UiState<Nothing>
+    data class Success<T>(val data: T) : UiState<T>
+    data class Error(val message: String) : UiState<Nothing>
 }
 
 class NewsViewModel(private val repository: NewsRepository) : ViewModel() {
@@ -32,23 +32,33 @@ class NewsViewModel(private val repository: NewsRepository) : ViewModel() {
 ---
 
 ### **Pattern 2: One-Time Navigation / Checkout Events (With Caveats)**
-Using a bare `MutableSharedFlow<CheckoutEvent>()` (`replay = 0`) drops events emitted while the UI is backgrounded (`repeatOnLifecycle(STARTED)`). For single-screen events, either **model the event inside `StateFlow`** or use a **`Channel(Channel.BUFFERED)`** consumed on `Dispatchers.Main.immediate`:
+A buffered channel can deliver a transient UI hint to one receiver. Keep authoritative payment status in durable state and reconcile uncertain results before retrying. The excerpt assumes an idempotent repository operation for the current order. A missing UI event does not imply a failed payment.
 
 ```kotlin
+// This example assumes charge() returns a String order ID or throws IOException.
+sealed interface CheckoutEffect {
+    data class PaymentSuccess(val orderId: String) : CheckoutEffect
+    data object StatusUnknown : CheckoutEffect
+}
+
 class CheckoutViewModel(private val paymentRepository: PaymentRepository) : ViewModel() {
     private val _checkoutEffects = Channel<CheckoutEffect>(Channel.BUFFERED)
     val checkoutEffects = _checkoutEffects.receiveAsFlow()
 
+    private var paymentJob: Job? = null
+
+    @androidx.annotation.MainThread
     fun processPayment() {
-        viewModelScope.launch {
-            try {
-                val orderId = paymentRepository.charge()
-                _checkoutEffects.send(CheckoutEffect.PaymentSuccess(orderId))
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _checkoutEffects.send(CheckoutEffect.PaymentFailed(e.message))
+        if (paymentJob?.isActive == true) return
+        paymentJob = viewModelScope.launch {
+            val orderId = try {
+                paymentRepository.charge()
+            } catch (e: IOException) {
+                ensureActive()
+                _checkoutEffects.send(CheckoutEffect.StatusUnknown)
+                return@launch
             }
+            _checkoutEffects.send(CheckoutEffect.PaymentSuccess(orderId))
         }
     }
 }
@@ -59,6 +69,9 @@ class CheckoutViewModel(private val paymentRepository: PaymentRepository) : View
 ### **Pattern 3: Reactive Form Validation**
 
 ```kotlin
+// Basic syntax check only. Account verification belongs on the server.
+private fun String.isValidEmail() = android.util.Patterns.EMAIL_ADDRESS.matcher(this).matches()
+
 class LoginViewModel : ViewModel() {
     val email = MutableStateFlow("")
     val password = MutableStateFlow("")
@@ -88,4 +101,4 @@ class LoginViewModel : ViewModel() {
 2. **Why does `StateFlow` conflate updates, and when does that cause bugs?**
    `StateFlow` only emits when `!old.equals(new)` and drops intermediate values for slow collectors. Never emit transient events (like snackbars) via a `StateFlow<Event?>` without explicit acknowledgment/IDs—if two errors occur before recomposition, or an error is overwritten immediately, one is lost.
 3. **Why is `SharingStarted.WhileSubscribed(5_000)` recommended over `Eagerly` or `Lazily`?**
-   `WhileSubscribed(5_000)` keeps the upstream flow alive for 5 seconds after the last subscriber disconnects (surviving brief screen rotation without restarting the API/DB call) while still shutting down expensive work when the user backgrounds the app.
+    `WhileSubscribed(5_000)` waits five seconds after the last subscriber leaves. A new subscriber during that window avoids a restart. Other active subscribers can keep the producer running.

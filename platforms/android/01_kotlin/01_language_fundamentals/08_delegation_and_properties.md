@@ -6,6 +6,8 @@
 Delegation allows property getters/setters to be handled by another object.
 
 ```kotlin
+import kotlin.reflect.KProperty
+
 class Delegate(private var storedValue: String = "initial") {
     operator fun getValue(thisRef: Any?, property: KProperty<*>): String {
         return "$storedValue (via ${property.name})"
@@ -38,7 +40,7 @@ val heavyObject by lazy {
 
 **observable:**
 ```kotlin
-var name: String by Delegates.observable("initial") { prop, old, new ->
+var name: String by kotlin.properties.Delegates.observable("initial") { prop, old, new ->
     println("${prop.name}: $old -> $new")
 }
 
@@ -47,7 +49,7 @@ name = "new value" // name: initial -> new value
 
 **vetoable:**
 ```kotlin
-var age: Int by Delegates.vetoable(0) { prop, old, new ->
+var age: Int by kotlin.properties.Delegates.vetoable(0) { _, _, new ->
     new >= 0 // Veto if negative
 }
 
@@ -57,7 +59,7 @@ age = -5 // Vetoed, stays 25
 
 **notNull:**
 ```kotlin
-var nonNull: String by Delegates.notNull()
+var nonNull: String by kotlin.properties.Delegates.notNull()
 // println(nonNull) // ❌ Throws exception
 nonNull = "value"
 println(nonNull) // OK
@@ -120,8 +122,14 @@ class DatabaseRepository : Repository {
 class CachedRepository(
     private val repository: Repository
 ) : Repository by repository {
-    @Volatile
+    // All access must go through this wrapper. Both operations use the same JVM monitor.
     private var cache: List<String>? = null
+
+    @Synchronized
+    override fun save(item: String) {
+        cache = null
+        repository.save(item)
+    }
 
     @Synchronized
     override fun findAll(): List<String> {

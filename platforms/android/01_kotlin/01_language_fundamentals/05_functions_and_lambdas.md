@@ -6,7 +6,7 @@
 Extension functions allow adding new functions to existing classes without modifying them.
 
 ```kotlin
-// Extension function
+// Illustrative extension. This punctuation check does not validate an address.
 fun String.isEmail(): Boolean {
     return contains("@") && contains(".")
 }
@@ -162,13 +162,13 @@ fun regularFunction(block: () -> Unit) {
     block()
 }
 
-// Inline function (no call overhead)
+// Inline function (can remove call overhead)
 inline fun inlineFunction(block: () -> Unit) {
     block()
 }
 
 // Benefits:
-// 1. Performance - no function call overhead
+// 1. Can reduce call or allocation overhead
 // 2. Can use reified type parameters
 // 3. Allow non-local returns
 
@@ -201,11 +201,12 @@ inline fun bar(crossinline block: () -> Unit) {
     val runnable = Runnable {
         block() // Cannot use non-local return
     }
+    runnable.run() // Invoke on this thread
 }
 ```
 
 **When to use inline:**
-- Higher-order functions that take lambda parameters (eliminates `FunctionN` object allocations and enables non-local returns)
+- Higher-order functions with eligible lambdas. Inlining can reduce allocation and permit non-local returns unless restricted by `crossinline` or `noinline`.
 - When you need `reified` type parameters
 - Note: Do **not** mark functions without lambda or `reified` parameters `inline`—the compiler warns about negligible impact, and the JVM/ART JIT already inlines small hot methods.
 

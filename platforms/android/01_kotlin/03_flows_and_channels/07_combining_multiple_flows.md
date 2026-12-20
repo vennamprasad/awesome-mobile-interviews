@@ -2,8 +2,8 @@
 
 ### **Problem**: Merge state or emissions from multiple independent data streams
 
-### **1. `combine` (Recomputes whenever ANY upstream emits after all have emitted once)**
-Once every input flow has produced at least one value, `combine` triggers the transform on **every** subsequent emission from any flow using the latest values of the others.
+### **1. `combine` (Latest values from all sources)**
+After every source has emitted, `combine` uses the most recent value of each source. Concurrent or conflated updates can skip intermediate combinations.
 
 ```kotlin
 class DashboardViewModel(repository: DashboardRepository) : ViewModel() {

@@ -32,21 +32,20 @@ class ArticleRepository(
             emit(SyncResult.Data(cached, isStale = true))
         }
 
-        try {
+        val refreshFailure = try {
             val fresh = api.fetchArticle(id)
             dao.insertArticle(fresh)
-            emitAll(dao.observeArticle(id).filterNotNull().map { SyncResult.Data(it, isStale = false) })
-        } catch (e: CancellationException) {
-            throw e // Always rethrow coroutine cancellation
-        } catch (e: Exception) {
-            if (cached == null) {
-                emit(SyncResult.Error(e))
-            } else {
-                // Keep observing local cache updates and surface non-fatal sync error if needed
-                Log.w("ArticleRepo", "Background refresh failed; serving cached article", e)
-                emitAll(dao.observeArticle(id).filterNotNull().map { SyncResult.Data(it, isStale = true) })
-            }
+            null
+        } catch (e: IOException) {
+            currentCoroutineContext().ensureActive()
+            e
         }
+
+        // Keep every emission outside the refresh catch. Database failures propagate upstream of the UI.
+        if (refreshFailure != null) emit(SyncResult.Error(refreshFailure))
+        emitAll(dao.observeArticle(id).filterNotNull().map {
+            SyncResult.Data(it, isStale = refreshFailure != null)
+        })
     }
 }
 ```

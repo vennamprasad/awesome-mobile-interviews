@@ -18,8 +18,8 @@ class Counter(private val scope: CoroutineScope) {
 ---
 
 ### **✅ Option 1: `Mutex` (Suspending Mutual Exclusion)**
-- Unlike `synchronized`, `Mutex.withLock` **suspends** the coroutine instead of blocking the OS thread.
-- **Warning:** `Mutex` is **non-reentrant**—calling a `mutex.withLock` function from inside another `mutex.withLock` on the same `Mutex` causes an immediate deadlock.
+- A contended `Mutex` suspends the waiter. Blocking work inside the critical section can still block its thread.
+- A mutex is non-reentrant. Reacquiring it in the same coroutine without an owner token can suspend indefinitely. Reusing the same non-null owner token throws.
 
 ```kotlin
 class SafeCounter {
@@ -39,8 +39,8 @@ class SafeCounter {
 ---
 
 ### **✅ Option 2: Atomic Primitives (`AtomicInteger`, `StateFlow.update`)**
-- Lock-free Compare-And-Swap (CAS) for single variables or immutable state objects.
-- In ViewModels, prefer `MutableStateFlow.update { current -> ... }` over `_state.value = _state.value.copy(...)` so concurrent updates never overwrite each other.
+- `AtomicInteger` supports atomic counter operations. `MutableStateFlow` uses internal locking for thread safety.
+- Use `update` for atomic read-modify-write. Its function can run more than once under contention, so keep side effects outside it.
 
 ```kotlin
 class AtomicCounter {

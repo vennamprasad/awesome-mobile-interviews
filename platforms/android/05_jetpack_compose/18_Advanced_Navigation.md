@@ -3,7 +3,7 @@
 ### 57. How to implement Type-Safe Nested Navigation?
 
 **Answer:**
-With Navigation 2.8+, annotate both nested graph containers and leaf destinations with `@Serializable` and group sub-graphs using `navigation<GraphRoute>(startDestination = ...)`:
+These examples use Navigation Compose 2.x from 2.8.0 and the [serialization setup in lesson 07](./07_Navigation.md). Annotate graph and leaf routes with `@Serializable`. Use `navigation<GraphRoute>(startDestination = ...)` to group the destinations. The excerpts assume app-provided screen composables and standard Compose imports.
 
 ```kotlin
 @Serializable data object MainRoute
@@ -41,7 +41,7 @@ fun AppNavigation() {
 ### 58. How to handle Deep Links in Type-Safe Compose Navigation?
 
 **Answer:**
-Attach `navDeepLink<Route>(basePath = ...)` directly to `composable<Route>` so path/query parameters automatically map to the `@Serializable` properties:
+Attach a typed `navDeepLink` to the destination. For this required integer ID, the example links end in a path segment such as `/42`. The example reuses `MainRoute` from question 57. Treat incoming IDs as untrusted. Check the ID and the current user’s authorization before exposing product data.
 
 ```kotlin
 @Serializable
@@ -52,31 +52,50 @@ fun ProductDeepLinkNavHost() {
     val navController = rememberNavController()
 
     NavHost(navController = navController, startDestination = MainRoute) {
-        composable<MainRoute> { MainScreen(onNavigateToProfile = {}) }
+        composable<MainRoute> {
+            Button(onClick = { navController.navigate(ProductRoute(42)) }) {
+                Text("Open sample product")
+            }
+        }
 
         composable<ProductRoute>(
             deepLinks = listOf(
-                navDeepLink<ProductRoute>(basePath = "https://myapp.com/product"),
+                navDeepLink<ProductRoute>(basePath = "https://example.com/product"),
                 navDeepLink<ProductRoute>(basePath = "myapp://product")
             )
         ) { backStackEntry ->
             val route: ProductRoute = backStackEntry.toRoute()
-            ProductScreen(productId = route.productId)
+            if (route.productId > 0) {
+                // ProductScreen must check access before displaying protected data.
+                ProductScreen(productId = route.productId)
+            } else {
+                Text("Invalid product ID")
+            }
         }
     }
 }
 ```
 
-*(Declare `<intent-filter android:autoVerify="true">` for `https://myapp.com` in `AndroidManifest.xml` with `.well-known/assetlinks.json` for verified App Links.)*
+For external launches, add separate `VIEW` intent filters with `DEFAULT` and `BROWSABLE` categories to the exported host Activity. Use a verified web filter with `android:autoVerify="true"`, host `example.com` and path prefix `/product/`. Replace the placeholder with a domain you control and publish the package and signing certificate association at `https://example.com/.well-known/assetlinks.json`. The custom scheme needs its own filter with scheme `myapp` and host `product`. Other apps can claim that scheme.
 
 ---
 
 ### 59. How to implement Bottom Navigation with Multiple Back Stacks?
 
 **Answer:**
-Derive the selected tab directly from **`navController.currentBackStackEntryAsState()`** (`currentDestination?.hierarchy`)—never duplicate it in a separate `rememberSaveable` index, or system Back presses and deep links will desynchronize the highlighted tab!
+Derive the selected tab from `currentBackStackEntryAsState()` and the destination hierarchy. The example registers one destination per tab. To retain selection on detail screens, give each tab a nested graph, navigate to its graph route and match that graph in the hierarchy. `saveState` saves popped destinations and `restoreState` restores a previously saved stack when available.
 
 ```kotlin
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import kotlinx.serialization.Serializable
+
+@Serializable data object HomeRoute
+@Serializable data object SearchRoute
+@Serializable data object ProfileRoute
+
 enum class BottomNavItem(
     val route: Any,
     val icon: ImageVector,
@@ -112,7 +131,7 @@ fun MainBottomNavScreen() {
                                 restoreState = true
                             }
                         },
-                        icon = { Icon(item.icon, contentDescription = item.label) },
+                        icon = { Icon(item.icon, contentDescription = null) },
                         label = { Text(item.label) }
                     )
                 }
@@ -122,7 +141,7 @@ fun MainBottomNavScreen() {
         NavHost(
             navController = navController,
             startDestination = HomeRoute,
-            modifier = Modifier.padding(padding)
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding)
         ) {
             composable<HomeRoute> { HomeScreen() }
             composable<SearchRoute> { SearchScreen() }

@@ -2935,19 +2935,19 @@
   },
   {
     "title": "✅ Overview",
-    "summary": "✅ Overview Jetpack Compose is Android's modern declarative UI toolkit. Instead of inflating XML view hierarchies and mutating widgets manually, you describe what the UI should look like for a given state—and Compose updates only what changed. Why Compose? - Declarative: Describe UI as a function of state (`UI = f(state)`); eliminates manual view state synchronization bugs. - Interoperable: Integrates incrementally with XML Views via `ComposeView` and `AndroidView`. - Kotlin-First: Leverages Coro",
+    "summary": "✅ Overview Jetpack Compose is Android’s declarative UI toolkit. Kotlin functions describe the UI for a given state. Compose can re-run these functions and skip eligible calls whose inputs are unchanged. Why Compose? - Declarative UI expresses the screen as a function of observable state. Keep a single source of truth and expose changes through observable holders. - Interoperable: Integrates incrementally with XML Views via `ComposeView` and `AndroidView`. - Kotlin-First: Leverages Coroutines, Ko",
     "path": "platforms/android/05_jetpack_compose/02_Overview.md",
     "category": "platforms"
   },
   {
     "title": "🧩 Interview Questions (Q&A)",
-    "summary": "🧩 Interview Questions (Q&A) 1. What is Jetpack Compose? Answer: Jetpack Compose is Android's modern declarative UI toolkit that simplifies and accelerates UI development. Instead of imperative XML layouts (finding views, setting properties), you describe your UI using Kotlin functions that transform data into UI hierarchy. Key Benefits: - Less Code: No XML, no boilerplates (Adapters, ViewHolders). - Intuitive: Single language (Kotlin) for Logic and UI. - Accelerated Development: Live Preview and",
+    "summary": "🧩 Interview Questions (Q&A) 1. What is Jetpack Compose? Answer: Jetpack Compose is Android’s declarative UI toolkit. Both XML layouts and Compose can describe a UI hierarchy. With Compose, Kotlin functions describe how that hierarchy depends on state. Key Benefits: - Less Code: No XML, no boilerplates (Adapters, ViewHolders). - Intuitive: Single language (Kotlin) for Logic and UI. - Accelerated Development: Live Preview and Interactive Mode in Android Studio. - Powerful: Built-in support for Mat",
     "path": "platforms/android/05_jetpack_compose/03_Interview_Questions_QA.md",
     "category": "platforms"
   },
   {
     "title": "State Management",
-    "summary": "State Management 6. What is State Hoisting? Answer: State hoisting is a pattern where you move state to a composable's caller to make the composable stateless. This enables: - Single source of truth - Reusability - Easier testing --- 7. How to create a stateless composable? Answer: Accept state via parameters and emit events via callbacks instead of holding internal state. --- 8. What is `derivedStateOf` and when should you use it? Answer: `derivedStateOf` converts one or more Compose `State` ob",
+    "summary": "State Management 6. What is State Hoisting? Answer: State hoisting is a pattern where you move state to a composable's caller to make the composable stateless. This enables: - Single source of truth - Reusability - Easier testing --- 7. How to create a stateless composable? Answer: Accept state via parameters and emit events via callbacks instead of holding internal state. --- 8. What is `derivedStateOf` and when should you use it? Answer: `derivedStateOf` tracks snapshot reads and exposes a com",
     "path": "platforms/android/05_jetpack_compose/04_State_Management.md",
     "category": "platforms"
   },
@@ -2959,49 +2959,49 @@
   },
   {
     "title": "Layout & UI",
-    "summary": "Layout & UI 15. What are Modifiers in Compose? Answer: Modifiers are used to decorate or configure composables. They are: - Immutable - each modification creates a new Modifier - Chainable - order matters - Reusable - can be stored and reused Common Modifiers: - Layout: `size`, `padding`, `fillMaxWidth`, `weight`, `imePadding`, `systemBarsPadding` - Drawing: `background`, `border`, `clip`, `shadow`, `graphicsLayer` - Interaction: `clickable`, `draggable`, `scrollable` - Order matters: `Modifier.",
+    "summary": "Layout & UI 15. What are Modifiers in Compose? Answer: Modifiers are used to decorate or configure composables. They are: - Immutable — chaining leaves the existing modifier unchanged. - Chainable - order matters - Reusable - can be stored and reused Common Modifiers: - Layout modifiers include `size`, `padding`, `fillMaxWidth`, `imePadding` and `systemBarsPadding`. Use `weight` on direct children in `RowScope` or `ColumnScope`. - Drawing: `background`, `border`, `clip`, `shadow`, `graphicsLayer",
     "path": "platforms/android/05_jetpack_compose/06_Layout__UI.md",
     "category": "platforms"
   },
   {
     "title": "Navigation (Type-Safe Navigation 2.8+)",
-    "summary": "Navigation (Type-Safe Navigation 2.8+) 20. How does Navigation work in Compose? Answer: Compose Navigation uses `NavHost` and `NavController` to manage back stacks and screen transitions. Starting with Jetpack Navigation 2.8.0 , Type-Safe Navigation backed by `@Serializable` objects and data classes replaces fragile string-template routes (requires `navigation-compose:2.8.0+`, the `org.jetbrains.kotlin.plugin.serialization` Gradle plugin, and `kotlinx-serialization-json`; legacy pre-2.8 codebase",
+    "summary": "Navigation (Type-Safe Navigation 2.8+) 20. How does Navigation work in Compose? Answer: Navigation Compose uses a `NavHost` to display destinations and a `NavController` to manage the back stack. Navigation 2.8.0+ supports type-safe routes alongside string routes. Apply `org.jetbrains.kotlin.plugin.serialization` with the Kotlin plugin version and use `androidx.navigation:navigation-compose` 2.8.0 or later in the 2.x series. The Android setup example includes `kotlinx-serialization-json`. Pass t",
     "path": "platforms/android/05_jetpack_compose/07_Navigation.md",
     "category": "platforms"
   },
   {
     "title": "ViewModel Integration",
-    "summary": "ViewModel Integration 22. How to integrate `ViewModel` with Compose? Answer: Obtain screen-scoped `ViewModel`s via `viewModel()` or `hiltViewModel()`, kick off initial loading inside `ViewModel` (or reactive Flows with `SharingStarted.WhileSubscribed(5 000)`) rather than `LaunchedEffect(Unit)` (which re-triggers on rotation), and collect state using `collectAsStateWithLifecycle()` . --- 23. What is the difference between `collectAsState()` and `collectAsStateWithLifecycle()`? Answer: API Lifecyc",
+    "summary": "ViewModel Integration 22. How to integrate `ViewModel` with Compose? Answer: `viewModel()` and `hiltViewModel()` normally use the closest `ViewModelStoreOwner`. Inside a Navigation Compose destination, this is usually its back stack entry. At the Activity root it can be the Activity. Keep screen data in the ViewModel and use `collectAsStateWithLifecycle()` to observe it. A `LaunchedEffect(Unit)` runs again on a new composition entry. `WhileSubscribed` can also restart its source after a gap in s",
     "path": "platforms/android/05_jetpack_compose/08_ViewModel_Integration.md",
     "category": "platforms"
   },
   {
     "title": "Theming & Material Design 3",
-    "summary": "Theming & Material Design 3 24. How to implement Material 3 Theming (Dynamic Color, Typography, Shapes & Edge-to-Edge)? Answer: Material 3 (`androidx.compose.material3`) uses `MaterialTheme` to supply semantic `ColorScheme` , `Typography` , and `Shapes` tokens, plus Dynamic Color (extracting tonal palettes from the user's wallpaper on Android 12+ / API 31+). Edge-to-Edge & System Bars In `ComponentActivity.onCreate()`, call `enableEdgeToEdge()` (from `androidx.activity`, pulled in transitively b",
+    "summary": "Theming & Material Design 3 24. How to implement Material 3 Theming (Dynamic Color, Typography, Shapes & Edge-to-Edge)? Answer: Material 3 (`androidx.compose.material3`) uses `MaterialTheme` to supply semantic `ColorScheme` , `Typography` , and `Shapes` tokens, plus Dynamic Color (extracting tonal palettes from the user's wallpaper on Android 12+ / API 31+). Edge-to-Edge & System Bars On Android 15+ edge-to-edge is enforced by default for apps targeting API 35+. To enable it on earlier releases ",
     "path": "platforms/android/05_jetpack_compose/09_Theming__Material_Design.md",
     "category": "platforms"
   },
   {
     "title": "Animations",
-    "summary": "Animations 26. How to animate values and layout size changes in Compose? Answer: Use `animate AsState` for fire-and-forget property animations, `Modifier.animateContentSize()` for smooth container size transitions, and `Modifier.graphicsLayer { ... }` when animating scale, rotation, alpha, or translation to skip Composition and Layout passes (Draw-phase only!). Other Key Animation APIs: - `Animatable`: Coroutine-driven imperative animation (useful for gesture flings and sequential/parallel anima",
+    "summary": "Animations 26. How to animate values and layout size changes in Compose? Answer: Use `animate AsState` to animate a target value and `Modifier.animateContentSize()` to animate a size change. Read animated scale, rotation, alpha or translation inside the `graphicsLayer { ... }` lambda. Those layer updates can avoid recomposition and relayout. Changing the target can still recompose the caller, and scaling a layer leaves its measured bounds unchanged. The Kotlin excerpts use Material 3 and assume ",
     "path": "platforms/android/05_jetpack_compose/10_Animations.md",
     "category": "platforms"
   },
   {
     "title": "Performance & Optimization (Practical Guide)",
-    "summary": "Performance & Optimization (Practical Guide) For Compose Compiler internals, the 3 Compose phases (Composition / Layout / Draw), Slot Table, Snapshot isolation, and Strong Skipping details, see 19. Performance Deep Dive. 29. How to optimize recomposition in everyday UI code? Answer: 1. Narrow recomposition scopes & defer state reads: `Column`, `Row`, and `Box` are `inline` functions—they do not create a separate recomposition scope! Instead, move frequently changing reads into a focused child co",
+    "summary": "Performance & Optimization (Practical Guide) For Compose Compiler internals, the 3 Compose phases (Composition / Layout / Draw), Slot Table, Snapshot isolation, and Strong Skipping details, see 19. Performance Deep Dive. 29. How to optimize recomposition in everyday UI code? Answer: 1. Narrow recomposition scopes & defer state reads: Inline layouts such as `Column` do not isolate reads in their content. Move fast-changing state into a restartable child, or pass a lambda and invoke it in a narrow",
     "path": "platforms/android/05_jetpack_compose/11_Performance__Optimization.md",
     "category": "platforms"
   },
   {
     "title": "Testing & Accessibility Semantics",
-    "summary": "Testing & Accessibility Semantics 32. How to test Compose UI (`createComposeRule` & `createAndroidComposeRule`)? Answer: - `createComposeRule()`: Tests isolated composables quickly without launching a specific `Activity`. - `createAndroidComposeRule ()`: Launches a real `Activity` for testing DI (Hilt), navigation, or system back/configuration behavior. --- 33. How to test ViewModels, Animations (`MainClock`), and State Restoration? Answer: 1. Inject Fake Repositories & Test ViewModel Integratio",
+    "summary": "Testing & Accessibility Semantics 32. How to test Compose UI (`createComposeRule` & `createAndroidComposeRule`)? Answer: - `createComposeRule()` supplies a default Android host for isolated content. Include `ui-test-junit4` in the Android test configuration and `ui-test-manifest` in the debug configuration for the default host. - `createAndroidComposeRule ()` launches the named Activity. Use it when the test needs that Activity. Hilt tests also require Hilt test setup. These JUnit 4 excerpts use",
     "path": "platforms/android/05_jetpack_compose/12_Testing.md",
     "category": "platforms"
   },
   {
     "title": "Interoperability (Views <-> Compose)",
-    "summary": "Interoperability (Views Compose) 35. How to host Android Views in Compose (`AndroidView` & `AndroidViewBinding`)? Answer: Use `AndroidView` for programmatic Views (e.g., `WebView`, `MapView`, Media3 `PlayerView`) or `AndroidViewBinding` for XML layouts via ViewBinding. - `factory`: Runs once when the `AndroidView` enters composition—create and configure the `View` here. - `update`: Runs after initial composition and on recompositions when captured state changes—avoid re-triggering expensive oper",
+    "summary": "Interoperability (Views Compose) 35. How to host Android Views in Compose (`AndroidView` & `AndroidViewBinding`)? Answer: Use `AndroidView` for programmatic Views (e.g., `WebView`, `MapView`, Media3 `PlayerView`) or `AndroidViewBinding` for XML layouts via ViewBinding. - `factory` creates each View instance once on the UI thread. Configure instance-wide settings here. - `update` runs after creation and can run again to apply current state. Keep it idempotent. - `onReset` and `onRelease` are avai",
     "path": "platforms/android/05_jetpack_compose/13_Interoperability.md",
     "category": "platforms"
   },
@@ -3013,25 +3013,25 @@
   },
   {
     "title": "Memory Management & Composition Lifecycle",
-    "summary": "Memory Management & Composition Lifecycle 46. What happens to composables when they leave composition? Answer: When a composable leaves the composition tree (e.g., an `if (show)` branch becomes `false` or a screen pops): - All `remember`ed objects and `RememberObserver` instances are forgotten (`RememberObserver.onForgotten()` runs). - `LaunchedEffect` and `rememberCoroutineScope()` coroutines are automatically cancelled. - `DisposableEffect` executes `onDispose { ... }`. - Ephemeral `remember` ",
+    "summary": "Memory Management & Composition Lifecycle 46. What happens to composables when they leave composition? Answer: When a composable leaves the composition tree (e.g., an `if (show)` branch becomes `false` or a screen pops): - The composition forgets values remembered at that location. A successfully remembered `RememberObserver` receives `onForgotten()` when forgotten. Other owners can still hold the same object. - `LaunchedEffect` and scopes from `rememberCoroutineScope()` request cancellation whe",
     "path": "platforms/android/05_jetpack_compose/15_Memory_Management__Lifecycle.md",
     "category": "platforms"
   },
   {
     "title": "Advanced State Management & Snapshot System",
-    "summary": "Advanced State Management & Snapshot System For `produceState` and `rememberUpdatedState` deep dives with sequence diagrams, see 05. Side Effects. 49. How does Compose's Snapshot System (`Snapshot` isolation) work? Answer: Compose state (`mutableStateOf`, `mutableStateListOf`, `mutableStateMapOf`) is powered by Multiversion Concurrency Control (MVCC) Snapshots : - Each composition pass reads state within an isolated Snapshot , guaranteeing a consistent view of state during that frame even if a b",
+    "summary": "Advanced State Management & Snapshot System For `produceState` and `rememberUpdatedState` deep dives with sequence diagrams, see 05. Side Effects. 49. How does Compose's Snapshot System (`Snapshot` isolation) work? Answer: Compose state (`mutableStateOf`, `mutableStateListOf`, `mutableStateMapOf`) is powered by Multiversion Concurrency Control (MVCC) Snapshots : - An isolated snapshot supplies a consistent view of snapshot state, including local changes, for reads in that snapshot. Layout and dr",
     "path": "platforms/android/05_jetpack_compose/16_Advanced_State_Management.md",
     "category": "platforms"
   },
   {
     "title": "Advanced UI, Modifier.Node, M3 Gestures & Adaptive Layouts",
-    "summary": "Advanced UI, `Modifier.Node`, M3 Gestures & Adaptive Layouts 53. What is `SubcomposeLayout` and when should you use it? Answer: `SubcomposeLayout` defers subcomposition of dependent UI until after an initial measurement pass gives you exact pixel constraints (used internally by `Scaffold`, `LazyColumn`, and `BoxWithConstraints`). Trade-off: Subcomposition is more expensive than standard `Layout`—use `Layout` or `IntrinsicSize` unless child composition truly depends on another child's measured si",
+    "summary": "Advanced UI, `Modifier.Node`, M3 Gestures & Adaptive Layouts 53. What is `SubcomposeLayout` and when should you use it? Answer: `SubcomposeLayout` lets a layout compose children during measurement. Use it when the next slot’s composition depends on incoming constraints or a measured sibling. For ordinary measurement and placement, prefer `Layout`. This example fills bounded axes and wraps unbounded ones. Each slot uses a `Column` to stack its children. --- 54. How to implement a custom Modifier ",
     "path": "platforms/android/05_jetpack_compose/17_Advanced_UI__Layouts.md",
     "category": "platforms"
   },
   {
     "title": "Advanced Navigation (Type-Safe Graphs, Deep Links & Multi-Backstack)",
-    "summary": "Advanced Navigation (Type-Safe Graphs, Deep Links & Multi-Backstack) 57. How to implement Type-Safe Nested Navigation? Answer: With Navigation 2.8+, annotate both nested graph containers and leaf destinations with `@Serializable` and group sub-graphs using `navigation (startDestination = ...)`: --- 58. How to handle Deep Links in Type-Safe Compose Navigation? Answer: Attach `navDeepLink (basePath = ...)` directly to `composable ` so path/query parameters automatically map to the `@Serializable` ",
+    "summary": "Advanced Navigation (Type-Safe Graphs, Deep Links & Multi-Backstack) 57. How to implement Type-Safe Nested Navigation? Answer: These examples use Navigation Compose 2.x from 2.8.0 and the serialization setup in lesson 07. Annotate graph and leaf routes with `@Serializable`. Use `navigation (startDestination = ...)` to group the destinations. The excerpts assume app-provided screen composables and standard Compose imports. --- 58. How to handle Deep Links in Type-Safe Compose Navigation? Answer: ",
     "path": "platforms/android/05_jetpack_compose/18_Advanced_Navigation.md",
     "category": "platforms"
   },
@@ -3043,31 +3043,31 @@
   },
   {
     "title": "Error Handling, Predictive Back & Configuration Changes",
-    "summary": "Error Handling, Predictive Back & Configuration Changes 64. How to handle errors in Compose? Answer: Unlike React's class-based Error Boundaries, Jetpack Compose does NOT allow `try { ... } catch` around `@Composable` function invocations (the Compose compiler rejects it because composition execution is interleaved with the Slot Table and state snapshots). Instead, handle errors in your ViewModel / data layer and model error states explicitly in `UiState`: Transient Errors with `Scaffold` & `Sna",
+    "summary": "Error Handling, Predictive Back & Configuration Changes 64. How to handle errors in Compose? Answer: Unlike React's class-based Error Boundaries, Jetpack Compose does NOT allow `try { ... } catch` around `@Composable` function invocations (the Compose compiler rejects it because composition execution is interleaved with the Slot Table and state snapshots). Handle expected failures in the ViewModel or data layer and expose a typed `UiState`. This excerpt assumes a Hilt-provided `DataViewModel` wi",
     "path": "platforms/android/05_jetpack_compose/20_Error_Handling__Edge_Cases.md",
     "category": "platforms"
   },
   {
     "title": "Real-World Scenarios",
-    "summary": "Real-World Scenarios 67. How to implement infinite scrolling/pagination in Compose? Answer: Use `snapshotFlow` with `distinctUntilChanged()` inside `LaunchedEffect(listState)` (or Paging 3 `collectAsLazyPagingItems()` for large database-backed feeds), and update state atomically in `ViewModel` via `MutableStateFlow.update`: --- 68. How to implement debounced search in Compose? Answer: Keep the `LaunchedEffect` key constant (`Unit`) when using `snapshotFlow`—never pass `query` as the key to `Laun",
+    "summary": "Real-World Scenarios 67. How to implement infinite scrolling/pagination in Compose? Answer: Observe the data count at the scroll threshold. The example assumes a main-safe suspending repository returning non-overlapping pages of items with unique Long IDs, an empty final page and `IOException` for recoverable network failures. Supply the ViewModel from the host with its repository dependency. The screen uses `androidx.compose.foundation.lazy.items` and the ViewModel uses `kotlinx.coroutines.ensu",
     "path": "platforms/android/05_jetpack_compose/21_Real-World_Scenarios.md",
     "category": "platforms"
   },
   {
     "title": "Debugging & Troubleshooting",
-    "summary": "Debugging & Troubleshooting 71. Common Compose issues and solutions Answer: Issue 1: Excessive Recomposition or Unkeyed `remember` in Loops Issue 2: Mutating a Standard Collection Inside `mutableStateOf` Issue 3: `LaunchedEffect` Restarts Unexpectedly on Changing Keys `LaunchedEffect(Unit)` and `LaunchedEffect(true)` behave identically (both are constant keys that run once on enter). Bugs happen when you pass a frequently changing key (such as `query` in `LaunchedEffect(query) { snapshotFlow { q",
+    "summary": "Debugging & Troubleshooting 71. Common Compose issues and solutions Answer: Issue 1: Excessive Recomposition or Unkeyed `remember` in Loops Issue 2: Mutating a Standard Collection Inside `mutableStateOf` Issue 3: `LaunchedEffect` Restarts Unexpectedly on Changing Keys `LaunchedEffect(Unit)` and `LaunchedEffect(true)` each launch once per entry into composition. `LaunchedEffect(query)` cancels and relaunches when the key compares unequal. Use it for work tied to a particular query. For a continui",
     "path": "platforms/android/05_jetpack_compose/22_Debugging__Troubleshooting.md",
     "category": "platforms"
   },
   {
     "title": "Architecture & Best Practices",
-    "summary": "Architecture & Best Practices 74. What is the recommended architecture for Compose apps? Answer: Recommended: MVVM / UDF (Unidirectional Data Flow) — state flows down from `ViewModel` via `StateFlow`, events flow up via callbacks, and navigation/side-effect triggers stay cleanly separated from business logic. Key Principles: 1. Single source of truth: Screen state owned by `ViewModel` (`StateFlow`). 2. Unidirectional data flow: State down, events up; keep `NavController` out of `ViewModel` and l",
+    "summary": "Architecture & Best Practices 74. What is the recommended architecture for Compose apps? Answer: Use unidirectional data flow. The ViewModel exposes screen state and the UI sends events through callbacks. This excerpt assumes a Hilt host, main-thread events and a main-safe suspending repository that reports recoverable failures as `IOException`. Import `kotlinx.coroutines.ensureActive`. The filter, item and UI helpers are app-defined. Key Principles: 1. Single source of truth: Screen state owned",
     "path": "platforms/android/05_jetpack_compose/23_Architecture__Best_Practices.md",
     "category": "platforms"
   },
   {
     "title": "Summary",
-    "summary": "Summary Key Concepts to Master: - State & Snapshot System — `remember`, `rememberSaveable`, `StateFlow` (`collectAsStateWithLifecycle`), `derivedStateOf`, `produceState`, `snapshotFlow`, MVCC Snapshot isolation. - 3-Phase Pipeline & Performance — Composition - Layout - Draw, phase-deferred reads (`offset { }`, `graphicsLayer { }`), Slot Table, Strong Skipping Mode (Kotlin 2.0.20+), `@Stable`/`@Immutable`, Baseline Profiles. - Side Effects & Lifecycle — `LaunchedEffect`, `DisposableEffect`, `reme",
+    "summary": "Summary Key Concepts to Master: - State & Snapshot System — `remember`, `rememberSaveable`, `StateFlow` (`collectAsStateWithLifecycle`), `derivedStateOf`, `produceState`, `snapshotFlow`, MVCC Snapshot isolation. - 3-Phase Pipeline & Performance — Composition - Layout - Draw, phase-deferred reads (`offset { }`, `graphicsLayer { }`), Slot Table, Strong Skipping Mode (enabled by default since Kotlin 2.0.20), `@Stable`/`@Immutable`, Baseline Profiles. - Side Effects & Lifecycle — `LaunchedEffect`, `",
     "path": "platforms/android/05_jetpack_compose/24_Summary.md",
     "category": "platforms"
   },

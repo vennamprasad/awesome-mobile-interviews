@@ -8,7 +8,8 @@ The Compose Compiler is a Kotlin compiler plugin that transforms `@Composable` f
 - **Modern Kotlin 2.0+ Setup:** The Compose Compiler now ships in lockstep with Kotlin via the official **`org.jetbrains.kotlin.plugin.compose`** Gradle plugin—you no longer need to manually match `kotlinCompilerExtensionVersion`!
 
 ```kotlin
-// Module build.gradle.kts (Kotlin 2.0+)
+// Android module build.gradle.kts excerpt. Define kotlin-compose in the catalog
+// for org.jetbrains.kotlin.plugin.compose using the same version as Kotlin.
 plugins {
     alias(libs.plugins.kotlin.compose)
 }
@@ -22,8 +23,8 @@ plugins {
 ### 38. How does Compose handle configuration changes?
 
 **Answer:**
-1. **`ViewModel` + `collectAsStateWithLifecycle()`** retains business/screen state across configuration changes (not process death unless paired with `SavedStateHandle`).
-2. **`rememberSaveable`** retains transient UI state across both configuration changes and OS process death.
+1. A **ViewModel** survives configuration recreation when its owner retains its store. `collectAsStateWithLifecycle()` observes the data. After process death a new ViewModel can recover saved inputs through `SavedStateHandle` if the system restores the task.
+2. **`rememberSaveable`** can restore small saveable UI values when the host restores instance state. Use persistent storage for durable user data.
 *(See [20. Error Handling & Edge Cases](./20_Error_Handling__Edge_Cases.md#66-how-to-handle-configuration-changes-and-adaptive-layouts-properly) for custom `Saver` examples and `WindowSizeClass` adaptive layouts.)*
 
 ---
@@ -31,7 +32,7 @@ plugins {
 ### 39. How to implement gesture handling (`Modifier.pointerInput`)?
 
 **Answer:**
-Use `Modifier.pointerInput(keys)` with built-in gesture detectors (`detectTapGestures`, `detectDragGestures`, `detectTransformGestures`, `detectHorizontalDragGestures`) and defer offset reads into `Modifier.offset { ... }` so dragging skips Composition:
+Use `pointerInput` with a gesture detector such as `detectDragGestures`. Read the pixel offset in the placement lambda to avoid recomposing for that read. Import `androidx.compose.foundation.layout.absoluteOffset` for physical drag deltas so a rightward drag moves right in either layout direction. This example demonstrates unbounded dragging. In a real control constrain movement to the available space and provide accessible alternatives.
 
 ```kotlin
 @Composable
@@ -41,7 +42,7 @@ fun DraggableBox() {
 
     Box(
         modifier = Modifier
-            .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
+            .absoluteOffset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
             .size(100.dp)
             .background(MaterialTheme.colorScheme.primary)
             .pointerInput(Unit) {
@@ -60,17 +61,20 @@ fun DraggableBox() {
 ### 40. How does `LazyColumn` save and restore scroll position?
 
 **Answer:**
-`rememberLazyListState()` **already uses `rememberSaveable(saver = LazyListState.Saver)` internally**, so scroll index and pixel offset automatically survive configuration changes and process death as long as the list items are present on restoration!
+`rememberLazyListState()` uses `rememberSaveable` with `LazyListState.Saver`. The default saver stores the first visible index and scroll offset. When the host restores saved state, the same index can refer to different data. Stable keys also help maintain the visible item during insertions and removals in a live list.
 
 ```kotlin
+// Shared by questions 40 and 42. Import androidx.compose.foundation.lazy.items.
+data class FeedRow(val id: Long, val title: String) // Unique, stable id per row
+
 @Composable
-fun ScrollableList(items: List<String>) {
-    // Automatically saved and restored across rotation via LazyListState.Saver
+fun ScrollableList(rows: List<FeedRow>) {
+    // The host can restore the saved index and pixel offset.
     val listState = rememberLazyListState()
 
     LazyColumn(state = listState) {
-        itemsIndexed(items, key = { index, item -> "$index-$item" }) { _, item ->
-            Text(item, modifier = Modifier.padding(16.dp))
+        items(rows, key = { it.id }) { row ->
+            Text(row.title, modifier = Modifier.padding(16.dp))
         }
     }
 }
@@ -105,7 +109,7 @@ Use Material 3's **`PullToRefreshBox`** (`androidx.compose.material3.pulltorefre
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PullToRefreshScreen(
-    items: List<String>,
+    rows: List<FeedRow>,
     isRefreshing: Boolean,
     onRefresh: () -> Unit
 ) {
@@ -114,8 +118,8 @@ fun PullToRefreshScreen(
         onRefresh = onRefresh
     ) {
         LazyColumn(modifier = Modifier.fillMaxSize()) {
-            items(items, key = { it }) { item ->
-                Text(text = item, modifier = Modifier.padding(16.dp))
+            items(rows, key = { it.id }) { row ->
+                Text(text = row.title, modifier = Modifier.padding(16.dp))
             }
         }
     }

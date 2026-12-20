@@ -14,14 +14,15 @@
 - [3. Operators (`map` vs `flatMap` vs `concatMap` vs `switchMap`)](#3-map-vs-flatmap-vs-concatmap-vs-switchmap)
 - [4. Schedulers (`subscribeOn` vs `observeOn`)](#4-schedulers-subscribeon-vs-observeon)
 - [5. Subjects & Cold vs Hot Observables](#5-types-of-subjects)
-- [6. Error Handling & Memory Leak Prevention (`CompositeDisposable`)](#6-error-handling--rxjavaplugins)
+- [6. Error Handling & `RxJavaPlugins`](#6-error-handling--rxjavaplugins)
+- [7. Avoiding Memory Leaks (`CompositeDisposable`)](#7-avoiding-memory-leaks-compositedisposable)
 
 ---
 
 ## ✅ Overview
 
 **RxJava** implements the Reactive Extensions pattern for composing asynchronous event streams.
-- **RxJava 2 vs RxJava 3:** RxJava 2 uses `io.reactivex.*`, whereas RxJava 3 moved to `io.reactivex.rxjava3.*` and tightened `null` rejection and `Disposable` / `Maybe` semantics.
+- **RxJava 2 vs RxJava 3:** Both strictly forbid `null` emissions (throwing `NullPointerException`). RxJava 3 moved packages from `io.reactivex.*` to `io.reactivex.rxjava3.*`, raised the baseline to Java 8 with use-site `@NonNull`/`@Nullable` annotations for better Kotlin interop, generalized internal `DisposableContainer` tracking, and closed error-routing gaps so post-disposal errors consistently surface as `UndeliverableException`.
 - **RxAndroid:** Provides `AndroidSchedulers.mainThread()` for UI thread dispatch.
 
 ---
@@ -36,10 +37,11 @@
 *   **`Completable`**: Emits no items—only completion (`onComplete`) or error (e.g., DB write/delete).
 
 ### 2. Backpressure
-**Backpressure** occurs when an upstream `Flowable` emits items faster than downstream can consume them. Common `BackpressureStrategy` modes:
+**Backpressure** occurs when an upstream `Flowable` emits items faster than downstream can consume them (`Flowable` operators like `observeOn` use a default buffer of **128** items). Common `BackpressureStrategy` modes when bridging push sources (`Flowable.create`):
 *   `BUFFER`: Buffers items in memory (risks `OutOfMemoryError` if unbounded).
 *   `DROP`: Drops items that arrive while downstream isn't requesting.
 *   `LATEST`: Keeps only the latest item, overwriting older unconsumed items.
+*   `ERROR` / `MISSING`: `ERROR` throws `MissingBackpressureException` on overflow; `MISSING` expects a downstream `onBackpressure*()` operator.
 
 ### 3. `map` vs `flatMap` vs `concatMap` vs `switchMap`
 *   **`map`**: Synchronous 1-to-1 transformation (`T -> R`).
@@ -63,7 +65,7 @@ api.getUser()
 ```
 
 ### 5. Types of Subjects
-Subjects act as both `Observer` and `Observable` (hot streams; note **RxRelay** avoids terminating on `onComplete`/`onError`):
+Subjects act as both `Observer` and `Observable` (hot streams; note **RxRelay** never terminates on `onComplete`/`onError`). Because standard `Subject` instances are **not thread-safe**, wrap with `.toSerialized()` (`SerializedSubject`) before calling `onNext` concurrently from multiple threads:
 *   **`PublishSubject`**: Emits only subsequent items to new subscribers.
 *   **`BehaviorSubject`**: Emits the most recent item (or default) followed by subsequent items.
 *   **`ReplaySubject`**: Replays all (or `N` buffered) past items to new subscribers.
@@ -77,7 +79,7 @@ Subjects act as both `Observer` and `Observable` (hot streams; note **RxRelay** 
 *   **`onErrorReturn` / `onErrorReturnItem`:** Replaces an error with a fallback item.
 *   **`onErrorResumeNext`:** Switches to a fallback `Observable`/`Single` stream on error.
 *   **`retryWhen`:** Retries upstream on transient errors with delay/backoff.
-*   **Always handle `onError`:** Calling `.subscribe { ... }` without an `onError` consumer throws `OnErrorNotImplementedException` (crashing the app) if the stream errors—even if disposed concurrently after cancellation, unless a global `RxJavaPlugins.setErrorHandler { ... }` handles `UndeliverableException`!
+*   **Handle `onError` and `UndeliverableException`:** Calling `.subscribe { ... }` without an `onError` consumer throws `OnErrorNotImplementedException` if the stream errors. Separately, if *any* stream emits an error **after** it has already been disposed/cancelled (even when an `onError` handler was supplied), RxJava routes it to `RxJavaPlugins.onError(...)` wrapped in `UndeliverableException`, which crashes on Android unless filtered in a global `RxJavaPlugins.setErrorHandler { ... }` (note: only ignore `UndeliverableException` caused by expected post-disposal cancellations/IO resets, not real bugs like `NullPointerException`).
 
 ### 7. Avoiding Memory Leaks (`CompositeDisposable`)
 Always clear disposables in the **symmetric lifecycle callback** (if you subscribe in `onStart()`, clear in `onStop()`; if you subscribe in `onCreate()`, dispose/clear in `onDestroy()`). Calling `add()` in `onStart()` and `clear()` only in `onDestroy()` leaks duplicate subscriptions every time the user backgrounds and foregrounds the app!

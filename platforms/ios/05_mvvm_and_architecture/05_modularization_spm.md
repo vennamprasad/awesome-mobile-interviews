@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Monolith vs Modular via SPM](#1-monolith-vs-modular)
-- [2. Benefits](#2-benefits)
-- [3. Challenges](#3-challenges)
+- [Q1. What is Modularization?](#q1-what-is-modularization)
+- [Q2. Why Modularize?](#q2-why-modularize)
+- [Q3. Static vs Dynamic Frameworks?](#q3-static-vs-dynamic-frameworks)
+- [Q4. Common Pitfalls?](#q4-common-pitfalls)
 
 ---
 
@@ -32,9 +33,10 @@ Breaking a large app (Monolith) into smaller, independent frameworks or packages
 ### Q3. Static vs Dynamic Frameworks?
 
 **Answer:**
-- **Static (`.a`)**: Code is copied into the executable at compile time. Faster launch, larger app binary size.
-- **Dynamic (`.dylib`/`.framework`)**: Code is loaded at runtime. Slower launch, shared memory, smaller initial app download (sometimes).
-**Recommendation**: Use Static Library (Mergeable Libraries) for internal modules for best performance.
+- **Static Libraries (`.a`)**: Code is copied into the executable at link time. Faster launch and enables dead-code stripping, at the cost of a larger main binary.
+- **Dynamic Frameworks (`.dylib`/`.framework`)**: Loaded at runtime. Slower launch due to dyld overhead, and only reduces overall bundle size when shared across targets (e.g., main app + Widget/App Extension).
+- **Mergeable Libraries** (Xcode 15+): Built as dynamic libraries in Debug (fast incremental linking/Previews) and merged statically into the app binary in Release.
+**Recommendation**: Use Static Libraries or Mergeable Libraries for internal modules to minimize launch time.
 
 ### Q4. Common Pitfalls?
 

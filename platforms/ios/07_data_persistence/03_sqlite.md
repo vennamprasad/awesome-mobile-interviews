@@ -7,8 +7,9 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Why use SQLite directly?](#1-why-use-sqlite-directly)
-- [2. Wrappers (GRDB, SQLite.swift)](#2-wrappers)
+- [Q1. Why choose SQLite over Core Data?](#q1-why-choose-sqlite-over-core-data)
+- [Q2. Popular Libraries?](#q2-popular-libraries)
+- [Q3. WAL Mode?](#q3-wal-mode)
 
 ---
 
@@ -31,7 +32,7 @@
 
 **Answer:**
 **Write-Ahead Logging**.
-Allows simultaneous Readers and Writers.
+Allows simultaneous multiple Readers and a single Writer at a time.
 - Without WAL: A write locks the database (readers block).
-- With WAL: Writers write to a separate log file, integrated later. Readers read from the DB file.
+- With WAL: Writers append changes to a separate `-wal` file (checkpointed to the main DB later); readers read from both the DB file and the WAL log.
 Essential for performant apps.

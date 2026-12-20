@@ -54,10 +54,8 @@ import SwiftData
 
 @Model
 final class Order {
-    // Unique identifier constraint
-    #Unique<Order>([\.orderId])
-    
-    var orderId: String
+    // Unique identifier constraint (@Attribute(.unique) on iOS 17+; #Unique macro requires iOS 18+)
+    @Attribute(.unique) var orderId: String
     var customerName: String
     var totalAmount: Decimal
     var createdAt: Date
@@ -69,7 +67,7 @@ final class Order {
     
     // Transient property not persisted to disk
     @Transient
-    var isSelected: Boolean = false
+    var isSelected: Bool = false
 
     init(orderId: String, customerName: String, totalAmount: Decimal, status: String = "PENDING") {
         self.orderId = orderId
@@ -218,10 +216,11 @@ import SwiftData
 @ModelActor
 actor BackgroundOrderImporter {
     
-    // ModelActor automatically synthesizes:
+    // @ModelActor synthesizes:
     // - nonisolated let modelExecutor: any ModelExecutor
     // - nonisolated let modelContainer: ModelContainer
-    // - var modelContext: ModelContext (isolated to this actor!)
+    // - init(modelContainer:)
+    // (`modelContext` is provided by the ModelActor protocol extension via modelExecutor)
 
     func importOrdersFromAPI(dtoList: [OrderDTO]) throws {
         for dto in dtoList {
@@ -248,10 +247,10 @@ func syncOrders(container: ModelContainer, dtos: [OrderDTO]) async throws {
 
 ## 6. Migration from Core Data to SwiftData
 
-Because SwiftData uses Core Data's SQLite layout under the hood, existing Core Data databases can be upgraded seamlessly:
+Because SwiftData uses Core Data's SQLite layout under the hood, existing Core Data databases can be opened directly in SwiftData (as long as the store URL matches):
 
-1. **Keep Existing Managed Object Model File:** Ensure entity and attribute names match exactly with `@Model` classes.
-2. **Schema Versioning with `VersionedSchema`:**
+1. **Point SwiftData at the Core Data SQLite File:** Core Data stores data at `<ModelName>.sqlite` whereas SwiftData defaults to `default.store`, so pass `ModelConfiguration(url: existingCoreDataSQLiteURL)` when creating your `ModelContainer` and ensure entity/attribute names match `@Model` classes.
+2. **Schema Versioning with `VersionedSchema` (for subsequent SwiftData migrations):**
    ```swift
    enum AppSchemaV1: VersionedSchema {
        static var versionIdentifier = Schema.Version(1, 0, 0)
@@ -286,4 +285,4 @@ Like Core Data's `NSManagedObject`, SwiftData `@Model` class instances are **not
 
 ### Q2. How does SwiftData auto-save differ from Core Data?
 **Answer:**  
-Core Data requires explicit calls to `managedObjectContext.save()`, or changes remain in memory. SwiftData performs **automatic saving** when triggered by main run-loop events (e.g. user taps, screen dismissals) or background actor completions. However, when performing batch operations or immediate handoffs to external APIs, calling `try modelContext.save()` explicitly is recommended to prevent data loss.
+Core Data requires explicit calls to `managedObjectContext.save()`, or changes remain in memory. In SwiftData, `autosaveEnabled` defaults to `true` **only on `ModelContainer.mainContext`** (triggered by UI/run-loop events). Background contexts—including those inside `@ModelActor`—default to `autosaveEnabled = false`, so you must explicitly call `try modelContext.save()` to persist changes and prevent silent data loss.

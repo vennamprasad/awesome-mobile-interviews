@@ -7,10 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. ARC Basics](#1-arc-basics)
-- [2. Retain Cycles](#2-retain-cycles)
-- [3. Weak vs Unowned](#3-weak-vs-unowned)
-- [4. Closure Captures](#4-closure-captures)
+- [Q1. How does ARC work?](#q1-how-does-arc-work)
+- [Q2. What is a Retain Cycle?](#q2-what-is-a-retain-cycle)
+- [Q3. `weak` vs `unowned`?](#q3-weak-vs-unowned)
+- [Q4. Retain Cycles in Closures?](#q4-retain-cycles-in-closures)
 - [5. Real-World Scenarios](#5-real-world-scenarios)
 
 ---
@@ -41,7 +41,7 @@ Both break retain cycles by **not** increasing reference count.
     - Becomes `nil` when the object is deallocated.
     - Safe.
 - **`unowned`**:
-    - Non-Optional (`let` or `var`).
+    - Typically non-Optional (`let` or `var`), though Swift 5.0+ also supports `unowned` optionals.
     - Assumes the object **will never be nil** when accessed.
     - **Crash** if accessed after deallocation.
     - Use only when lifecycle is strictly tied (e.g., Card -> internal CreditCardChip).
@@ -50,7 +50,7 @@ Both break retain cycles by **not** increasing reference count.
 
 **Answer:**
 Closures are reference types. If a class instance holds a closure, and the closure uses `self` (capturing it strongly), you create a cycle.
-**Fix**: Catch lists.
+**Fix**: Capture lists.
 ```swift
 lazy var myClosure: () -> Void = { [weak self] in
     self?.doSomething()
@@ -73,7 +73,7 @@ Common culprits:
 ### Q6. Scenario: You are parsing 10,000 high-res images in a loop. Memory spikes to 2GB and crashes.
 
 **Answer:**
-ARC cleans up memory *at the end of the scope*. In a loop, the scope doesn't end until the loop finishes 10,000 times.
+Pure Swift ARC references created inside a loop body are released at the end of *each iteration*, not after all 10,000 iterations. However, bridged Objective-C/Cocoa APIs (e.g., `UIImage`, `CIImage`, Core Graphics) can place temporary objects into the thread's autorelease pool, which is not drained until the current run-loop turn finishes.
 **Fix**: Use **`autoreleasepool`**.
 ```swift
 for image in images {
@@ -135,12 +135,12 @@ If you don't remove the observer (in older iOS versions), the center holds a ref
 (Modern iOS cleans up observers automatically, but custom Singletons might not).
 **Fix**: Ensure your custom `Broadcaster` singleton holds weak references to its subscribers (`NSMapTable` or a wrapper struct).
 
-### Q14. Scenario: Why defines `@escaping` closure?
+### Q14. Scenario: What are `@escaping` closures and why do they cause retain cycles?
 
 **Answer:**
-An `@escaping` closure is passed as an argument but called *after* the function returns (e.g., Asynchronous API).
-Because it escapes the function scope, it MUST capture its state (and `self`) strongly to exist later.
-**Implication**: You almost always need `[weak self]` in escaping closures.
+An `@escaping` closure is passed as an argument but stored or called *after* the function returns (e.g., an asynchronous API callback).
+Because it outlives the function scope, it captures referenced objects (including `self`) strongly **by default** unless you specify `[weak self]` or `[unowned self]`.
+**Implication**: Use `[weak self]` when `self` retains the object holding the escaping closure (or when you don't want the work to extend `self`'s lifetime).
 
 ### Q15. Scenario: Does `static` variable ever get deallocated?
 

@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Fundamental Differences](#1-fundamental-differences)
-- [2. Pros & Cons](#2-pros--cons)
-- [3. Interoperability](#3-interoperability)
+- [Q1. Imperative (UIKit) vs Declarative (SwiftUI)?](#q1-imperative-uikit-vs-declarative-swiftui)
+- [Q2. Architecture Differences?](#q2-architecture-differences)
+- [Q3. How to use UIKit inside SwiftUI?](#q3-how-to-use-uikit-inside-swiftui)
+- [Q4. How to use SwiftUI inside UIKit?](#q4-how-to-use-swiftui-inside-uikit)
 
 ---
 

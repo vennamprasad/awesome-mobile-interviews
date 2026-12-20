@@ -7,10 +7,11 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Queues](#1-queues)
-- [2. DispatchGroup](#2-dispatchgroup)
-- [3. Barriers](#3-barriers)
-- [4. Real-World Scenarios](#4-real-world-scenarios)
+- [Q1. Main vs Global Queue?](#q1-main-vs-global-queue)
+- [Q2. `sync` vs `async`?](#q2-sync-vs-async)
+- [Q3. What is a DispatchGroup?](#q3-what-is-a-dispatchgroup)
+- [Q4. Readers-Writers Problem (Barrier)?](#q4-readers-writers-problem-barrier)
+- [5. Real-World Scenarios](#5-real-world-scenarios)
 
 ---
 
@@ -102,26 +103,25 @@ High-priority queue (User Interactive) is waiting for a Low-priority queue (Back
 `DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { ... }`.
 **Warning**: If you need to cancel this, GCD is clunky (need `DispatchWorkItem`). `Timer` or `async/await` (Task.sleep) is often better for cancellable delays.
 
-### Q11. Scenario: Semaphore limiting network calls?
+### Q11. Scenario: How should you limit concurrent network downloads (e.g., max 4 at a time)?
 
 **Answer:**
-You have 1000 URLs. You want to download max 4 at a time.
+If you have 1,000 URLs and want at most 4 running concurrently, prefer **`OperationQueue`** (`queue.maxConcurrentOperationCount = 4`) or a Swift Concurrency **`TaskGroup` sliding window**.
+
+> [!WARNING]
+> **Common Trap:** Dispatching all 1,000 items to `DispatchQueue.global().async` and calling `semaphore.wait()` inside each block **still spawns up to dozens of blocked GCD worker threads** (thread explosion) and risks priority inversion. And with asynchronous `URLSession` calls, calling `semaphore.signal()` right after starting the task releases the permit before the download finishes.
+
 ```swift
-let semaphore = DispatchSemaphore(value: 4)
-for url in urls {
-    globalQueue.async {
-        semaphore.wait() // -1
-        download(url)
-        semaphore.signal() // +1
-    }
-}
+let queue = OperationQueue()
+queue.maxConcurrentOperationCount = 4
+// Add asynchronous Operation instances (or use TaskGroup with maxConcurrentTasks in Swift Concurrency)
 ```
 
 ### Q12. Scenario: Avoiding "Explosion" of threads?
 
 **Answer:**
-If you dispatch 1000 tasks to a concurrent queue `queue.async`, GCD might spawn 64+ threads, consuming thread stack memory.
-**Fix**: Use `concurrentPerform` (legacy `apply`) which tunes itself to the number of Cores, or use DispatchSemaphore to throttle.
+If you dispatch 1,000 blocking tasks to a concurrent queue via `DispatchQueue.global().async`, GCD may spawn up to its thread pool limit (~64 threads), consuming thread stack memory and causing context-switching overhead.
+**Fix**: Use `DispatchQueue.concurrentPerform(iterations:)` for synchronous CPU-bound loops (which bounds concurrency to available cores), `OperationQueue` with `maxConcurrentOperationCount`, or Swift Concurrency's cooperative thread pool (`TaskGroup`), avoiding `DispatchSemaphore.wait()` inside `global().async`.
 
 ### Q13. Scenario: What is QoS "Unspecified"?
 

@@ -1,15 +1,16 @@
 # 🎭 Mocking & Stubbing
 > **Targeted for iOS Developers**
-> **Note:** Protoccols, Fakes, and Spies.
+> **Note:** Protocols, Fakes, and Spies.
 
 ![Testing](https://img.shields.io/badge/Testing-Mocks-orange?style=for-the-badge&logo=swift&logoColor=white)
 
 ---
 
 ## 📖 Table of Contents
-- [1. Mock vs Stub vs Spy](#1-definitions)
-- [2. Protocol Mocking](#2-protocol-mocking)
-- [3. Libraries](#3-libraries)
+- [Q1. Terminology definitions?](#q1-terminology-definitions)
+- [Q2. How to Mock in Swift?](#q2-how-to-mock-in-swift)
+- [Q3. Mocking URLSession?](#q3-mocking-urlsession)
+- [Q4. Libraries?](#q4-libraries)
 
 ---
 
@@ -28,15 +29,16 @@ Since Swift is static, we rely on Protocols.
 ```swift
 protocol Network { func get() }
 
-class MockNetwork: Network {
+// Implementing a Spy (often colloquially referred to as a mock)
+class SpyNetwork: Network {
     var wasGetCalled = false
     func get() { wasGetCalled = true }
 }
 
-let mock = MockNetwork()
-vm.network = mock
+let spy = SpyNetwork()
+vm.network = spy
 vm.load()
-XCTAssertTrue(mock.wasGetCalled)
+XCTAssertTrue(spy.wasGetCalled)
 ```
 
 ### Q3. Mocking URLSession?

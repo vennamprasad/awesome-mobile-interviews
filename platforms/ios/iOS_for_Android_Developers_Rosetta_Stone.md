@@ -28,13 +28,13 @@ Coming from Android, you are used to the JVM's safety nets and open system archi
 ```mermaid
 graph TD
     A[Android Mindset] -->|Shift 1: Memory| B[JVM Garbage Collector -> Swift ARC: Retain cycles LEAK FOREVER without weak self!]
-    A -->|Shift 2: Background| C[Foreground Services run 24/7 -> iOS KILLS background apps after 30 seconds!]
+    A -->|Shift 2: Background| C[Foreground Services run 24/7 -> iOS suspends apps in ~5s ~30s w/ beginBackgroundTask!]
     A -->|Shift 3: Types| D[Everything is a Reference/Class -> Swift defaults to Value Types Structs!]
 ```
 
 1. **Memory is NOT Garbage Collected:** The JVM runs a tracing Mark-and-Sweep GC. Even if Object A and Object B hold strong references to each other, the JVM frees both if neither is reachable from a GC Root. **In iOS, circular references retain each other in memory FOREVER.** You must actively manage reference ownership with `weak`.
-2. **Background Execution is Heavily Restricted:** In Android, you can launch a Foreground Service with an ongoing notification and run high-frequency tasks (GPS, Bluetooth, downloads) indefinitely. **iOS has no generic persistent background services.** The OS suspends your app 30 seconds after it leaves the screen unless using strictly permitted background modes (Audio, VoIP, Navigation).
-3. **Value Types are King:** In Kotlin, every `class` and `data class` is an object allocated on the JVM heap. In Swift, models, UI views, and collections (`Array`, `Dictionary`) are **`struct` value types** copied on assignment, keeping memory on the CPU stack and eliminating shared mutable state.
+2. **Background Execution is Heavily Restricted:** In Android, you can launch a Foreground Service with an ongoing notification and run high-frequency tasks (GPS, Bluetooth, downloads) indefinitely. **iOS has no generic persistent background services.** The OS normally suspends your app within **~5 seconds** of leaving the foreground (or up to **~30 seconds** if you explicitly request `beginBackgroundTask(expirationHandler:)`, killing the app only if you fail to end the task on expiration) unless using strictly permitted background modes (Audio, VoIP, Navigation).
+3. **Value Types are King:** In Kotlin, every `class` and `data class` is an object allocated on the JVM heap. In Swift, models, UI views, and collections (`Array`, `Dictionary`) are **`struct` value types** copied semantically on assignment (with inline structs typically on the stack, while Copy-on-Write collection buffers, escaping closures, and `any Protocol` existentials allocate on the heap), eliminating accidental shared mutable state.
 
 ---
 
@@ -45,7 +45,7 @@ graph TD
 | **Mechanism** | Tracing Generational Garbage Collector | Compile-time injected `retain` / `release` counters |
 | **When deallocated?** | Non-deterministic (when GC runs during idle or low memory) | **Instantaneous** (the exact microsecond reference count drops to 0) |
 | **Circular Reference ($A \leftrightarrow B$)** | ✅ Cleaned automatically if unreachable from GC root | ❌ **Permanent Memory Leak** (Retain Cycle) |
-| **Closure / Lambda Captures** | Lambda captures outer class reference silently | **MUST** use capture list: `[weak self]` |
+| **Closure / Lambda Captures** | Lambda captures outer class reference silently | Use capture list `[weak self]` for escaping/retained closures |
 | **Null pointer handling** | Crashes with `NullPointerException` | Optionals (`nil`) handled safely via compiler guards |
 
 ### Retain Cycles: The #1 iOS Trap for Android Developers
@@ -179,7 +179,7 @@ graph LR
 | `LazyColumn { items(list) { ... } }` | `List(list) { ... }` or `LazyVStack { ... }` | `List` recycles like `RecyclerView`; `LazyVStack` creates lazy views inside a `ScrollView`. |
 | `LaunchedEffect(key) { ... }` | `.task(id: key) { ... }` | Launches a cooperative coroutine/task; cancelled when key changes or view leaves. |
 | `DisposableEffect { onDispose { } }` | `.onDisappear { ... }` | Cleanup hook. |
-| `rememberCoroutineScope()` | `@Environment(\.openURL)` or `Task { ... }` | Launching asynchronous tasks from click callbacks. |
+| `rememberCoroutineScope()` | `Task { ... }` | Launching asynchronous tasks from click callbacks. |
 | `StateFlow.collectAsStateWithLifecycle()` | Modern `@Observable` class accessed directly | In iOS 17+, you read properties directly; SwiftUI tracks reads automatically! |
 
 ### Side-by-Side Code Comparison
@@ -203,7 +203,7 @@ fun CounterScreen(viewModel: CounterViewModel = hiltViewModel()) {
 ```
 
 ```swift
-// ==================== SWIFTIUI ====================
+// ==================== SWIFTUI ====================
 struct CounterScreen: View {
     // In iOS 17+, ViewModel is an @Observable class
     @State private var viewModel = CounterViewModel()

@@ -41,13 +41,13 @@ graph TD
 | **`SIGABRT`** | `EXC_CRASH` | Abort signal called explicitly by runtime when an unhandled exception or failed assertion occurs. | Force-unwrapping `nil` (`!`), array index out of bounds, missing `@IBOutlet`. |
 | **`SIGBUS`** | `EXC_BAD_ACCESS` | Bus error. Misaligned memory access or hardware page fault failure. | Accessing mmap'd disk memory when file was deleted. |
 | **`SIGTRAP`** | `EXC_BREAKPOINT` | Compiler-generated trap. Swift inserts traps for arithmetic overflow, force downcast (`as!`) failures, and `fatalError()`. | `let x = Int.max + 1`, `fatalError("TODO")`. |
-| **`SIGKILL`** | `EXC_RESOURCE` / OS Signal | The OS kernel killed the process unconditionally. **Cannot be intercepted or caught by app code.** | Watchdog timeout, high Jetsam memory pressure. |
+| **`SIGKILL`** | Kernel termination (e.g., Watchdog / Jetsam) | The OS kernel killed the process unconditionally. **Cannot be intercepted or caught by app code.** | Watchdog timeout (`0x8badf00d`), Jetsam memory limit (`EXC_RESOURCE` is a separate resource-limit Mach exception). |
 
 ---
 
 ## 3. The Famous Hexadecimal Exception Codes
 
-Apple uses distinct hex words inside iOS `.ips` crash logs:
+Apple uses distinct hex words inside iOS `.ips` JSON crash logs (and Xcode's translated/`.crash` report view):
 
 ```mermaid
 graph LR
@@ -60,7 +60,7 @@ graph LR
 ### 1. `0x8badf00d` ("Ate Bad Food")
 - **Cause:** The iOS **Watchdog** daemon terminated the app because the **Main Thread was blocked** for too long:
   - More than **20 seconds** during cold app launch (`application:didFinishLaunchingWithOptions:`).
-  - More than **5 seconds** during background task execution or app suspension.
+  - More than **~5 seconds** during background transition (`applicationDidEnterBackground:`) or after a `beginBackgroundTask` expiration handler fires (note: `beginBackgroundTask` itself grants up to ~30 seconds before expiration).
 - **Fix:** Move network requests, Core Data migrations, and heavy disk reads off the main thread.
 
 ### 2. `0xdeadfa11` ("Dead Fall")
@@ -98,7 +98,7 @@ dwarfdump --uuid MyApp.app.dSYM
 # Output:
 # UUID: 4B6A974D-29A8-3E74-884E-5D34C9E7E02A (arm64) MyApp.app.dSYM/Contents/Resources/DWARF/MyApp
 
-# 2. Compare against Binary Images header in the crash report:
+# 2. Compare against the crash report (`usedImages` in iOS 15+ JSON `.ips`, or `Binary Images` in Xcode's translated/`.crash` view):
 # 0x104a34000 - 0x104b2bfff MyApp arm64 <4b6a974d-29a8-3e74-884e-5d34c9e7e02a> /var/containers/...
 ```
 
@@ -106,7 +106,7 @@ dwarfdump --uuid MyApp.app.dSYM
 
 ## 6. Manual CLI Symbolication with `atos`
 
-When you have a raw unsymbolicated stack trace line:
+When you have a raw unsymbolicated frame (in `.ips` JSON this appears as `imageIndex` + `imageOffset`; in Xcode's translated/`.crash` text format as load address + offset):
 ```
 3   MyApp               0x0000000104a3f2b4 0x104a34000 + 45748
 ```

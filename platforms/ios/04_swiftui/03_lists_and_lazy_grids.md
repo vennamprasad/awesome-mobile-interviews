@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. List vs LazyVStack](#1-list-vs-lazyvstack)
-- [2. Identifiable Protocol](#2-identifiable)
-- [3. Grids](#3-grids)
+- [Q1. `List` vs `LazyVStack` inside `ScrollView`?](#q1-list-vs-lazyvstack-inside-scrollview)
+- [Q2. Swipe Actions?](#q2-swipe-actions)
+- [Q3. `GridItem` configuration?](#q3-griditem-configuration)
+- [Q4. ScrollTo functionality?](#q4-scrollto-functionality)
 
 ---
 
@@ -34,8 +35,8 @@ Available on `List` rows.
 **Answer:**
 Used in `LazyVGrid`.
 - **`.fixed(size)`**: Exact size.
-- **`.flexible(min, max)`**: Takes available space (standard grid).
-- **`.adaptive(minimum)`**: Fits as many items as possible in the row (responsive like Web Flexbox).
+- **`.flexible(minimum: ..., maximum: ...)`**: Takes available space within optional `minimum`/`maximum` bounds (standard grid).
+- **`.adaptive(minimum: ..., maximum: ...)`**: Fits as many items as possible in the row (responsive like Web Flexbox).
 
 ### Q4. ScrollTo functionality?
 

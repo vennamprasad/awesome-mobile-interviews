@@ -3517,31 +3517,31 @@
   },
   {
     "title": "🍎 iOS Development Overview",
-    "summary": "🍎 iOS Development Overview Targeted for Beginners & Juniors Note: History, Ecosystem, and Key Frameworks. iOS --- 📖 Table of Contents - 1. The Ecosystem - 2. Key Frameworks - 3. Swift vs Objective-C - 4. Developer Tools --- Q1. What comprises the iOS Ecosystem? Answer: - Devices : iPhone, iPad, Apple Watch (watchOS), Apple TV (tvOS), Vision Pro (visionOS). - OS Layers : - Cocoa Touch : UI (UIKit, SwiftUI). - Media : Graphics, Audio, Video (AVFoundation, Core Graphics). - Core Services : Low-leve",
+    "summary": "🍎 iOS Development Overview Targeted for Beginners & Juniors Note: History, Ecosystem, and Key Frameworks. iOS --- 📖 Table of Contents - Q1. What comprises the iOS Ecosystem? - Q2. Distinguish between Cocoa and Cocoa Touch. - Q3. Why Swift over Objective-C? - Q4. What is the Human Interface Guidelines (HIG)? --- Q1. What comprises the iOS Ecosystem? Answer: - Devices : iPhone, iPad, Apple Watch (watchOS), Apple TV (tvOS), Vision Pro (visionOS). - OS Layers : - Cocoa Touch : UI (UIKit, SwiftUI). -",
     "path": "platforms/ios/01_basics/01_ios_overview.md",
     "category": "platforms"
   },
   {
     "title": "🏛️ iOS System Architecture",
-    "summary": "🏛️ iOS System Architecture Targeted for iOS Developers Note: The 4 Layers of iOS. Architecture --- 📖 Table of Contents - 1. Core OS Layer - 2. Core Services Layer - 3. Media Layer - 4. Cocoa Touch Layer --- Q1. What are the 4 abstraction layers of iOS? Answer: 1. Core OS : (Bottom) Kernel, File System, Networking, Security, Power Management. Close to hardware. 2. Core Services : Data management (Core Data), Location, GCD, Foundation framework. 3. Media : Graphics, Audio, Video (Core Graphics, Co",
+    "summary": "🏛️ iOS System Architecture Targeted for iOS Developers Note: The 4 Layers of iOS. Architecture --- 📖 Table of Contents - Q1. What are the 4 abstraction layers of iOS? - Q2. What is the Foundation Framework? - Q3. What is the Sandbox? - Q4. What is a Bundle? --- Q1. What are the 4 abstraction layers of iOS? Answer: 1. Core OS : (Bottom) Kernel, File System, Networking, Security, Power Management. Close to hardware. 2. Core Services : Data management (Core Data), Location, GCD, Foundation framewor",
     "path": "platforms/ios/01_basics/02_ios_architecture.md",
     "category": "platforms"
   },
   {
     "title": "🔄 iOS App Lifecycle",
-    "summary": "🔄 iOS App Lifecycle Targeted for iOS Developers Note: App States, AppDelegate vs SceneDelegate. Lifecycle --- 📖 Table of Contents - 1. App States - 2. The Delegates - 3. Main Run Loop --- Q1. What are the 5 executions states of an iOS App? Answer: 1. Not Running : Terminated or not launched. 2. Inactive : Foreground but not receiving events (e.g., call incoming, Notification Center pulled down). 3. Active : Foreground and receiving events (Normal usage). 4. Background : Executing code but not vi",
+    "summary": "🔄 iOS App Lifecycle Targeted for iOS Developers Note: App States, AppDelegate vs SceneDelegate. Lifecycle --- 📖 Table of Contents - Q1. What are the 5 executions states of an iOS App? - Q2. AppDelegate vs SceneDelegate? - Q3. Key Lifecycle Methods? - Q4. What is the Main Run Loop? --- Q1. What are the 5 executions states of an iOS App? Answer: 1. Not Running : Terminated or not launched. 2. Inactive : Foreground but not receiving events (e.g., call incoming, Notification Center pulled down). 3. ",
     "path": "platforms/ios/01_basics/03_app_and_scene_lifecycle.md",
     "category": "platforms"
   },
   {
     "title": "📱 Chapter 01: iOS Basics & App Lifecycle",
-    "summary": "📱 Chapter 01: iOS Basics & App Lifecycle Targeted for Junior to Senior iOS Developers Core Focus: iOS Architecture Layers, Darwin OS Runtime, Compilation Toolchain, and UIKit / SwiftUI Application Lifecycles. iOS --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 iOS Ecosystem Overview Apple Darwin OS, LLVM/SwiftC compiler pipeline, Mach-O binary format, and App Bundle structure. 02 iOS Architecture Layers Cocoa Touch, Media, Core Services, and Core OS kernel layers. 03 App & Scene L",
+    "summary": "📱 Chapter 01: iOS Basics & App Lifecycle Targeted for Junior to Senior iOS Developers Core Focus: iOS Architecture Layers, Darwin OS Runtime, Compilation Toolchain, and UIKit / SwiftUI Application Lifecycles. iOS --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 iOS Ecosystem Overview iOS ecosystem layers, Cocoa vs. Cocoa Touch, Swift vs. Objective-C, and HIG fundamentals. 02 iOS Architecture Layers Cocoa Touch, Media, Core Services, and Core OS kernel layers. 03 App & Scene Lifecyc",
     "path": "platforms/ios/01_basics/README.md",
     "category": "platforms"
   },
   {
     "title": "🦅 Swift Basics",
-    "summary": "🦅 Swift Basics Targeted for Beginners & Juniors Note: Syntax, Optionals, and Control Flow. Swift --- 📖 Table of Contents - 1. Variables & Constants - 2. Optionals - 3. Control Flow - 4. Functions - 5. Real-World Scenarios --- Q1. `let` vs `var`? Answer: - `let` : Defines a constant . Value cannot be changed once set. (Preferred for safety). - `var` : Defines a variable . Value can be mutated. Q2. What are Optionals? Answer: A type that handles the absence of a value . Use `?` to declare. Unwrapp",
+    "summary": "🦅 Swift Basics Targeted for Beginners & Juniors Note: Syntax, Optionals, and Control Flow. Swift --- 📖 Table of Contents - Q1. `let` vs `var`? - Q2. What are Optionals? - Q3. Explain `guard` vs `if`. - Q4. What is a Tuple? - 5. Real-World Scenarios --- Q1. `let` vs `var`? Answer: - `let` : Defines a constant . Value cannot be changed once set. (Preferred for safety). - `var` : Defines a variable . Value can be mutated. Q2. What are Optionals? Answer: A type that handles the absence of a value . ",
     "path": "platforms/ios/02_swift/01_swift_basics.md",
     "category": "platforms"
   },
@@ -3553,25 +3553,25 @@
   },
   {
     "title": "🔌 Protocols & Extensions",
-    "summary": "🔌 Protocols & Extensions Targeted for iOS Developers Note: POP (Protocol Oriented Programming), Defaults, and Extensions. Protocols --- 📖 Table of Contents - 1. Protocols - 2. Protocol Oriented Programming - 3. Extensions - 4. Associated Types --- Q1. What is a Protocol? Answer: A blueprint of methods, properties, and other requirements. Classes, Structs, and Enums can adopt them. Q2. What is Protocol Oriented Programming (POP)? Answer: Swift prefers composition over inheritance. Instead of deep",
+    "summary": "🔌 Protocols & Extensions Targeted for iOS Developers Note: POP (Protocol Oriented Programming), Defaults, and Extensions. Protocols --- 📖 Table of Contents - Q1. What is a Protocol? - Q2. What is Protocol Oriented Programming (POP)? - Q3. Explain `associatedtype`. - Q4. Extensions vs Subclassing? --- Q1. What is a Protocol? Answer: A blueprint of methods, properties, and other requirements. Classes, Structs, and Enums can adopt them. Q2. What is Protocol Oriented Programming (POP)? Answer: Swift",
     "path": "platforms/ios/02_swift/03_protocols_and_extensions.md",
     "category": "platforms"
   },
   {
     "title": "🧬 Generics",
-    "summary": "🧬 Generics Targeted for Senior iOS Developers Note: Generic Functions, Types, and Constraints. Generics --- 📖 Table of Contents - 1. Generic Functions - 2. Type Constraints - 3. Opaque Types (`some`) - 4. Existential Types (`any`) --- Q1. Why use Generics? Answer: To write flexible, reusable code that works with any type, avoiding duplication. Array and Dictionary are generics (`Array `). Q2. Example of a Generic Function? Answer: Q3. What are Type Constraints? Answer: Restricting a generic type",
+    "summary": "🧬 Generics Targeted for Senior iOS Developers Note: Generic Functions, Types, and Constraints. Generics --- 📖 Table of Contents - Q1. Why use Generics? - Q2. Example of a Generic Function? - Q3. What are Type Constraints? - Q4. `some View` vs `any View`? --- Q1. Why use Generics? Answer: To write flexible, reusable code that works with any type, avoiding duplication. Array and Dictionary are generics (`Array `). Q2. Example of a Generic Function? Answer: Q3. What are Type Constraints? Answer: Re",
     "path": "platforms/ios/02_swift/04_generics.md",
     "category": "platforms"
   },
   {
     "title": "⚠️ Error Handling",
-    "summary": "⚠️ Error Handling Targeted for iOS Developers Note: Do-Try-Catch, Result Type, and Custom Errors. Error Handling --- 📖 Table of Contents - 1. Throwing Errors - 2. Do-Try-Catch - 3. Result Type - 4. Never & FatalError --- Q1. How do you define a custom error? Answer: Adopt the `Error` protocol (usually with an Enum). Q2. `try` vs `try?` vs `try!`? Answer: - `try` : Used in a `do-catch` block. You handle the error. - `try?` : Converts the result to an Optional . (Returns `nil` if error occurs). No",
+    "summary": "⚠️ Error Handling Targeted for iOS Developers Note: Do-Try-Catch, Result Type, and Custom Errors. Error Handling --- 📖 Table of Contents - Q1. How do you define a custom error? - Q2. `try` vs `try?` vs `try!`? - Q3. What is the `Result` type? - Q4. `fatalError()` vs `assert()`? --- Q1. How do you define a custom error? Answer: Adopt the `Error` protocol (usually with an Enum). Q2. `try` vs `try?` vs `try!`? Answer: - `try` : Used in a `do-catch` block. You handle the error. - `try?` : Converts t",
     "path": "platforms/ios/02_swift/05_error_handling.md",
     "category": "platforms"
   },
   {
     "title": "🧠 ARC & Memory Management",
-    "summary": "🧠 ARC & Memory Management Targeted for Senior iOS Developers Note: Retain Cycles, Weak, Unowned. Memory --- 📖 Table of Contents - 1. ARC Basics - 2. Retain Cycles - 3. Weak vs Unowned - 4. Closure Captures - 5. Real-World Scenarios --- Q1. How does ARC work? Answer: Automatic Reference Counting . - Every time you create a strong reference to a class instance, ARC increases its reference count (+1). - When the reference is removed (variable set to nil or goes out of scope), count decreases (-1). ",
+    "summary": "🧠 ARC & Memory Management Targeted for Senior iOS Developers Note: Retain Cycles, Weak, Unowned. Memory --- 📖 Table of Contents - Q1. How does ARC work? - Q2. What is a Retain Cycle? - Q3. `weak` vs `unowned`? - Q4. Retain Cycles in Closures? - 5. Real-World Scenarios --- Q1. How does ARC work? Answer: Automatic Reference Counting . - Every time you create a strong reference to a class instance, ARC increases its reference count (+1). - When the reference is removed (variable set to nil or goes ",
     "path": "platforms/ios/02_swift/06_arc_memory_management.md",
     "category": "platforms"
   },
@@ -3589,19 +3589,19 @@
   },
   {
     "title": "🎨 SwiftUI Core Concepts",
-    "summary": "🎨 SwiftUI Core Concepts Targeted for iOS Developers Note: Modifiers, Environment, and Layout. SwiftUI --- 📖 Table of Contents - 1. Modifiers & Order - 2. Environment - 3. Preference Keys --- Q1. Why does Modifier order matter? Answer: Modifiers wrap the view in a new View type. vs They produce efficient visual differences. Q2. What is `@Environment`? Answer: A way to read system-provided values or injected dependencies. - System: `.colorScheme` (Dark mode), `.locale`, `.presentationMode` (Dismis",
+    "summary": "🎨 SwiftUI Core Concepts Targeted for iOS Developers Note: Modifiers, Environment, and Layout. SwiftUI --- 📖 Table of Contents - Q1. Why does Modifier order matter? - Q2. What is `@Environment`? - Q3. `ViewBuilder`? - Q4. Layout System in one sentence? --- Q1. Why does Modifier order matter? Answer: Modifiers wrap the view in a new View type. vs They produce different visual results. Q2. What is `@Environment`? Answer: A way to read system-provided values or injected dependencies. - System: `.col",
     "path": "platforms/ios/03_ui_frameworks/02_swiftui_core_concepts.md",
     "category": "platforms"
   },
   {
     "title": "⚔️ UIKit vs SwiftUI",
-    "summary": "⚔️ UIKit vs SwiftUI Targeted for iOS Developers Note: Imperative vs Declarative, Interop. UI --- 📖 Table of Contents - 1. Fundamental Differences - 2. Pros & Cons - 3. Interoperability --- Q1. Imperative (UIKit) vs Declarative (SwiftUI)? Answer: - Imperative (UIKit) : You tell the system how to build the UI step-by-step. - \"Create a button. Set its frame. Set its title. Add it to subview.\" - State : You manage state updates manually (e.g., updating a label text when data changes). - Declarative ",
+    "summary": "⚔️ UIKit vs SwiftUI Targeted for iOS Developers Note: Imperative vs Declarative, Interop. UI --- 📖 Table of Contents - Q1. Imperative (UIKit) vs Declarative (SwiftUI)? - Q2. Architecture Differences? - Q3. How to use UIKit inside SwiftUI? - Q4. How to use SwiftUI inside UIKit? --- Q1. Imperative (UIKit) vs Declarative (SwiftUI)? Answer: - Imperative (UIKit) : You tell the system how to build the UI step-by-step. - \"Create a button. Set its frame. Set its title. Add it to subview.\" - State : You ",
     "path": "platforms/ios/03_ui_frameworks/03_uikit_vs_swiftui_interop.md",
     "category": "platforms"
   },
   {
     "title": "🖼️ Chapter 03: UI Frameworks & Interoperability",
-    "summary": "🖼️ Chapter 03: UI Frameworks & Interoperability Targeted for Junior to Senior iOS Developers Core Focus: UIKit Core Concepts, Auto Layout Cassowary Engine, SwiftUI Fundamentals, and Bidirectional Interoperability. UI Frameworks --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 UIKit Core Concepts & Lifecycle `UIViewController` lifecycle (`viewIsAppearing`), Auto Layout constraints, Content Hugging vs Compression Resistance, and UIResponder chain. 02 SwiftUI Core Concepts Declarative",
+    "summary": "🖼️ Chapter 03: UI Frameworks & Interoperability Targeted for Junior to Senior iOS Developers Core Focus: UIKit Core Concepts, Auto Layout Cassowary Engine, SwiftUI Fundamentals, and Bidirectional Interoperability. UI Frameworks --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 UIKit Core Concepts & Lifecycle `UIViewController` lifecycle (`viewIsAppearing`), Auto Layout constraints, Content Hugging vs Compression Resistance, and UIResponder chain. 02 SwiftUI Core Concepts Modifier or",
     "path": "platforms/ios/03_ui_frameworks/README.md",
     "category": "platforms"
   },
@@ -3619,7 +3619,7 @@
   },
   {
     "title": "📜 Lists & Lazy Grids",
-    "summary": "📜 Lists & Lazy Grids Targeted for iOS Developers Note: Performance, Identifiable, and Customization. Lists --- 📖 Table of Contents - 1. List vs LazyVStack - 2. Identifiable Protocol - 3. Grids --- Q1. `List` vs `LazyVStack` inside `ScrollView`? Answer: - `List` : Uses UITableView/UICollectionView under the hood. Native look & feel (separators, swipe actions). Lazy loading built-in . - `LazyVStack` : Just a stack that creates views only when needed. No separators or native styling. Highly customi",
+    "summary": "📜 Lists & Lazy Grids Targeted for iOS Developers Note: Performance, Identifiable, and Customization. Lists --- 📖 Table of Contents - Q1. `List` vs `LazyVStack` inside `ScrollView`? - Q2. Swipe Actions? - Q3. `GridItem` configuration? - Q4. ScrollTo functionality? --- Q1. `List` vs `LazyVStack` inside `ScrollView`? Answer: - `List` : Uses UITableView/UICollectionView under the hood. Native look & feel (separators, swipe actions). Lazy loading built-in . - `LazyVStack` : Just a stack that creates ",
     "path": "platforms/ios/04_swiftui/03_lists_and_lazy_grids.md",
     "category": "platforms"
   },
@@ -3631,13 +3631,13 @@
   },
   {
     "title": "✨ Animations in SwiftUI",
-    "summary": "✨ Animations in SwiftUI Targeted for iOS Developers Note: Explicit vs Implicit, Transitions, and MatchedGeometryEffect. Animation --- 📖 Table of Contents - 1. Implicit vs Explicit - 2. Transitions - 3. Matched Geometry --- Q1. Implicit (`.animation`) vs Explicit (`withAnimation`)? Answer: - Implicit : Attached to a view. Animates any change that affects that view. - Explicit : Wrap the state change. Specific. Recommendation : Use Explicit for better control. Q2. What is a Transition? Answer: Con",
+    "summary": "✨ Animations in SwiftUI Targeted for iOS Developers Note: Explicit vs Implicit, Transitions, and MatchedGeometryEffect. Animation --- 📖 Table of Contents - Q1. Implicit (`.animation`) vs Explicit (`withAnimation`)? - Q2. What is a Transition? - Q3. `matchedGeometryEffect`? - Q4. Custom Timing Curves? --- Q1. Implicit (`.animation`) vs Explicit (`withAnimation`)? Answer: - Implicit : Attached to a view. Animates any change that affects that view. - Explicit : Wrap the state change. Specific. Reco",
     "path": "platforms/ios/04_swiftui/05_animations.md",
     "category": "platforms"
   },
   {
     "title": "🚀 SwiftUI Performance Optimization",
-    "summary": "🚀 SwiftUI Performance Optimization Targeted for Senior iOS Developers Note: View Redraws, Equatable, and Profiling. Performance --- 📖 Table of Contents - 1. Identifying Issues - 2. Optimization Techniques - 3. EquatableView - 4. Real-World Scenarios --- Q1. How to debug redraws? Answer: 1. Instruments : \"SwiftUI View Body\" instrument. 2. Debug Print : `let = Self. printChanges()` inside the `body`. It prints why the view is redrawing (e.g., \"@self changed\", \"Prop 'user' changed\"). 3. Random Back",
+    "summary": "🚀 SwiftUI Performance Optimization Targeted for Senior iOS Developers Note: View Redraws, Equatable, and Profiling. Performance --- 📖 Table of Contents - Q1. How to debug redraws? - Q2. Why use `EquatableView`? - Q3. Minimize Modifier Cost? - Q4. Heavy Computations? - 5. Real-World Scenarios --- Q1. How to debug redraws? Answer: 1. Instruments : \"SwiftUI View Body\" instrument. 2. Debug Print : `let = Self. printChanges()` inside the `body`. It prints why the view is redrawing (e.g., \"@self chang",
     "path": "platforms/ios/04_swiftui/06_performance_optimizations.md",
     "category": "platforms"
   },
@@ -3649,7 +3649,7 @@
   },
   {
     "title": "🏗️ MVVM in iOS",
-    "summary": "🏗️ MVVM in iOS Targeted for iOS Developers Note: ViewModel, Bindings, and Testing. MVVM --- 📖 Table of Contents - 1. The Pattern - 2. View vs ViewModel - 3. Bindings - 4. Real-World Scenarios --- Q1. Core Responsibilities? Answer: - Model : Data definitions (Structs, Core Data Entities). - View : UI components (`UIView`, `UIViewController`, SwiftUI `View`). - Responsibility : Display data, capture user input. - Restriction : Never import business logic. - ViewModel : The \"Brain\" for the View. - ",
+    "summary": "🏗️ MVVM in iOS Targeted for iOS Developers Note: ViewModel, Bindings, and Testing. MVVM --- 📖 Table of Contents - Q1. Core Responsibilities? - Q2. How to bind View to ViewModel? - Q3. \"Massive View Controller\" Solution? - Q4. Scenario: The ViewModel is becoming \"Massive\" too. - 5. Real-World Scenarios --- Q1. Core Responsibilities? Answer: - Model : Data definitions (Structs, Core Data Entities). - View : UI components (`UIView`, `UIViewController`, SwiftUI `View`). - Responsibility : Display da",
     "path": "platforms/ios/05_mvvm_and_architecture/01_mvvm_architecture.md",
     "category": "platforms"
   },
@@ -3661,49 +3661,49 @@
   },
   {
     "title": "🧼 Clean Architecture in iOS",
-    "summary": "🧼 Clean Architecture in iOS Targeted for Senior iOS Developers Note: VIPER, Use Cases, and Separation of Concerns. Clean --- 📖 Table of Contents - 1. VIPER - 2. Domain Layer - 3. Data Layer - 4. Real-World Scenarios --- Q1. Components of VIPER? Answer: - View : Displays content. Sends user interactions to Presenter. - Interactor : Business logic. Fetches data (Network/DB). - Presenter : Formats data for View. Handles UI logic. - Entity : Simple data models. - Router (Wireframe) : Handles navigat",
+    "summary": "🧼 Clean Architecture in iOS Targeted for Senior iOS Developers Note: VIPER, Use Cases, and Separation of Concerns. Clean --- 📖 Table of Contents - Q1. Components of VIPER? - Q2. Architecture Layers (Uncle Bob's Clean)? - Q3. Why separate Domain and Data? - Q4. What is a Use Case? - 5. Real-World Scenarios --- Q1. Components of VIPER? Answer: - View : Displays content. Sends user interactions to Presenter. - Interactor : Business logic. Fetches data (Network/DB). - Presenter : Formats data for Vi",
     "path": "platforms/ios/05_mvvm_and_architecture/03_clean_architecture_viper.md",
     "category": "platforms"
   },
   {
     "title": "💉 Dependency Injection",
-    "summary": "💉 Dependency Injection Targeted for iOS Developers Note: Initializer Injection, Swinject, and Service Locator. DI --- 📖 Table of Contents - 1. Types of DI - 2. Why use protocols? - 3. Container Libraries --- Q1. Why Dependency Injection? Answer: To decouple classes. Instead of `Class A` creating `Class B` internally (Tight Coupling), `Class A` asks for `Class B` to be passed to it. This allows replacing `Class B` with `MockClassB` during testing. Q2. Types of Injection? Answer: 1. Constructor/In",
+    "summary": "💉 Dependency Injection Targeted for iOS Developers Note: Initializer Injection, Swinject, and Service Locator. DI --- 📖 Table of Contents - Q1. Why Dependency Injection? - Q2. Types of Injection? - Q3. What is a DI Container? - Q4. Property Wrappers for DI? --- Q1. Why Dependency Injection? Answer: To decouple classes. Instead of `Class A` creating `Class B` internally (Tight Coupling), `Class A` asks for `Class B` to be passed to it. This allows replacing `Class B` with `MockClassB` during test",
     "path": "platforms/ios/05_mvvm_and_architecture/04_dependency_injection.md",
     "category": "platforms"
   },
   {
     "title": "📦 Modularization",
-    "summary": "📦 Modularization Targeted for Senior iOS Developers Note: SPM, Frameworks, and Build Times. Modularization --- 📖 Table of Contents - 1. Monolith vs Modular via SPM - 2. Benefits - 3. Challenges --- Q1. What is Modularization? Answer: Breaking a large app (Monolith) into smaller, independent frameworks or packages (Modules). - Core : Networking, Utilities, Extensions. - UI : Design System. - Features : Home, Profile, Login (depend on Core & UI). - App : Thin glue layer connecting Features. Q2. Wh",
+    "summary": "📦 Modularization Targeted for Senior iOS Developers Note: SPM, Frameworks, and Build Times. Modularization --- 📖 Table of Contents - Q1. What is Modularization? - Q2. Why Modularize? - Q3. Static vs Dynamic Frameworks? - Q4. Common Pitfalls? --- Q1. What is Modularization? Answer: Breaking a large app (Monolith) into smaller, independent frameworks or packages (Modules). - Core : Networking, Utilities, Extensions. - UI : Design System. - Features : Home, Profile, Login (depend on Core & UI). - A",
     "path": "platforms/ios/05_mvvm_and_architecture/05_modularization_spm.md",
     "category": "platforms"
   },
   {
     "title": "🏛️ Chapter 05: MVVM & Architecture Patterns",
-    "summary": "🏛️ Chapter 05: MVVM & Architecture Patterns Targeted for Mid to Lead iOS Engineers Core Focus: MVVM, Coordinator Pattern (MVVM-C), Clean Architecture & VIPER, Dependency Injection, and Multi-Module Swift Packages. Architecture --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 MVVM in iOS Model-View-ViewModel in UIKit and SwiftUI with Combine and AsyncStream bindings. 02 Coordinator Pattern (MVVM-C) Decoupling navigation flows, resolving interactive edge-swipe memory leaks, and Swift",
+    "summary": "🏛️ Chapter 05: MVVM & Architecture Patterns Targeted for Mid to Lead iOS Engineers Core Focus: MVVM, Coordinator Pattern (MVVM-C), Clean Architecture & VIPER, Dependency Injection, and Multi-Module Swift Packages. Architecture --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 MVVM in iOS Model-View-ViewModel in UIKit and SwiftUI with Combine/`@Published`/delegates and clean separation of concerns. 02 Coordinator Pattern (MVVM-C) Decoupling navigation flows, resolving interactive edg",
     "path": "platforms/ios/05_mvvm_and_architecture/README.md",
     "category": "platforms"
   },
   {
     "title": "🌐 URLSession",
-    "summary": "🌐 URLSession Targeted for iOS Developers Note: Configuration, Tasks, and Delegate. Networking --- 📖 Table of Contents - 1. Basics - 2. Configuration - 3. Background Downloads - 4. Real-World Scenarios --- Q1. `URLSession` Configurations? Answer: 1. `.default` : Basic. Uses disk-based cache, stores cookies/credentials. 2. `.ephemeral` : No persistent storage (RAM only). \"Private Browsing\". 3. `.background(identifier)` : Performs uploads/downloads in a separate process. Continues even if the app i",
+    "summary": "🌐 URLSession Targeted for iOS Developers Note: Configuration, Tasks, and Delegate. Networking --- 📖 Table of Contents - Q1. `URLSession` Configurations? - Q2. Types of Tasks? - Q3. Caching Policies? - Q4. Parsing JSON? - 5. Real-World Scenarios --- Q1. `URLSession` Configurations? Answer: 1. `.default` : Basic. Uses disk-based cache, stores cookies/credentials. 2. `.ephemeral` : No persistent storage (RAM only). \"Private Browsing\". 3. `.background(identifier)` : Performs uploads/downloads in a s",
     "path": "platforms/ios/06_networking/01_urlsession.md",
     "category": "platforms"
   },
   {
     "title": "⚡ Async/Await Networking",
-    "summary": "⚡ Async/Await Networking Targeted for iOS Developers Note: Structured Concurrency in API calls. Async --- 📖 Table of Contents - 1. The Old Way (Completion Handlers) - 2. The New Way (Async/Await) - 3. Parallel Requests --- Q1. Why switch to Async/Await? Answer: - Readability : Code looks linear (top to bottom) instead of nested closures (\"Pyramid of Doom\"). - Safety : Compiler ensures you handle errors and return values on all paths. - Threading : Automatically hops off the main thread for the w",
+    "summary": "⚡ Async/Await Networking Targeted for iOS Developers Note: Structured Concurrency in API calls. Async --- 📖 Table of Contents - Q1. Why switch to Async/Await? - Q2. How to make parallel API calls? - Q3. `Task` vs `Task.detached`? - Q4. Canceling a Request? --- Q1. Why switch to Async/Await? Answer: - Readability : Code looks linear (top to bottom) instead of nested closures (\"Pyramid of Doom\"). - Safety : Compiler ensures you handle errors and return values on all paths. - Threading : `await` su",
     "path": "platforms/ios/06_networking/02_async_await_networking.md",
     "category": "platforms"
   },
   {
     "title": "⚠️ API Error Handling",
-    "summary": "⚠️ API Error Handling Targeted for iOS Developers Note: Parsing Errors, User Feedback, and Retries. Errors --- 📖 Table of Contents - 1. Types of Errors - 2. Mapping Errors - 3. Retry Logic - 4. Real-World Scenarios --- Q1. Common Networking Errors? Answer: 1. Transport Error : No internet, Timeout (`NSURLErrorDomain`). 2. HTTP Error : Server reached, but 4xx (Client) or 5xx (Server) status code. 3. Decoding Error : JSON doesn't match Model (`DecodingError.keyNotFound`). 4. Business Error : Serve",
+    "summary": "⚠️ API Error Handling Targeted for iOS Developers Note: Parsing Errors, User Feedback, and Retries. Errors --- 📖 Table of Contents - Q1. Common Networking Errors? - Q2. Best practice for parsing errors? - Q3. Handling Token Expiry (401)? - Q4. Scenario: User gets a generic \"Something went wrong\" message. How to improve? - 5. Real-World Scenarios --- Q1. Common Networking Errors? Answer: 1. Transport Error : No internet, Timeout (`NSURLErrorDomain`). 2. HTTP Error : Server reached, but 4xx (Clien",
     "path": "platforms/ios/06_networking/03_api_error_handling.md",
     "category": "platforms"
   },
   {
     "title": "🧶 Combine Framework",
-    "summary": "🧶 Combine Framework Targeted for iOS Developers Note: Reactive Networking, Publishers, and Subscribers. Combine --- 📖 Table of Contents - 1. Components - 2. Networking with Combine - 3. Operators --- Q1. Core Components? Answer: 1. Publisher : Emits values over time (`Just`, `Future`, `PassthroughSubject`). 2. Subscriber : Receives values (`sink`, `assign`). 3. Operator : Modifies the stream (`map`, `filter`, `debounce`, `combineLatest`). Q2. Why is Combine useful for Networking? Answer: It hand",
+    "summary": "🧶 Combine Framework Targeted for iOS Developers Note: Reactive Networking, Publishers, and Subscribers. Combine --- 📖 Table of Contents - Q1. Core Components? - Q2. Why is Combine useful for Networking? - Q3. `PassthroughSubject` vs `CurrentValueSubject`? - Q4. `AnyCancellable`? --- Q1. Core Components? Answer: 1. Publisher : Emits values over time (`Just`, `Future`, `PassthroughSubject`). 2. Subscriber : Receives values (`sink`, `assign`). 3. Operator : Modifies the stream (`map`, `filter`, `de",
     "path": "platforms/ios/06_networking/04_combine_networking.md",
     "category": "platforms"
   },
@@ -3715,25 +3715,25 @@
   },
   {
     "title": "🌐 Chapter 06: Networking, Combine & Security",
-    "summary": "🌐 Chapter 06: Networking, Combine & Security Targeted for Mid to Staff iOS Engineers Core Focus: URLSession, Async/Await Networking, API Error Handling, Combine Streams, SSL Pinning, and OAuth2 Token Refresh. Networking --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 URLSession & Modern Network Client `URLSessionConfiguration`, data/upload/download tasks, background sessions, and `URLProtocol` test mocking. 02 Async/Await Networking Swift Concurrency networking, `Codable` decoding",
+    "summary": "🌐 Chapter 06: Networking, Combine & Security Targeted for Mid to Staff iOS Engineers Core Focus: URLSession, Async/Await Networking, API Error Handling, Combine Streams, SSL Pinning, and OAuth2 Token Refresh. Networking --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 URLSession & Modern Network Client `URLSessionConfiguration`, data/upload/download tasks, background sessions, and `URLProtocol` test mocking. 02 Async/Await Networking Transitioning from completion handlers to `async",
     "path": "platforms/ios/06_networking/README.md",
     "category": "platforms"
   },
   {
     "title": "⚙️ UserDefaults",
-    "summary": "⚙️ UserDefaults Targeted for iOS Developers Note: Lightweight storage for settings. UserDefaults --- 📖 Table of Contents - 1. When to use? - 2. What to store? - 3. Performance --- Q1. What is UserDefaults? Answer: A simple key-value store for saving user preferences. It persists data across app launches. - Backend : Uses a `.plist` file located in the app's Library/Preferences folder. Q2. Is it secure? Answer: NO . The plist file is unencrypted. Anyone with access to the file system (Jailbreak) ",
+    "summary": "⚙️ UserDefaults Targeted for iOS Developers Note: Lightweight storage for settings. UserDefaults --- 📖 Table of Contents - Q1. What is UserDefaults? - Q2. Is it secure? - Q3. Performance Implications? - Q4. `UserDefaults.standard.synchronize()`? --- Q1. What is UserDefaults? Answer: A simple key-value store for saving user preferences. It persists data across app launches. - Backend : Uses a `.plist` file located in the app's Library/Preferences folder. Q2. Is it secure? Answer: NO . The plist f",
     "path": "platforms/ios/07_data_persistence/01_userdefaults.md",
     "category": "platforms"
   },
   {
     "title": "🔑 Keychain Services",
-    "summary": "🔑 Keychain Services Targeted for Senior iOS Developers Note: Secure secure storage for secrets. Keychain --- 📖 Table of Contents - 1. Security - 2. Access Control - 3. Sharing Data --- Q1. How is Keychain different from UserDefaults? Answer: - Encrypted : Data is encrypted by the OS. - Persistent : Can persist even after the app is uninstalled (if configured). - Secure : Designed for Passwords, Certificates, and Tokens. Q2. How to use it? Answer: The native C-API is complex (`SecItemAdd`, `SecIt",
+    "summary": "🔑 Keychain Services Targeted for Senior iOS Developers Note: Secure storage for secrets. Keychain --- 📖 Table of Contents - Q1. How is Keychain different from UserDefaults? - Q2. How to use it? - Q3. Sharing Keychain between apps? - Q4. Biometric Protection? --- Q1. How is Keychain different from UserDefaults? Answer: - Encrypted : Data is encrypted by the OS. - Persistent : Persists by default even after the app is uninstalled and reinstalled. - Secure : Designed for Passwords, Certificates, an",
     "path": "platforms/ios/07_data_persistence/02_keychain.md",
     "category": "platforms"
   },
   {
     "title": "🪨 SQLite & GRDB",
-    "summary": "🪨 SQLite & GRDB Targeted for iOS Developers Note: Raw SQL and Lightweight Wrappers. SQLite --- 📖 Table of Contents - 1. Why use SQLite directly? - 2. Wrappers (GRDB, SQLite.swift) --- Q1. Why choose SQLite over Core Data? Answer: - Performance : For massive bulk inserts, raw SQL is faster. - Portability : Code/Schemas can be shared with Android/Backend. - Simplicity : If you just need a simple table lookup without object graph overhead. - Control : Full control over specific queries and indexes.",
+    "summary": "🪨 SQLite & GRDB Targeted for iOS Developers Note: Raw SQL and Lightweight Wrappers. SQLite --- 📖 Table of Contents - Q1. Why choose SQLite over Core Data? - Q2. Popular Libraries? - Q3. WAL Mode? --- Q1. Why choose SQLite over Core Data? Answer: - Performance : For massive bulk inserts, raw SQL is faster. - Portability : Code/Schemas can be shared with Android/Backend. - Simplicity : If you just need a simple table lookup without object graph overhead. - Control : Full control over specific quer",
     "path": "platforms/ios/07_data_persistence/03_sqlite.md",
     "category": "platforms"
   },
@@ -3751,37 +3751,37 @@
   },
   {
     "title": "🚀 Caching Strategies",
-    "summary": "🚀 Caching Strategies Targeted for Senior iOS Developers Note: Memory vs Disk, NSCache. Cache --- 📖 Table of Contents - 1. Memory Cache vs Disk Cache - 2. NSCache - 3. URLCache --- Q1. Core Concept: Two-Level Caching? Answer: 1. Memory Cache (L1) : Very fast (RAM). Volatile. Cleared on app kill or low memory. 2. Disk Cache (L2) : Slower (File System). Persistent. Survives app restarts. Flow : Check Memory - Check Disk - Fetch Network - Write Disk - Write Memory. Q2. What is `NSCache`? Answer: A m",
+    "summary": "🚀 Caching Strategies Targeted for Senior iOS Developers Note: Memory vs Disk, NSCache. Cache --- 📖 Table of Contents - Q1. Core Concept: Two-Level Caching? - Q2. What is `NSCache`? - Q3. `URLCache`? - Q4. Custom Implementations? --- Q1. Core Concept: Two-Level Caching? Answer: 1. Memory Cache (L1) : Very fast (RAM). Volatile. Cleared on app kill or low memory. 2. Disk Cache (L2) : Slower (File System). Persistent. Survives app restarts. Flow : Check Memory - Check Disk - Fetch Network - Write Di",
     "path": "platforms/ios/07_data_persistence/06_caching_strategies.md",
     "category": "platforms"
   },
   {
     "title": "🗄️ Chapter 07: Data Persistence & Storage",
-    "summary": "🗄️ Chapter 07: Data Persistence & Storage Targeted for Mid to Staff iOS Engineers Core Focus: UserDefaults, Keychain Services & Secure Enclave, SQLite/GRDB, Core Data Concurrency, SwiftData (iOS 17+), and Caching Strategies. Persistence --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 UserDefaults & AppStorage Appropriate usage limits, synchronization pitfalls, and SwiftUI `@AppStorage`. 02 Keychain Services Secure item storage, biometric access controls (`kSecAccessControlBiometry",
+    "summary": "🗄️ Chapter 07: Data Persistence & Storage Targeted for Mid to Staff iOS Engineers Core Focus: UserDefaults, Keychain Services & Secure Enclave, SQLite/GRDB, Core Data Concurrency, SwiftData (iOS 17+), and Caching Strategies. Persistence --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 UserDefaults & AppStorage Appropriate usage limits, plaintext storage caveats, performance pitfalls, and why `synchronize()` is deprecated. 02 Keychain Services Secure item storage, Keychain Groups fo",
     "path": "platforms/ios/07_data_persistence/README.md",
     "category": "platforms"
   },
   {
     "title": "🚦 GCD (Grand Central Dispatch)",
-    "summary": "🚦 GCD (Grand Central Dispatch) Targeted for iOS Developers Note: Dispatch Queues, Groups, and Barriers. GCD --- 📖 Table of Contents - 1. Queues - 2. DispatchGroup - 3. Barriers - 4. Real-World Scenarios --- Q1. Main vs Global Queue? Answer: - Main : Serial. UI updates. High priority. - Global : Concurrent. Background work. QoS classes: - `.userInteractive` (Animations) - `.userInitiated` (Immediate results, e.g., Open File) - `.utility` (Long running, e.g., Download) - `.background` (Pre-fetchin",
+    "summary": "🚦 GCD (Grand Central Dispatch) Targeted for iOS Developers Note: Dispatch Queues, Groups, and Barriers. GCD --- 📖 Table of Contents - Q1. Main vs Global Queue? - Q2. `sync` vs `async`? - Q3. What is a DispatchGroup? - Q4. Readers-Writers Problem (Barrier)? - 5. Real-World Scenarios --- Q1. Main vs Global Queue? Answer: - Main : Serial. UI updates. High priority. - Global : Concurrent. Background work. QoS classes: - `.userInteractive` (Animations) - `.userInitiated` (Immediate results, e.g., Ope",
     "path": "platforms/ios/08_concurrency/01_gcd.md",
     "category": "platforms"
   },
   {
     "title": "⚙️ OperationQueue",
-    "summary": "⚙️ OperationQueue Targeted for iOS Developers Note: Dependencies and Cancellation. Operations --- 📖 Table of Contents - 1. Operation vs GCD - 2. Dependencies - 3. Cancellation --- Q1. Difference from GCD? Answer: `OperationQueue` is built on top of GCD. - GCD : Fire and forget. Lightweight closures. Hard to cancel. - Operation : Object-oriented (`Operation` class). Can fail, retry, have dependencies, and be cancelled. Q2. How to handle Dependencies? Answer: You can ensure Task B starts only afte",
+    "summary": "⚙️ OperationQueue Targeted for iOS Developers Note: Dependencies and Cancellation. Operations --- 📖 Table of Contents - Q1. Difference from GCD? - Q2. How to handle Dependencies? - Q3. What is `maxConcurrentOperationCount`? - Q4. Implementation state? --- Q1. Difference from GCD? Answer: `OperationQueue` is built on top of GCD. - GCD : Fire and forget. Lightweight closures. Hard to cancel. - Operation : Object-oriented (`Operation` class). Can fail, retry, have dependencies, and be cancelled. Q2",
     "path": "platforms/ios/08_concurrency/02_operations.md",
     "category": "platforms"
   },
   {
     "title": "🌊 Async/Await Deep Dive",
-    "summary": "🌊 Async/Await Deep Dive Targeted for Senior iOS Developers Note: Actors, Sendable, and TaskGroups. Async --- 📖 Table of Contents - 1. Actors - 2. Sendable Protocol - 3. TaskGroup - 4. Real-World Scenarios --- Q1. What is an Actor? Answer: A reference type (like class) that protects its mutable state. - Only one task can access the actor's state at a time (Serial access). - Prevents Data Races. - Calls to an actor must be `await`ed. Q2. `@MainActor`? Answer: A global actor singleton that represen",
+    "summary": "🌊 Async/Await Deep Dive Targeted for Senior iOS Developers Note: Actors, Sendable, and TaskGroups. Async --- 📖 Table of Contents - Q1. What is an Actor? - Q2. `@MainActor`? - Q3. Explain `Sendable`. - Q4. `ThrowingTaskGroup`? - 5. Real-World Scenarios --- Q1. What is an Actor? Answer: A reference type (like class) that protects its mutable state. - Only one task can access the actor's state at a time (Serial access). - Prevents Data Races. - External calls to actor-isolated members must be `awai",
     "path": "platforms/ios/08_concurrency/03_async_await_structured_concurrency.md",
     "category": "platforms"
   },
   {
     "title": "🛡️ Thread Safety, Modern Locks & Swift 6 Concurrency",
-    "summary": "🛡️ Thread Safety, Modern Locks & Swift 6 Concurrency Targeted for Senior, Staff, and Lead iOS Engineers Core Focus: Data Races vs Race Conditions, Synchronization Primitives (`os unfair lock`, GCD Barriers, Mutexes), Actors, `Sendable`, Actor Reentrancy, and Swift 6 Complete Concurrency. iOS Swift Concurrency --- 📖 Table of Contents - 1. Data Race vs. Race Condition: The Fundamental Difference - 2. Synchronization Primitives Comparison Matrix - 3. Low-Level Locking: `os unfair lock` - 4. Reader-",
+    "summary": "🛡️ Thread Safety, Modern Locks & Swift 6 Concurrency Targeted for Senior, Staff, and Lead iOS Engineers Core Focus: Data Races vs Race Conditions, Synchronization Primitives (`os unfair lock`, GCD Barriers, Mutexes), Actors, `Sendable`, Actor Reentrancy, and Swift 6 Complete Concurrency. iOS Swift Concurrency --- 📖 Table of Contents - 1. Data Race vs. Race Condition: The Fundamental Difference - 2. Synchronization Primitives Comparison Matrix - 3. Low-Level Locking: `OSAllocatedUnfairLock` (and ",
     "path": "platforms/ios/08_concurrency/04_thread_safety_actors_swift6.md",
     "category": "platforms"
   },
@@ -3799,37 +3799,37 @@
   },
   {
     "title": "🎭 Mocking & Stubbing",
-    "summary": "🎭 Mocking & Stubbing Targeted for iOS Developers Note: Protoccols, Fakes, and Spies. Testing --- 📖 Table of Contents - 1. Mock vs Stub vs Spy - 2. Protocol Mocking - 3. Libraries --- Q1. Terminology definitions? Answer: - Dummy : Passes arguments, never used. - Stub : Returns canned answers (`return true`). No logic. - Mock : Expects calls. Fails if calls don't happen. - Spy : Records calls (`wasCalled = true`) for assertion later. Q2. How to Mock in Swift? Answer: Since Swift is static, we rely",
+    "summary": "🎭 Mocking & Stubbing Targeted for iOS Developers Note: Protocols, Fakes, and Spies. Testing --- 📖 Table of Contents - Q1. Terminology definitions? - Q2. How to Mock in Swift? - Q3. Mocking URLSession? - Q4. Libraries? --- Q1. Terminology definitions? Answer: - Dummy : Passes arguments, never used. - Stub : Returns canned answers (`return true`). No logic. - Mock : Expects calls. Fails if calls don't happen. - Spy : Records calls (`wasCalled = true`) for assertion later. Q2. How to Mock in Swift?",
     "path": "platforms/ios/09_testing/02_mocking_and_stubbing.md",
     "category": "platforms"
   },
   {
     "title": "👆 UI Testing",
-    "summary": "👆 UI Testing Targeted for iOS Developers Note: XCUITest, Robots, and Accessibility. Testing --- 📖 Table of Contents - 1. Queries - 2. Handling Flakiness - 3. Robot Pattern --- Q1. How to find an element? Answer: Queries use the Accessibility Tree. `app.buttons[\"Login\"]` `app.staticTexts[\"Welcome Message\"]` Tip : Set `.accessibilityIdentifier` in your View code to make finding elements robust (unaffected by localization). Q2. Wait for Existence? Answer: UI tests are flaky because things take time",
+    "summary": "👆 UI Testing Targeted for iOS Developers Note: XCUITest, Robots, and Accessibility. Testing --- 📖 Table of Contents - Q1. How to find an element? - Q2. Wait for Existence? - Q3. What is the Robot Pattern? - Q4. Speeding up UI Tests? --- Q1. How to find an element? Answer: Queries use the Accessibility Tree. `app.buttons[\"Login\"]` `app.staticTexts[\"Welcome Message\"]` Tip : Set `.accessibilityIdentifier` in your View code to make finding elements robust (unaffected by localization). Q2. Wait for E",
     "path": "platforms/ios/09_testing/03_ui_testing_xcui.md",
     "category": "platforms"
   },
   {
     "title": "🏗️ Testable Architecture",
-    "summary": "🏗️ Testable Architecture Targeted for Senior iOS Developers Note: Decoupling for Testability. Architecture --- 📖 Table of Contents - 1. Humble Object Pattern - 2. Singleton Problem - 3. Composition Root --- Q1. Why is MVC hard to test? Answer: Logic is trapped inside `UIViewController`, which gets created by Storyboards or the System. You can't easily inject dependencies or capture the output (View changes). Q2. What is the Humble Object Pattern? Answer: Move all logic OUT of the hard-to-test cl",
+    "summary": "🏗️ Testable Architecture Targeted for Senior iOS Developers Note: Decoupling for Testability. Architecture --- 📖 Table of Contents - Q1. Why is MVC hard to test? - Q2. What is the Humble Object Pattern? - Q3. Should you test Singletons? - Q4. Composition Root? --- Q1. Why is MVC hard to test? Answer: Logic is trapped inside `UIViewController`, which gets created by Storyboards or the System. You can't easily inject dependencies or capture the output (View changes). Q2. What is the Humble Object ",
     "path": "platforms/ios/09_testing/04_testable_architecture.md",
     "category": "platforms"
   },
   {
     "title": "🧪 Chapter 09: Testing Strategy & Architecture",
-    "summary": "🧪 Chapter 09: Testing Strategy & Architecture Targeted for Mid to Lead iOS Engineers Core Focus: Unit Testing with XCTest, Async Testing, Test Doubles (Mocks, Stubs, Spies), UI Automation (XCUITest), and Testable Clean Architecture. Testing --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 Unit Testing with XCTest `XCTestCase`, testing async functions with Swift Concurrency, `XCTestExpectation`, and performance measurement (`measure`). 02 Mocking & Stubbing Protocol-based test doubl",
+    "summary": "🧪 Chapter 09: Testing Strategy & Architecture Targeted for Mid to Lead iOS Engineers Core Focus: Unit Testing with Swift Testing (`@Test`) & XCTest, Async Testing, Test Doubles (Mocks, Stubs, Spies), UI Automation (XCUITest), and Testable Clean Architecture. Testing --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 Unit Testing (Swift Testing & XCTest) Swift Testing (`@Test`, `#expect`, `#require`), parameterized tests, traits, and comparison with `XCTest`. 02 Mocking & Stubbing Pro",
     "path": "platforms/ios/09_testing/README.md",
     "category": "platforms"
   },
   {
     "title": "🎻 Instruments Tool",
-    "summary": "🎻 Instruments Tool Targeted for iOS Developers Note: Time Profiler, Allocations, and Leaks. Instruments --- 📖 Table of Contents - 1. Time Profiler - 2. Allocations - 3. Leaks --- Q1. What is the Time Profiler? Answer: A tool to analyze CPU usage. - It snapshots the call stack every millisecond. - Use case : Finding \"Heaviest Stack Trace\" (methods taking the most time). - Tip : Always profile in Release Mode (Optimizations On) to get real-world data. Q2. Allocations Instrument? Answer: Tracks mem",
+    "summary": "🎻 Instruments Tool Targeted for iOS Developers Note: Time Profiler, Allocations, and Leaks. Instruments --- 📖 Table of Contents - Q1. What is the Time Profiler? - Q2. Allocations Instrument? - Q3. How to detect Hangs? - Q4. Signposts? --- Q1. What is the Time Profiler? Answer: A tool to analyze CPU usage. - It snapshots the call stack every millisecond. - Use case : Finding \"Heaviest Stack Trace\" (methods taking the most time). - Tip : Always profile in Release Mode (Optimizations On) to get rea",
     "path": "platforms/ios/10_debugging_and_performance/01_instruments.md",
     "category": "platforms"
   },
   {
     "title": "💧 Memory Leaks",
-    "summary": "💧 Memory Leaks Targeted for iOS Developers Note: Retain Cycles, Debug Memory Graph. Memory --- 📖 Table of Contents - 1. Identifying Leaks - 2. Debug Memory Graph - 3. Zombie Objects --- Q1. Common causes of Leaks? Answer: 1. Closures : Capturing `self` strongly in a callback stored by `self`. 2. Delegates : Declaring a delegate property as `strong` instead of `weak`. 3. Timers : A Timer scheduled on RunLoop retains its target (`self`). Use `weak` inside the timer block. Q2. Debug Memory Graph? A",
+    "summary": "💧 Memory Leaks Targeted for iOS Developers Note: Retain Cycles, Debug Memory Graph. Memory --- 📖 Table of Contents - Q1. Common causes of Leaks? - Q2. Debug Memory Graph? - Q3. How to fix a Closure Leak? - Q4. What are Zombie Objects? --- Q1. Common causes of Leaks? Answer: 1. Closures : Capturing `self` strongly in a callback stored by `self`. 2. Delegates : Declaring a delegate property as `strong` instead of `weak`. 3. Timers : A Timer scheduled on RunLoop retains its target (`self`). Use `we",
     "path": "platforms/ios/10_debugging_and_performance/02_memory_leaks.md",
     "category": "platforms"
   },
@@ -3847,37 +3847,37 @@
   },
   {
     "title": "🔍 Chapter 10: Debugging, Instruments & Memory",
-    "summary": "🔍 Chapter 10: Debugging, Instruments & Memory Targeted for Senior to Staff iOS Engineers Core Focus: Xcode Instruments, Retain Cycle Elimination, App Launch Optimization, Mach Exceptions, and Crash Symbolication with `atos`. Debugging --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 Instruments Mastery Time Profiler, Allocations, Leaks, and Core Animation ProMotion 120 FPS drop tracking. 02 Memory Leak Elimination Retain cycles, finding leaks with Xcode Memory Graph Debugger, and `",
+    "summary": "🔍 Chapter 10: Debugging, Instruments & Memory Targeted for Senior to Staff iOS Engineers Core Focus: Xcode Instruments, Retain Cycle Elimination, App Launch Optimization, Mach Exceptions, and Crash Symbolication with `atos`. Debugging --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 Instruments Mastery Time Profiler, Allocations, Hang Tracer, and `OSSignposter` intervals. 02 Memory Leak Elimination Common leak causes, Xcode Memory Graph Debugger, closure `[weak self]` fixes, and Zo",
     "path": "platforms/ios/10_debugging_and_performance/README.md",
     "category": "platforms"
   },
   {
     "title": "📜 Certificates & Profiles",
-    "summary": "📜 Certificates & Profiles Targeted for iOS Developers Note: Signing, Entitlements, and Provisioning. Signing --- 📖 Table of Contents - 1. Certificate (`.p12`) - 2. App ID & Entitlements - 3. Provisioning Profile --- Q1. The Triangle of Signing? Answer: 1. Who (Certificate): Identifies the Developer/Team. (Private Key). 2. What (App ID): Identifies the App (Bundle ID). 3. Where (Device): Identifies allowed devices (UDIDs) - Only for Dev/AdHoc builds . The Provisioning Profile binds these three to",
+    "summary": "📜 Certificates & Profiles Targeted for iOS Developers Note: Signing, Entitlements, and Provisioning. Signing --- 📖 Table of Contents - Q1. The Triangle of Signing? - Q2. Development vs Distribution Certificate? - Q3. What happens when a Profile expires? - Q4. Automatic Signing? --- Q1. The Triangle of Signing? Answer: 1. Who (Certificate): Identifies the Developer/Team. (Private Key). 2. What (App ID): Identifies the App (Bundle ID). 3. Where (Device): Identifies allowed devices (UDIDs) - Only f",
     "path": "platforms/ios/11_app_distribution/01_certificates_and_profiles.md",
     "category": "platforms"
   },
   {
     "title": "✈️ TestFlight",
-    "summary": "✈️ TestFlight Targeted for iOS Developers Note: Beta Testing, Groups, and Compliance. TestFlight --- 📖 Table of Contents - 1. Internal vs External - 2. Beta Review - 3. Feedback --- Q1. Internal vs External Testers? Answer: - Internal : Members of your App Store Connect team (Admin, Dev, Marketing). - No Review Needed : Updates appear immediately. - Limit: 100 users. - External : Public users inviting via Email or Public Link. - Review Required : First build of a version (1.0) needs Apple Review",
+    "summary": "✈️ TestFlight Targeted for iOS Developers Note: Beta Testing, Groups, and Compliance. TestFlight --- 📖 Table of Contents - Q1. Internal vs External Testers? - Q2. How long do builds last? - Q3. Export Compliance? - Q4. Phased Release? --- Q1. Internal vs External Testers? Answer: - Internal : Members of your App Store Connect team (Admin, Dev, Marketing). - No Review Needed : Updates appear immediately. - Limit: 100 users. - External : Public users inviting via Email or Public Link. - Review Req",
     "path": "platforms/ios/11_app_distribution/02_testflight.md",
     "category": "platforms"
   },
   {
     "title": "🤖 iOS CI/CD",
-    "summary": "🤖 iOS CI/CD Targeted for DevOps & Leads Note: Xcode Cloud, Fastlane, and Scripts. CI/CD --- 📖 Table of Contents - 1. Xcode Cloud - 2. Fastlane Match - 3. Versioning --- Q1. Xcode Cloud vs Others (Bitrise, CircleCI)? Answer: - Xcode Cloud : Integrated into Xcode. Free (limited hours). Deep integration with TestFlight. Limitation : Only for Apple platforms. - Bitrise/CircleCI : More flexible. Supports Android/Web. More plugins. Q2. Automating Version Numbers? Answer: Using `agvtool` (Apple Generic",
+    "summary": "🤖 iOS CI/CD Targeted for DevOps & Leads Note: Xcode Cloud, Fastlane, and Scripts. CI/CD --- 📖 Table of Contents - Q1. Xcode Cloud vs Others (Bitrise, CircleCI)? - Q2. Automating Version Numbers? - Q3. What is Fastlane Match? - Q4. dSYM Uploads? --- Q1. Xcode Cloud vs Others (Bitrise, CircleCI)? Answer: - Xcode Cloud : Integrated into Xcode. Free (limited hours). Deep integration with TestFlight. Limitation : Only for Apple platforms. - Bitrise/CircleCI : More flexible. Supports Android/Web. More",
     "path": "platforms/ios/11_app_distribution/03_ci_cd_fastlane.md",
     "category": "platforms"
   },
   {
     "title": "📝 App Store Review",
-    "summary": "📝 App Store Review Targeted for iOS Developers Note: Guidelines, Rejections, and Metadata. Review --- 📖 Table of Contents - 1. Common Rejections - 2. Guidelines - 3. Expedited Review --- Q1. Top reasons for Rejection? Answer: 1. Crashes : App crashes on launch (reviewers test on iPad even if iPhone only!). 2. Incomplete Info : Missing demo account credentials. 3. Guideline 2.1 (Performance) : Placeholder content (\"Lorem Ipsum\"). 4. Guideline 3.1.1 (Payments) : Trying to unlock features without u",
+    "summary": "📝 App Store Review Targeted for iOS Developers Note: Guidelines, Rejections, and Metadata. Review --- 📖 Table of Contents - Q1. Top reasons for Rejection? - Q2. App Tracking Transparency (ATT)? - Q3. Can I ask for an Expedited Review? - Q4. Developer Response? --- Q1. Top reasons for Rejection? Answer: 1. Crashes : App crashes on launch (reviewers test on iPad even if iPhone only!). 2. Incomplete Info : Missing demo account credentials. 3. Guideline 2.1 (App Completeness) : Placeholder content (",
     "path": "platforms/ios/11_app_distribution/04_app_store_review.md",
     "category": "platforms"
   },
   {
     "title": "📦 Chapter 11: App Distribution, Code Signing & DevOps",
-    "summary": "📦 Chapter 11: App Distribution, Code Signing & DevOps Targeted for Mid to Lead iOS Engineers Core Focus: Certificates & Provisioning Profiles, TestFlight Workflows, Fastlane Automation, and App Store Review Compliance. DevOps --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 Certificates & Provisioning Profiles Development vs Distribution certificates, App IDs, Entitlements, and signing identities. 02 TestFlight Distribution Internal vs External tester groups, build expiration, publ",
+    "summary": "📦 Chapter 11: App Distribution, Code Signing & DevOps Targeted for Mid to Lead iOS Engineers Core Focus: Certificates & Provisioning Profiles, TestFlight Workflows, Fastlane Automation, and App Store Review Compliance. DevOps --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 Certificates & Provisioning Profiles Development vs Distribution certificates, App IDs, Entitlements, and signing identities. 02 TestFlight Distribution Internal vs External tester groups, 90-day build expiratio",
     "path": "platforms/ios/11_app_distribution/README.md",
     "category": "platforms"
   },
@@ -3889,7 +3889,7 @@
   },
   {
     "title": "📈 Scalable iOS Apps",
-    "summary": "📈 Scalable iOS Apps Targeted for iOS Leads Note: Modularization, Feature Flags, and CI/CD. Scale --- 📖 Table of Contents - 1. Team Scalability - 2. Feature Flags - 3. UI Scalability (Server Driven UI) --- Q1. How to scale development with 50+ engineers? Answer: Modularization . Break app into Features (Shopping, Checkout, Profile). - Each feature is a separate Module (Swift Package). - Separate \"Example App\" for each module to speed up compile times. - Strict ownership (CODEOWNERS). Q2. What are",
+    "summary": "📈 Scalable iOS Apps Targeted for iOS Leads Note: Modularization, Feature Flags, and CI/CD. Scale --- 📖 Table of Contents - Q1. How to scale development with 50+ engineers? - Q2. What are Feature Flags? - Q3. Server Driven UI (SDUI)? - Q4. Design System? --- Q1. How to scale development with 50+ engineers? Answer: Modularization . Break app into Features (Shopping, Checkout, Profile). - Each feature is a separate Module (Swift Package). - Separate \"Example App\" for each module to speed up compile",
     "path": "platforms/ios/12_system_design/02_scalable_ios_apps.md",
     "category": "platforms"
   },
@@ -3907,7 +3907,7 @@
   },
   {
     "title": "🏗️ Chapter 12: Mobile System Design for iOS",
-    "summary": "🏗️ Chapter 12: Mobile System Design for iOS Targeted for Senior, Staff, and Lead iOS Engineers Core Focus: 5-Step Mobile Architecture Framework, High-Performance Image Pipelines, Offline-First Sync Engines, and Enterprise Security. System Design --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 Mobile System Design Framework 5-Step framework, universal client architecture, image pipelines with downsampling, and infinite feed case study. 02 Scalable Architecture Multi-module SPM repo",
+    "summary": "🏗️ Chapter 12: Mobile System Design for iOS Targeted for Senior, Staff, and Lead iOS Engineers Core Focus: 5-Step Mobile Architecture Framework, High-Performance Image Pipelines, Offline-First Sync Engines, and Enterprise Security. System Design --- 📖 Chapter Guide Order Topic Description :---: :--- :--- 01 Mobile System Design Framework 5-Step framework, universal client architecture, image pipelines with downsampling, and infinite feed case study. 02 Scalable Architecture Scaling engineering t",
     "path": "platforms/ios/12_system_design/README.md",
     "category": "platforms"
   },

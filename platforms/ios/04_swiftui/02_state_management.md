@@ -37,7 +37,7 @@ graph TD
 
 | Property Wrapper | Source of Truth? | Lifetime Scope | Value or Reference Type? | When to Use |
 | :--- | :---: | :--- | :--- | :--- |
-| **`@State`** | ✅ Yes | View Lifecycle | Value types (primitives, structs) | Internal, transient UI state (toggle, text field, counter) |
+| **`@State`** | ✅ Yes | View Lifecycle | Value types & `@Observable` classes (iOS 17+) | Internal, transient UI state (toggle, text field, counter, owned `@Observable` model) |
 | **`@Binding`** | ❌ No | Bound to parent | Two-way reference | Passing read/write access from a parent to a reusable child |
 | **`@StateObject`** (Pre-iOS 17) | ✅ Yes | View Lifecycle | Reference type (`ObservableObject`) | View creates and owns a ViewModel |
 | **`@ObservedObject`** (Pre-iOS 17) | ❌ No | External | Reference type (`ObservableObject`) | Passing an existing ViewModel down the hierarchy |
@@ -198,7 +198,7 @@ struct UserDetailView: View {
 
 ### ❌ Anti-Pattern 2: Retain Cycles in Combine Subscriptions
 ```swift
-// WRONG: ViewModel captures self strongly in sink closure!
+// WRONG: ViewModel captures self strongly in sink closure, creating a retain cycle!
 class BadViewModel: ObservableObject {
     @Published var searchQuery = ""
     private var cancellables = Set<AnyCancellable>()
@@ -206,7 +206,22 @@ class BadViewModel: ObservableObject {
     init() {
         $searchQuery
             .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
-            .sink { [weak self] query in // MUST use [weak self]
+            .sink { query in
+                self.performSearch(query)
+            }
+            .store(in: &cancellables)
+    }
+}
+
+// ✅ FIXED: Capture [weak self] so the subscription does not retain self
+class SafeViewModel: ObservableObject {
+    @Published var searchQuery = ""
+    private var cancellables = Set<AnyCancellable>()
+
+    init() {
+        $searchQuery
+            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
+            .sink { [weak self] query in
                 self?.performSearch(query)
             }
             .store(in: &cancellables)
@@ -220,7 +235,7 @@ class BadViewModel: ObservableObject {
 
 ### Q1. Why does `@State private var object = MyClass()` cause memory issues if MyClass is not marked with `@Observable`?
 **Answer:**  
-`@State` is specifically designed to store value types (structs, enums). When passed a reference type (class), `@State` only observes the **pointer address**. If internal properties of the class mutate, the pointer reference remains identical, so SwiftUI **never re-evaluates the view**. Furthermore, class deallocations may not align with SwiftUI view graph cleanup.
+`@State` stores a value in SwiftUI's view storage and only tracks mutations to the **stored value itself** (for a non-`@Observable` class, only replacing the pointer reference changes it). If internal properties of a plain class mutate, the object reference stays identical, so SwiftUI **never invalidates or re-evaluates the view**. Furthermore, unlike `@StateObject` (which takes an `@autoclosure` and runs it once on first appearance), `@State`'s initial value `MyClass()` is evaluated eagerly every time the parent recreates the `View` struct, repeatedly allocating and discarding throwaway instances on every redraw. (If the class *is* marked `@Observable` on iOS 17+, SwiftUI recommends storing it in `@State` when the view owns its lifecycle, or initializing it in `onAppear` / `@State` optional if allocation is expensive.)
 
 ### Q2. How does `@StateObject` guarantee that an object is created only once?
 **Answer:**  

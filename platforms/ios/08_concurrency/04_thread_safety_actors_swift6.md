@@ -11,7 +11,7 @@
 ## 📖 Table of Contents
 - [1. Data Race vs. Race Condition: The Fundamental Difference](#1-data-race-vs-race-condition-the-fundamental-difference)
 - [2. Synchronization Primitives Comparison Matrix](#2-synchronization-primitives-comparison-matrix)
-- [3. Low-Level Locking: `os_unfair_lock`](#3-low-level-locking-os_unfair_lock)
+- [3. Low-Level Locking: `OSAllocatedUnfairLock` (and `os_unfair_lock`)](#3-low-level-locking-osallocatedunfairlock-and-os_unfair_lock)
 - [4. Reader-Writer Lock with GCD Barriers](#4-reader-writer-lock-with-gcd-barriers)
 - [5. Swift Actors & Isolation Domains](#5-swift-actors--isolation-domains)
 - [6. The Actor Reentrancy Hazard (The Senior Interview Trap)](#6-the-actor-reentrancy-hazard-the-senior-interview-trap)
@@ -48,7 +48,7 @@ graph TD
 
 | Primitive | Mechanism | Performance Overhead | Reentrant? | Best Used For |
 | :--- | :--- | :---: | :---: | :--- |
-| **`os_unfair_lock`** | Low-level kernel futex lock | Lowest (~10–15 ns) | ❌ No | High-frequency, sub-millisecond variable synchronization |
+| **`os_unfair_lock`** / **`OSAllocatedUnfairLock`** | Darwin user-space CAS + `ulock` wait | Lowest (~10–15 ns) | ❌ No | High-frequency, sub-millisecond synchronization |
 | **`NSLock`** | Objective-C POSIX wrapper | Low (~25–35 ns) | ❌ No | General critical section protection |
 | **`NSRecursiveLock`** | Recursive mutex | Medium (~50–70 ns) | ✅ Yes | Methods that call themselves or call internal locked helpers |
 | **GCD Barrier** | Concurrent queue reader-writer | High (~200–500 ns) | ❌ No | Read-heavy, write-infrequent shared dictionaries |
@@ -56,27 +56,24 @@ graph TD
 
 ---
 
-## 3. Low-Level Locking: `os_unfair_lock`
+## 3. Low-Level Locking: `OSAllocatedUnfairLock` (and `os_unfair_lock`)
 
-`os_unfair_lock` is Apple's recommended low-level synchronization lock. It replaced `OSSpinLock` (which suffered from priority inversion where high-priority threads starved lower-priority lock holders).
+`os_unfair_lock` is Apple's low-level synchronization primitive (replacing `OSSpinLock`, which suffered from priority inversion). However, storing `os_unfair_lock_s` inline as a `var` property on a Swift class and passing `&lock` is **undefined behavior** in Swift because value properties do not have guaranteed address stability. Use **`OSAllocatedUnfairLock`** (iOS 16+) or **`Mutex`** (`Synchronization`, iOS 18+ / Swift 6), or heap-allocate `UnsafeMutablePointer<os_unfair_lock_s>` if targeting older OS versions:
 
 ```swift
-import os.lock
+import os
 
-final class ThreadSafeCounter {
-    private var lock = os_unfair_lock_s()
-    private var count = 0
+final class ThreadSafeCounter: @unchecked Sendable {
+    private let lock = OSAllocatedUnfairLock(initialState: 0)
 
     func increment() {
-        os_unfair_lock_lock(&lock)
-        count += 1
-        os_unfair_lock_unlock(&lock)
+        lock.withLock { count in
+            count += 1
+        }
     }
 
     var value: Int {
-        os_unfair_lock_lock(&lock)
-        defer { os_unfair_lock_unlock(&lock) }
-        return count
+        lock.withLock { $0 }
     }
 }
 ```
@@ -91,7 +88,7 @@ final class ThreadSafeCounter {
 For shared resources where reads occur 95% of the time and writes occur 5% of the time, a **concurrent queue with barrier writes** allows multiple simultaneous reads while ensuring exclusive writes.
 
 ```swift
-final class ConcurrentCache<Key: Hashable, Value> {
+final class ConcurrentCache<Key: Hashable & Sendable, Value: Sendable>: @unchecked Sendable {
     private var storage: [Key: Value] = [:]
     private let queue = DispatchQueue(label: "com.cache.queue", attributes: .concurrent)
 
@@ -190,19 +187,29 @@ actor UserCache {
 }
 ```
 
-### The Fix: Re-validate State After Suspension
+### The Fix: Validate Invalidation Epoch After Suspension
 ```swift
-func fetchImage(for id: String) async throws -> Image {
-    if let existing = cache[id] { return existing }
+actor UserCache {
+    private var cache: [String: Image] = [:]
+    private var epoch = 0
 
-    let image = try await networkDownload(id)
+    func fetchImage(for id: String) async throws -> Image {
+        if let existing = cache[id] { return existing }
 
-    // Re-verify state after resuming from suspension
-    if let existing = cache[id] {
-        return existing
+        let fetchEpoch = epoch
+        let image = try await networkDownload(id)
+
+        // If clearCache() ran while suspended, epoch changed—do not cache stale result!
+        guard epoch == fetchEpoch else { return image }
+
+        cache[id] = image
+        return image
     }
-    cache[id] = image
-    return image
+
+    func clearCache() {
+        epoch += 1
+        cache.removeAll()
+    }
 }
 ```
 
@@ -213,7 +220,7 @@ func fetchImage(for id: String) async throws -> Image {
 `Sendable` is a marker protocol indicating that a value can be safely passed across concurrency domains (threads, tasks, actors).
 
 ### What is Sendable?
-- **All Value Types:** Structs and enums whose stored properties are Sendable (e.g. `String`, `Int`, `Array<Sendable>`).
+- **Value Types:** Non-public structs and enums whose stored properties / associated values are `Sendable` get implicit `Sendable` conformance (`public` types must explicitly declare `: Sendable`).
 - **Immutable Classes:** `final class` where all stored properties are `let` and `Sendable`.
 - **Actors:** Inherently Sendable because access is isolated.
 - **Closures (`@Sendable`):** Cannot capture mutable local variables (`var`).
@@ -249,7 +256,7 @@ In Swift 6, data race safety is **enforced at compile time**. Code that compiles
    ```
 
 2. **Delegate Callbacks Across Threads:**
-   Ensure delegate protocols inherit from `AnyObject & Sendable` or annotate with `@MainActor` when interacting with UI components.
+   Annotate UI delegate protocols with `@MainActor` (forcing `AnyObject & Sendable` breaks mutable UI classes unless conformers are actors or thread-safe types).
 
 ---
 
@@ -257,8 +264,8 @@ In Swift 6, data race safety is **enforced at compile time**. Code that compiles
 
 ### Q1. Why does `NSRecursiveLock` hurt performance compared to `os_unfair_lock`?
 **Answer:**  
-`NSRecursiveLock` must record which thread currently owns the lock and maintain an internal recursion depth counter. On every lock and unlock call, it verifies thread ownership and increments/decrements the counter. In contrast, `os_unfair_lock` is a simple 32-bit integer futex managed directly by the kernel, yielding $\sim 4\times$ faster performance.
+`NSRecursiveLock` must record which thread currently owns the lock and maintain an internal recursion depth counter. On every lock and unlock call, it verifies thread ownership and increments/decrements the counter. In contrast, `os_unfair_lock` is a compact lock word backed by Darwin's `ulock` (user-space atomic CAS on the uncontended fast path, entering the kernel only on contention), yielding $\sim 4\times$ faster performance.
 
 ### Q2. Can deadlocks occur with Swift Actors?
 **Answer:**  
-Actors eliminate traditional mutex deadlocks (where Thread A waits for Lock B, and Thread B waits for Lock A) because tasks suspend cooperatively rather than blocking OS threads. However, **logical deadlocks** can still occur if two actors synchronously await each other in a circular dependency cycle without an exit condition.
+Actors eliminate traditional mutex deadlocks (where Thread A waits for Lock B, and Thread B waits for Lock A) because tasks suspend cooperatively and Swift actors are **reentrant**—if Actor A awaits Actor B which awaits Actor A, it causes unbounded async recursion/livelock rather than a lock deadlock. However, logical deadlocks can still occur with circular `Task` handle awaits (`taskA` awaiting `taskB.value` while `taskB` awaits `taskA.value`) or unresumed continuations.

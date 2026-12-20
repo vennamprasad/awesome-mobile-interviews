@@ -7,10 +7,11 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Types of Errors](#1-types-of-errors)
-- [2. Mapping Errors](#2-mapping-errors)
-- [3. Retry Logic](#3-retry-logic)
-- [4. Real-World Scenarios](#4-real-world-scenarios)
+- [Q1. Common Networking Errors?](#q1-common-networking-errors)
+- [Q2. Best practice for parsing errors?](#q2-best-practice-for-parsing-errors)
+- [Q3. Handling Token Expiry (401)?](#q3-handling-token-expiry-401)
+- [Q4. Scenario: User gets a generic "Something went wrong" message. How to improve?](#q4-scenario-user-gets-a-generic-something-went-wrong-message-how-to-improve)
+- [5. Real-World Scenarios](#5-real-world-scenarios)
 
 ---
 
@@ -107,7 +108,7 @@ If you fire 3 requests and all 3 fail (e.g., No Internet), you don't want to sho
 **Answer:**
 This happens when you explicitly call `task.cancel()`.
 **Important**: Do NOT treat this as a failure (don't show "Request Failed" alert).
-Filter it out: `if error.code == .cancelled { return }`.
+Filter it out: `if error is CancellationError || (error as? URLError)?.code == .cancelled { return }`.
 
 ### Q10. Scenario: Logging errors to backend (Sentry/Crashlytics)?
 
@@ -133,7 +134,7 @@ enum StringOrInt: Decodable {
 **Answer:**
 `JSONDecoder` will throw "Data Corrupted" if you try to decode empty data.
 Check status 204 first. Or make your return type `Void` / `EmptyResponse?`.
-`if response.statusCode == 204 { return }`
+`if (response as? HTTPURLResponse)?.statusCode == 204 { return }`
 
 ### Q13. Scenario: Silent failures?
 
@@ -144,8 +145,8 @@ Configuration: `wrapper.retry(3)` then give up. Do not block UI.
 ### Q14. Scenario: Date Parsing errors?
 
 **Answer:**
-Backend sends "2023-01-01". Default decoder expects different format?
-Set `decoder.dateDecodingStrategy = .iso8601` (or `.formatted(formatter)`).
+Backend sends `"2023-01-01"`. Default decoder expects a different format (and `.iso8601` requires full date-time strings like `"2023-01-01T00:00:00Z"`).
+Set `decoder.dateDecodingStrategy = .formatted(formatter)` with `formatter.dateFormat = "yyyy-MM-dd"` and `formatter.locale = Locale(identifier: "en_US_POSIX")` (use `.iso8601` only for full ISO-8601 timestamps).
 Mismatch causes instant Decoding Error.
 
 ### Q15. Scenario: Debugging encrypted traffic?

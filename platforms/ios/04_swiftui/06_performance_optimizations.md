@@ -7,10 +7,11 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Identifying Issues](#1-identifying-issues)
-- [2. Optimization Techniques](#2-optimization-techniques)
-- [3. EquatableView](#3-equatableview)
-- [4. Real-World Scenarios](#4-real-world-scenarios)
+- [Q1. How to debug redraws?](#q1-how-to-debug-redraws)
+- [Q2. Why use `EquatableView`?](#q2-why-use-equatableview)
+- [Q3. Minimize Modifier Cost?](#q3-minimize-modifier-cost)
+- [Q4. Heavy Computations?](#q4-heavy-computations)
+- [5. Real-World Scenarios](#5-real-world-scenarios)
 
 ---
 
@@ -40,8 +41,8 @@ SwiftUI will skip calling `body` if `==` returns true.
 ### Q3. Minimize Modifier Cost?
 
 **Answer:**
-Expensive modifiers (Shadows, Corner Radius, Blurs) cause off-screen rendering.
-- Use `.drawingGroup()`: Flattens the view hierarchy into a single GPU-rendered image (Metal). Useful for complex graphics, bad for text quality.
+Expensive modifiers (Shadows, Masks, Blurs, and legacy `.cornerRadius`) can trigger off-screen rendering passes. Prefer `.clipShape(.rect(cornerRadius: ...))` (replacing `.cornerRadius`, deprecated in iOS 17).
+- Use `.drawingGroup()`: Rasterizes complex layered SwiftUI vector/`Canvas` shapes into a single Metal texture. Avoid applying it to views containing UIKit-backed controls (`TextField`, `Picker`, `UIViewRepresentable`), which cannot be rendered into a `.drawingGroup()` texture.
 
 ### Q4. Heavy Computations?
 
@@ -97,10 +98,10 @@ It also triggers redraws whenever the parent size changes.
 
 **Answer:**
 Likely **Off-Screen Rendering**.
-Usage of `.shadow`, `.cornerRadius`, `.mask`.
+Usage of `.shadow`, `.mask`, blurs, or heavy `.cornerRadius` (deprecated in iOS 17) clipping over dynamic content.
 **Fix**:
-- Use `.clipShape(RoundedRectangle...)` instead of mask where possible.
-- Use `shadowPath` in UIKit, or `.drawingGroup()` in SwiftUI for static content.
+- Use `.clipShape(.rect(cornerRadius: ...))` or `.clipShape(RoundedRectangle(cornerRadius: ...))` instead of `.mask` or deprecated `.cornerRadius`.
+- In UIKit, set `layer.shadowPath` to avoid off-screen shadow calculation; in SwiftUI, reserve `.drawingGroup()` for complex static vector/`Canvas` graphics rather than UIKit-backed views.
 
 ### Q12. Scenario: `AnyView` impact?
 

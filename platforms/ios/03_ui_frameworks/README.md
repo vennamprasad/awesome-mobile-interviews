@@ -11,8 +11,8 @@
 | Order | Topic | Description |
 | :---: | :--- | :--- |
 | **01** | **[UIKit Core Concepts & Lifecycle](./01_uikit_core_concepts.md)** | `UIViewController` lifecycle (`viewIsAppearing`), Auto Layout constraints, Content Hugging vs Compression Resistance, and UIResponder chain. |
-| **02** | **[SwiftUI Core Concepts](./02_swiftui_core_concepts.md)** | Declarative UI model, View protocol, structural vs explicit identity, and layout evaluation phases. |
-| **03** | **[UIKit & SwiftUI Interoperability](./03_uikit_vs_swiftui_interop.md)** | Embedding UIKit in SwiftUI (`UIViewRepresentable`, `UIViewControllerRepresentable`) and SwiftUI in UIKit (`UIHostingController`), with coordinator bridges. |
+| **02** | **[SwiftUI Core Concepts](./02_swiftui_core_concepts.md)** | Modifier ordering, `@Environment` and dependency injection, `ViewBuilder`, and SwiftUI's layout proposal system. |
+| **03** | **[UIKit & SwiftUI Interoperability](./03_uikit_vs_swiftui_interop.md)** | Imperative vs. declarative UI architecture differences, `UIViewRepresentable`, and `UIHostingController`. |
 
 ---
 

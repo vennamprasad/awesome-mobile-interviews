@@ -70,23 +70,25 @@ final class SecureKeyStore {
         guard let accessControl = SecAccessControlCreateWithFlags(
             kCFAllocatorDefault,
             kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-            [.biometryCurrentSet, .userPresence], // Invalidated if new face added!
+            [.biometryCurrentSet], // Requires currently enrolled biometry; invalidated if enrollment changes!
             &error
         ) else {
             throw error!.takeRetainedValue() as Error
         }
 
-        // 2. Build Keychain Query
-        let query: [String: Any] = [
+        // 2. Build Lookup Query & Keychain Item Attributes
+        let deleteQuery: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
-            kSecAttrAccount as String: key,
-            kSecValueData as String: data,
-            kSecAttrAccessControl as String: accessControl
+            kSecAttrService as String: "com.company.app.biometric-tokens",
+            kSecAttrAccount as String: key
         ]
+        var addQuery = deleteQuery
+        addQuery[kSecValueData as String] = data
+        addQuery[kSecAttrAccessControl as String] = accessControl
 
-        // 3. Atomically write to Keychain
-        SecItemDelete(query as CFDictionary) // Delete any existing entry first
-        let status = SecItemAdd(query as CFDictionary, nil)
+        // 3. Delete any existing entry, then add the updated protected item
+        SecItemDelete(deleteQuery as CFDictionary)
+        let status = SecItemAdd(addQuery as CFDictionary, nil)
         guard status == errSecSuccess else {
             throw KeychainError(status: status)
         }
@@ -196,7 +198,7 @@ When a user swipes up to the iOS App Switcher, the operating system takes an aut
 
 ### Q1: "What is Apple App Attest (DeviceCheck), and how does it prevent API replay attacks from botnets?"
 * **Answer**:
-  - `DCAppAttestService` is an Apple service that validates that an API request originated from **your genuine, unmodified application running on a real, non-jailbroken Apple device**.
+  - `DCAppAttestService` is an Apple service that validates that an API request originated from **your genuine, unmodified application binary running on genuine Apple hardware** (note: Apple documents that App Attest proves app authenticity and hardware-backed key attestation rather than guaranteeing the OS is non-jailbroken; use it alongside server-side risk metrics).
   - **Handshake Flow**:
     1. The app generates a cryptographic key pair inside the Secure Enclave.
     2. The app requests an Attestation Object from Apple's Attestation servers.

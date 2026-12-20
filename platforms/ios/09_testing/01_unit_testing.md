@@ -65,7 +65,7 @@ struct CartCalculationTests {
 
 ### 2. Parameterized Testing: Testing 10 Inputs in 1 Test
 
-In XCTest, testing multiple inputs required writing a `for` loop. If the 2nd input failed, XCTest aborted the test, preventing you from knowing if inputs 3–10 would pass.
+In XCTest, testing multiple inputs required writing a `for` loop inside one test method, which reports a single aggregated pass/fail result in the Test Navigator, runs iterations sequentially, and cannot re-run one failing input in isolation (and if `continueAfterFailure = false`, stops at the first failure).
 
 In **Swift Testing**, each argument executes as an **independent test runner**:
 

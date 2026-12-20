@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. The Old Way (Completion Handlers)](#1-the-old-way)
-- [2. The New Way (Async/Await)](#2-the-new-way)
-- [3. Parallel Requests](#3-parallel-requests)
+- [Q1. Why switch to Async/Await?](#q1-why-switch-to-asyncawait)
+- [Q2. How to make parallel API calls?](#q2-how-to-make-parallel-api-calls)
+- [Q3. `Task` vs `Task.detached`?](#q3-task-vs-taskdetached)
+- [Q4. Canceling a Request?](#q4-canceling-a-request)
 
 ---
 
@@ -18,7 +19,7 @@
 **Answer:**
 - **Readability**: Code looks linear (top to bottom) instead of nested closures ("Pyramid of Doom").
 - **Safety**: Compiler ensures you handle errors and return values on all paths.
-- **Threading**: Automatically hops off the main thread for the wait, and hops back (if part of `@MainActor`).
+- **Threading**: `await` suspends the current task without blocking the thread; `nonisolated`/other-actor work runs off `@MainActor` and automatically hops back to `@MainActor` when the caller is `@MainActor`-isolated (note: with Swift 6.2 `NonisolatedNonsendingByDefault` / SE-0461, `nonisolated` async functions inherit the caller's executor unless marked `@concurrent`).
 
 ### Q2. How to make parallel API calls?
 
@@ -35,8 +36,8 @@ let (u, p) = try await (users, posts)
 ### Q3. `Task` vs `Task.detached`?
 
 **Answer:**
-- **`Task { ... }`**: Inherits the priority and Actor context (e.g., MainActor) of the caller. Safe for UI updates.
-- **`Task.detached { ... }`**: Does NOT inherit context. Runs on a generic background thread. Use for non-UI heavy work.
+- **`Task { ... }`**: Inherits the caller's priority, task-local values, and actor isolation (it is `@MainActor`-isolated only when created from an `@MainActor` context).
+- **`Task.detached { ... }`**: Does NOT inherit caller actor isolation, priority, or task-local values; runs on Swift's cooperative thread pool. Use sparingly for isolated non-UI work.
 
 ### Q4. Canceling a Request?
 

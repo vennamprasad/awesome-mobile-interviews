@@ -11,7 +11,7 @@
 | Order | Topic | Description |
 | :---: | :--- | :--- |
 | **01** | **[Mobile System Design Framework](./01_system_design_framework.md)** | 5-Step framework, universal client architecture, image pipelines with downsampling, and infinite feed case study. |
-| **02** | **[Scalable Architecture](./02_scalable_ios_apps.md)** | Multi-module SPM repository architecture, design systems, and dynamic feature flag engines. |
+| **02** | **[Scalable Architecture](./02_scalable_ios_apps.md)** | Scaling engineering teams via SPM modularization, Feature Flags, Server-Driven UI (SDUI), and Design Systems. |
 | **03** | **[Offline-First Sync Engine](./03_offline_first_apps.md)** | Local mutation queueing, optimistic UI updates, conflict resolution, and client-side idempotency keys. |
 | **04** | **[Security Architecture](./04_security_architecture.md)** | Data protection classes (`NSFileProtectionComplete`), Keychain Services, Jailbreak detection heuristics, and Secure Enclave. |
 

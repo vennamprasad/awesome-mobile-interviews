@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Memory Cache vs Disk Cache](#1-memory-vs-disk)
-- [2. NSCache](#2-nscache)
-- [3. URLCache](#3-urlcache)
+- [Q1. Core Concept: Two-Level Caching?](#q1-core-concept-two-level-caching)
+- [Q2. What is `NSCache`?](#q2-what-is-nscache)
+- [Q3. `URLCache`?](#q3-urlcache)
+- [Q4. Custom Implementations?](#q4-custom-implementations)
 
 ---
 
@@ -41,4 +42,4 @@ The built-in caching for `URLSession`.
 **Answer:**
 Libraries like **Kingfisher** or **SDWebImage** implement robust image caching.
 - Downsampling images to save memory.
-- Asymtotic expiration (delete files older than 7 days).
+- Time-based (TTL) expiration (delete files older than 7 days).

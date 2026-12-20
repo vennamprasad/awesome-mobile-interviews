@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Operation vs GCD](#1-operation-vs-gcd)
-- [2. Dependencies](#2-dependencies)
-- [3. Cancellation](#3-cancellation)
+- [Q1. Difference from GCD?](#q1-difference-from-gcd)
+- [Q2. How to handle Dependencies?](#q2-how-to-handle-dependencies)
+- [Q3. What is `maxConcurrentOperationCount`?](#q3-what-is-maxconcurrentoperationcount)
+- [Q4. Implementation state?](#q4-implementation-state)
 
 ---
 
@@ -41,4 +42,5 @@ Limits the number of tasks running at once.
 ### Q4. Implementation state?
 
 **Answer:**
-Subclassing `Operation` requires managing state variables: `isReady`, `isExecuting`, `isFinished`, `isCancelled`. Usually tedious, hence `BlockOperation` is preferred for simple tasks.
+- Synchronous `Operation` subclasses only need to override `main()` (checking `isCancelled` periodically).
+- Asynchronous `Operation` subclasses must override `isAsynchronous` (`true`), `start()`, and manage `isExecuting` and `isFinished` with manual KVO (`willChangeValue(forKey:)` / `didChangeValue(forKey:)`). Usually `BlockOperation` or Swift Concurrency (`Task`) is simpler for straightforward work.

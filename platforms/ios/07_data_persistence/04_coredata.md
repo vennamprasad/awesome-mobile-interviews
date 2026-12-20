@@ -51,7 +51,7 @@ To enforce thread safety, enable Core Data concurrency assertions in Xcode Schem
 
 ### Using `perform` and `performAndWait`
 
-Every `NSManagedObjectContext` owns an internal private queue. You must access it exclusively via:
+Every `NSManagedObjectContext` is bound to either the main queue (`viewContext`, `mainQueueConcurrencyType`) or an internal private queue (`performBackgroundTask` / `newBackgroundContext`). You must access it exclusively via:
 - **`perform { ... }`:** Asynchronous execution on the context's internal queue.
 - **`performAndWait { ... }`:** Synchronous blocking execution on the context's internal queue.
 
@@ -116,12 +116,12 @@ func syncProducts(dtos: [ProductDTO]) {
 Never pass an `NSManagedObject` reference from a background context to the UI. Instead, pass its thread-safe **`NSManagedObjectID`**:
 
 ```swift
-// On Background Context
+// On Background Context (after saving or calling context.obtainPermanentIDs(for:))
 let objectID = backgroundProduct.objectID
 
 // On Main Context
-DispatchQueue.main.async {
-    let mainProduct = CoreDataManager.shared.viewContext.object(with: objectID) as? ProductEntity
+CoreDataManager.shared.viewContext.perform {
+    let mainProduct = try? CoreDataManager.shared.viewContext.existingObject(with: objectID) as? ProductEntity
     // Safely update UI
 }
 ```
@@ -164,11 +164,18 @@ func performFastBatchInsert(dictionaries: [[String: Any]]) {
         entityName: "ProductEntity",
         objects: dictionaries
     )
-    batchInsert.resultType = .statusOnly
+    batchInsert.resultType = .objectIDs
 
     CoreDataManager.shared.container.performBackgroundTask { context in
         do {
-            try context.execute(batchInsert)
+            if let result = try context.execute(batchInsert) as? NSBatchInsertResult,
+               let objectIDs = result.result as? [NSManagedObjectID], !objectIDs.isEmpty {
+                // Batch requests bypass the MOC, so merge inserted IDs into viewContext (or use Persistent History Tracking)
+                NSManagedObjectContext.mergeChanges(
+                    fromRemoteContextSave: [NSInsertedObjectsKey: objectIDs],
+                    into: [CoreDataManager.shared.viewContext]
+                )
+            }
         } catch {
             print("Batch insert failed: \(error)")
         }

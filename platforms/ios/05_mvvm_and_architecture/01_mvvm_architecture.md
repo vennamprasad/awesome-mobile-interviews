@@ -7,10 +7,11 @@
 ---
 
 ## 📖 Table of Contents
-- [1. The Pattern](#1-the-pattern)
-- [2. View vs ViewModel](#2-view-vs-viewmodel)
-- [3. Bindings](#3-bindings)
-- [4. Real-World Scenarios](#4-real-world-scenarios)
+- [Q1. Core Responsibilities?](#q1-core-responsibilities)
+- [Q2. How to bind View to ViewModel?](#q2-how-to-bind-view-to-viewmodel)
+- [Q3. "Massive View Controller" Solution?](#q3-massive-view-controller-solution)
+- [Q4. Scenario: The ViewModel is becoming "Massive" too.](#q4-scenario-the-viewmodel-is-becoming-massive-too)
+- [5. Real-World Scenarios](#5-real-world-scenarios)
 
 ---
 

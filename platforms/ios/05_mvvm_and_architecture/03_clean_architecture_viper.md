@@ -7,10 +7,11 @@
 ---
 
 ## 📖 Table of Contents
-- [1. VIPER](#1-viper)
-- [2. Domain Layer](#2-domain-layer)
-- [3. Data Layer](#3-data-layer)
-- [4. Real-World Scenarios](#4-real-world-scenarios)
+- [Q1. Components of VIPER?](#q1-components-of-viper)
+- [Q2. Architecture Layers (Uncle Bob's Clean)?](#q2-architecture-layers-uncle-bobs-clean)
+- [Q3. Why separate Domain and Data?](#q3-why-separate-domain-and-data)
+- [Q4. What is a Use Case?](#q4-what-is-a-use-case)
+- [5. Real-World Scenarios](#5-real-world-scenarios)
 
 ---
 
@@ -61,7 +62,7 @@ It usually has a single `execute()` function. It makes the code readable and reu
 **Answer:**
 Yes, that's the trade-off.
 **Fix**:
-- Use it complexity warrants it (not for a Login screen).
+- Use it if complexity warrants it (not for a Login screen).
 - Use **Code Snippets** or **Xcode Templates** to generate the files.
 - Stick to MVVM for simple screens, VIPER for complex ones.
 

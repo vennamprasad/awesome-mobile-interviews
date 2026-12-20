@@ -37,7 +37,7 @@ graph TD
 | :--- | :--- | :--- |
 | **Identity** | No identity; compared by values (`==`) | Distinct memory address identity (`===`) |
 | **Default Storage** | Stack | Heap |
-| **Reference Counting (ARC)** | None (unless containing reference properties) | Yes (Managed via metadata pointer) |
+| **Reference Counting (ARC)** | None (unless containing reference properties) | Yes (Managed via inline refcount / side-table word in object header) |
 | **Inheritance** | Protocols only (No subclassing) | Full single-inheritance hierarchy |
 | **Deinitializer (`deinit`)** | ❌ None | ✅ Yes |
 | **Method Dispatch** | Static / Direct (Inlinable) | Table (V-Table) or Dynamic (`objc_msgSend`) |

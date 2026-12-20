@@ -7,9 +7,10 @@
 ---
 
 ## 📖 Table of Contents
-- [1. Time Profiler](#1-time-profiler)
-- [2. Allocations](#2-allocations)
-- [3. Leaks](#3-leaks)
+- [Q1. What is the Time Profiler?](#q1-what-is-the-time-profiler)
+- [Q2. Allocations Instrument?](#q2-allocations-instrument)
+- [Q3. How to detect Hangs?](#q3-how-to-detect-hangs)
+- [Q4. Signposts?](#q4-signposts)
 
 ---
 
@@ -42,6 +43,8 @@ Instruments > **Hang Tracer**.
 `OSSignposter`.
 A way to mark start/end events in your code that show up visually in Instruments.
 ```swift
+import OSLog
+
 let signposter = OSSignposter()
 let state = signposter.beginInterval("Parsing JSON")
 // ... work ...

@@ -7,7 +7,7 @@
 - **Side Effects & Lifecycle** — `LaunchedEffect`, `DisposableEffect`, `rememberCoroutineScope`, `rememberUpdatedState`, `SideEffect`, `RememberObserver`, `LifecycleEventEffect`.
 - **Layouts, Material 3 & Adaptive UI** — Modifier ordering, `Modifier.Node`, `LazyColumn` keys/`contentType`, `FlowRow`, `HorizontalPager`, `SubcomposeLayout`, `WindowSizeClass`, `enableEdgeToEdge()`.
 - **Type-Safe Navigation 2.8+** — `@Serializable` routes, `toRoute()`, nested graphs, deep links, multi-backstack bottom bars.
-- **Testing & Interoperability** — `createComposeRule()`, `StateRestorationTester`, `MainClock`, accessibility semantics, screenshot testing, `AndroidView` (`onReset`/`onRelease`), `ComposeView` (`ViewCompositionStrategy`).
+- **Testing & Interoperability** — `createComposeRule()`, `StateRestorationTester`, `mainClock`, accessibility semantics, screenshot testing, `AndroidView` (`onReset`/`onRelease`), `ComposeView` (`ViewCompositionStrategy`).
 - **Architecture & Best Practices** — UDF `ViewModel`, stateless UI composables, accessibility (`48.dp` touch targets, `mergeDescendants`), `PickVisualMedia`.
 
 **Interview Tips:**

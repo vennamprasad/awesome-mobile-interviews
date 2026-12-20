@@ -2989,19 +2989,19 @@
   },
   {
     "title": "Performance & Optimization (Practical Guide)",
-    "summary": "Performance & Optimization (Practical Guide) For Compose Compiler internals, the 3 Compose phases (Composition / Layout / Draw), Slot Table, Snapshot isolation, and Strong Skipping details, see 19. Performance Deep Dive. 29. How to optimize recomposition in everyday UI code? Answer: 1. Narrow recomposition scopes & defer state reads: `Column`, `Row`, and `Box` are `inline` functions—they do not create a separate recomposition scope! Instead, move frequently changing reads into a focused child co",
+    "summary": "Performance & Optimization (Practical Guide) For Compose Compiler internals, the 3 Compose phases (Composition / Layout / Draw), Slot Table, Snapshot isolation, and Strong Skipping details, see 19. Performance Deep Dive. 29. How to optimize recomposition in everyday UI code? Answer: 1. Narrow recomposition scopes & defer state reads: Inline layouts such as `Column` do not isolate reads in their content. Move fast-changing state into a restartable child, or pass a lambda and invoke it in a narrow",
     "path": "platforms/android/05_jetpack_compose/11_Performance__Optimization.md",
     "category": "platforms"
   },
   {
     "title": "Testing & Accessibility Semantics",
-    "summary": "Testing & Accessibility Semantics 32. How to test Compose UI (`createComposeRule` & `createAndroidComposeRule`)? Answer: - `createComposeRule()`: Tests isolated composables quickly without launching a specific `Activity`. - `createAndroidComposeRule ()`: Launches a real `Activity` for testing DI (Hilt), navigation, or system back/configuration behavior. --- 33. How to test ViewModels, Animations (`MainClock`), and State Restoration? Answer: 1. Inject Fake Repositories & Test ViewModel Integratio",
+    "summary": "Testing & Accessibility Semantics 32. How to test Compose UI (`createComposeRule` & `createAndroidComposeRule`)? Answer: - `createComposeRule()` supplies a default Android host for isolated content. Include `ui-test-junit4` in the Android test configuration and `ui-test-manifest` in the debug configuration for the default host. - `createAndroidComposeRule ()` launches the named Activity. Use it when the test needs that Activity. Hilt tests also require Hilt test setup. These JUnit 4 excerpts use",
     "path": "platforms/android/05_jetpack_compose/12_Testing.md",
     "category": "platforms"
   },
   {
     "title": "Interoperability (Views <-> Compose)",
-    "summary": "Interoperability (Views Compose) 35. How to host Android Views in Compose (`AndroidView` & `AndroidViewBinding`)? Answer: Use `AndroidView` for programmatic Views (e.g., `WebView`, `MapView`, Media3 `PlayerView`) or `AndroidViewBinding` for XML layouts via ViewBinding. - `factory`: Runs once when the `AndroidView` enters composition—create and configure the `View` here. - `update`: Runs after initial composition and on recompositions when captured state changes—avoid re-triggering expensive oper",
+    "summary": "Interoperability (Views Compose) 35. How to host Android Views in Compose (`AndroidView` & `AndroidViewBinding`)? Answer: Use `AndroidView` for programmatic Views (e.g., `WebView`, `MapView`, Media3 `PlayerView`) or `AndroidViewBinding` for XML layouts via ViewBinding. - `factory` creates each View instance once on the UI thread. Configure instance-wide settings here. - `update` runs after creation and can run again to apply current state. Keep it idempotent. - `onReset` and `onRelease` are avai",
     "path": "platforms/android/05_jetpack_compose/13_Interoperability.md",
     "category": "platforms"
   },
@@ -3013,7 +3013,7 @@
   },
   {
     "title": "Memory Management & Composition Lifecycle",
-    "summary": "Memory Management & Composition Lifecycle 46. What happens to composables when they leave composition? Answer: When a composable leaves the composition tree (e.g., an `if (show)` branch becomes `false` or a screen pops): - All `remember`ed objects and `RememberObserver` instances are forgotten (`RememberObserver.onForgotten()` runs). - `LaunchedEffect` and `rememberCoroutineScope()` coroutines are automatically cancelled. - `DisposableEffect` executes `onDispose { ... }`. - Ephemeral `remember` ",
+    "summary": "Memory Management & Composition Lifecycle 46. What happens to composables when they leave composition? Answer: When a composable leaves the composition tree (e.g., an `if (show)` branch becomes `false` or a screen pops): - The composition forgets values remembered at that location. A successfully remembered `RememberObserver` receives `onForgotten()` when forgotten. Other owners can still hold the same object. - `LaunchedEffect` and scopes from `rememberCoroutineScope()` request cancellation whe",
     "path": "platforms/android/05_jetpack_compose/15_Memory_Management__Lifecycle.md",
     "category": "platforms"
   },

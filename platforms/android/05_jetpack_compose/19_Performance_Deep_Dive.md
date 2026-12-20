@@ -85,9 +85,9 @@ fun ItemCard(item: Item, onItemClick: (String) -> Unit) {
 ### 63. Compose Compiler Stability, Strong Skipping & Tracing
 
 1. **Stability Inference & Strong Skipping Mode (Default in Kotlin 2.0.20+):**
-   - Previously, standard `List<T>`, `Set<T>`, or `Map<K, V>` parameters were treated as **unstable**, forcing a composable to always recompose when its parent recomposed.
-   - **Strong Skipping Mode** (enabled by default in Kotlin 2.0.20+) makes **all restartable composables skippable**: stable parameters are compared with `.equals()`, while unstable parameters (like `List<User>`) are compared with **instance identity (`===`)**, and lambdas with unstable captures are automatically memoized.
-   - Use **`ImmutableList`** (`kotlinx-collections-immutable`) or **`@Immutable`** when you want structural equality (`equals()`) skipping even when a new list instance with identical items is passed, or `@NonSkippableComposable` to opt out.
+   - Standard collections generally infer as unstable. Without strong skipping, unstable required parameters normally prevent skipping.
+   - With strong skipping, restartable composables are eligible for skipping by default. Stable inputs use equality and unstable inputs use identity. Use `@NonSkippableComposable` to opt out.
+   - Prefer genuinely immutable snapshots. `@Immutable` promises immutability to the compiler and does not implement `equals`. See [question 30](./11_Performance__Optimization.md#30-what-are-stable-immutable-and-strong-skipping-mode).
 2. **Compose Compiler Reports (Kotlin 2.0+ Gradle DSL):**
 ```kotlin
 composeCompiler {

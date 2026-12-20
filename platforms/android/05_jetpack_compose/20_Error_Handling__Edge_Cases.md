@@ -107,8 +107,8 @@ fun UnsavedChangesBackHandler(
 ### 66. How to handle configuration changes and adaptive layouts properly?
 
 **Answer:**
-1. **`ViewModel` + `SavedStateHandle`:** Retains business state across rotation and restores small key state across process death.
-2. **`rememberSaveable` with custom `Saver`:** Persists UI-only state across both rotation and process death:
+1. **`ViewModel`** retains screen state across configuration recreation. After process death a new instance can read saved keys from `SavedStateHandle` if the task is restored.
+2. **`rememberSaveable` with a custom `Saver`** can restore UI values when the host restores saved state. Persist durable data separately.
 
 ```kotlin
 data class SearchFilters(

@@ -45,8 +45,8 @@ immutableList = immutableList + 4 // ✅ New instance triggers recomposition
 `LaunchedEffect(Unit)` and `LaunchedEffect(true)` behave identically (both are constant keys that run once on enter). Bugs happen when you pass a **frequently changing key** (such as `query` in `LaunchedEffect(query) { snapshotFlow { query }... }` or an unstable object without proper `equals`), cancelling and restarting work on every recomposition.
 
 **Issue 4: Ephemeral State Lost on Rotation or Process Death**
-- Use `rememberSaveable` (instead of `remember`) for simple UI state that must survive rotation and process death.
-- Use `ViewModel` + `SavedStateHandle` for screen data and recovery keys.
+- Use `rememberSaveable` for small values when the host can restore instance state.
+- Keep screen state in a ViewModel and small recovery keys in `SavedStateHandle`. Persist data that must survive task removal.
 
 **Issue 5: Reading `.value` Directly on a `StateFlow` Instead of Collecting**
 ```kotlin
@@ -73,7 +73,7 @@ fun GoodExample(viewModel: MyViewModel) {
 
 1. **Layout Inspector (`Tools -> Layout Inspector`):** Inspect the live semantic/layout tree, **recomposition vs skip counts**, modifier chains, and `CompositionLocal` values.
 2. **Compose Compiler Metrics & Reports:** Inspect skippable/restartable groups and unstable classes (see [19. Performance Deep Dive — Q63](./19_Performance_Deep_Dive.md#63-compose-compiler-stability-strong-skipping--tracing)).
-3. **Lightweight Recomposition Logging:** Use a non-snapshot `Ref` counter inside `SideEffect` (never mutate `MutableState` inside `SideEffect`—see [`LogCompositions` in 11. Performance Optimization](./11_Performance__Optimization.md#31-how-to-inspect-and-debug-recomposition-performance)).
+3. **Lightweight composition logging** — Use a plain counter inside `SideEffect`. The [lesson 11 helper](./11_Performance__Optimization.md#31-how-to-inspect-and-debug-recomposition-performance) counts successful applications at its call site, including the first one.
 4. **Perfetto Composition Tracing:** Include `androidx.compose.runtime:runtime-tracing` in debug/benchmark builds so Perfetto System Traces label exact `@Composable` functions during frame drops.
 
 ---

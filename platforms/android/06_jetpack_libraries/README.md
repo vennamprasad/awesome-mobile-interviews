@@ -23,7 +23,7 @@
 
 | Classic Jetpack Component | Modern Recommended Successor | Why Migrate? |
 | :--- | :--- | :--- |
-| `LiveData` | `StateFlow` / `SharedFlow` | Flow is Kotlin-native, multiplatform friendly, has rich operators (`map`, `filter`, `combine`), and avoids Main-thread affinity bugs. |
+| `LiveData` | `StateFlow` / `SharedFlow` | Flow is Kotlin-native, multiplatform friendly, has rich operators (`map`, `filter`, `combine`), and avoids Main-thread `setValue` constraints and `postValue` overwriting. |
 | XML Navigation Graph | Compose Navigation / Type-Safe Nav (Navigation 2.8+) | Direct Kotlin type-safety for destinations without XML or SafeArgs code generation plugins. |
 | `AsyncTask` / `IntentService` | `WorkManager` & Coroutines | Resilient to process death, battery-aware, complies with Android 12+ background restrictions. |
 | `SharedPreferences` | `DataStore` (Preferences / Proto) | Fully asynchronous (Flow-based), prevents UI jank, thread-safe, transactional consistency. |

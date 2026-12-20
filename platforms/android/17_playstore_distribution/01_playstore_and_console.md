@@ -64,16 +64,18 @@ Use the **Play In-App Updates** library (`com.google.android.play:app-update-ktx
 - **Immediate (`AppUpdateType.IMMEDIATE`):** Full-screen blocking UI that downloads, installs, and restarts the app. Best for critical security fixes or breaking API deprecations.
 
 ### Play Integrity API (Replacing Deprecated SafetyNet)
-Verifies app binary authenticity, Google Play licensing, and device integrity (backed by hardware attestation) before granting access to sensitive backend APIs or high-risk transactions.
+Play Integrity supplies app, licensing and device verdicts. Verify the response on your backend and combine applicable signals with account and transaction checks before deciding how to handle a request.
 
 ### Google Play Billing Library
-Digital goods and subscriptions distributed on Google Play must use **Google Play Billing** (`BillingClient`), acknowledging purchases within 3 days (`acknowledgePurchase` / `consumeAsync`) and verifying purchase tokens/subscription state on your backend via the **Google Play Developer API** + Real-Time Developer Notifications (RTDN).
+
+Play-distributed apps generally use Google Play Billing for in-app digital goods and subscriptions. Check the current Payments policy for exceptions and eligible alternative billing programs in each market.
+Verify the purchase and entitlement on the backend. Never grant or acknowledge a `PENDING` purchase. The standard three-day acknowledgement window begins when the purchase becomes `PURCHASED`. Grant the entitlement once, then acknowledge or consume as appropriate. Use real-time developer notifications to trigger backend reconciliation.
 
 ---
 
 ## 5. Target SDK Policy, Pre-Launch Reports & Compliance
 
 - **Annual Target API Level Policy:** New apps and app updates must target within **1 year** of the latest major Android OS release (with extensions available upon request via Play Console); existing apps must keep meeting minimum target SDK thresholds to stay discoverable to newer OS users.
-- **16 KB Memory Page Size Compliance:** Apps with native C/C++ libraries (`.so` files) targeting Android 15+ must ensure ELF segment alignment supports 16 KB page sizes.
+- **16 KB page sizes:** For applicable Android 15+ releases, check ELF segment alignment for all native libraries including SDK dependencies, ZIP alignment of uncompressed libraries and runtime assumptions about page size.
 - **Pre-Launch Reports:** Automated Firebase Test Lab crawls on real devices detect crashes, layout overlaps, accessibility warnings, and security flags before production rollout.
 - **Data Safety & Permissions:** Accurately declare collected/shared data types in Play Console's Data Safety section and justify sensitive permissions (e.g., `ACCESS_BACKGROUND_LOCATION`, `READ_MEDIA_*`, `USE_FULL_SCREEN_INTENT`) during review.

@@ -54,15 +54,15 @@ flowchart TD
 ## 🔬 Preventing OOMs: Mathematical Downsampling & BitmapPool
 
 ### 1. Downsampling with `inJustDecodeBounds`
-Never decode the full raw image stream into memory! If the target view is 200×200 pixels, decode **only 200×200 pixels**:
+For a 200×200 target, choose a sample factor that reduces memory use while preserving enough detail. The result can still exceed the target, especially for extreme aspect ratios. This Kotlin excerpt uses Android SDK types and a provider that opens a fresh stream on each call.
 
 ```kotlin
 fun decodeSampledBitmapFromStream(
     inputStreamProvider: () -> InputStream,
     reqWidth: Int,
-    reqHeight: Int,
-    bitmapPool: BitmapPool?
+    reqHeight: Int
 ): Bitmap {
+    require(reqWidth > 0 && reqHeight > 0)
     val options = BitmapFactory.Options().apply {
         // Step 1: Read image dimensions ONLY without allocating pixel memory in RAM
         inJustDecodeBounds = true
@@ -70,21 +70,17 @@ fun decodeSampledBitmapFromStream(
     
     inputStreamProvider().use { BitmapFactory.decodeStream(it, null, options) }
 
-    // Step 2: Compute inSampleSize (power of 2)
+    if (options.outWidth <= 0 || options.outHeight <= 0) {
+        throw IOException("Cannot read image bounds")
+    }
+    // Step 2: Compute a power-of-two sample factor.
     options.inSampleSize = calculateInSampleSize(options.outWidth, options.outHeight, reqWidth, reqHeight)
 
     // Step 3: Enable inJustDecodeBounds = false to actually decode pixels
     options.inJustDecodeBounds = false
 
-    // Step 4: Recycle existing memory buffer matching the downsampled dimensions
-    val targetWidth = (options.outWidth / options.inSampleSize).coerceAtLeast(1)
-    val targetHeight = (options.outHeight / options.inSampleSize).coerceAtLeast(1)
-    bitmapPool?.get(targetWidth, targetHeight, options.inPreferredConfig)?.let { reusableBitmap ->
-        options.inBitmap = reusableBitmap
-        options.inMutable = true
-    }
-
-    return inputStreamProvider().use { BitmapFactory.decodeStream(it, null, options) }!!
+    return inputStreamProvider().use { BitmapFactory.decodeStream(it, null, options) }
+        ?: throw IOException("Cannot decode bitmap")
 }
 
 private fun calculateInSampleSize(rawWidth: Int, rawHeight: Int, reqWidth: Int, reqHeight: Int): Int {
@@ -104,8 +100,8 @@ private fun calculateInSampleSize(rawWidth: Int, rawHeight: Int, reqWidth: Int, 
 In older or poorly pooled implementations, scrolling through large images can repeatedly allocate bitmap memory. This may increase GC pressure and contribute to frame drops on constrained devices.
 
 Using `inBitmap`:
-- Instead of allocating new native memory, the JVM tells Android's decoder: **"Re-use this existing allocated byte array to draw the new image."**
-- **Compatible reuse can reduce allocation overhead, but each decode and API level has limits.**
+- Optionally set `inBitmap` to an exclusively owned mutable candidate. From API 19 the decoded pixels must fit its allocation. Earlier versions impose additional format and size restrictions.
+- Always use the returned bitmap. If reuse fails with `IllegalArgumentException`, release the candidate according to pool ownership rules and retry once with a fresh stream and no `inBitmap`.
 
 ---
 
@@ -114,7 +110,7 @@ Using `inBitmap`:
 If a user opens a screen containing a grid where 5 image views display the same creator avatar (`avatar_90.jpg`), a naive library makes 5 identical network calls.
 
 ### The Solution: Shared Deferred Jobs
-Maintain an in-flight request map:
+Use a lifecycle-owned scope with a `SupervisorJob` and cancel it on shutdown. This Android API 24+ excerpt assumes each URL uniquely identifies the result. Include transformations, size and user identity in the key if they affect the response.
 ```kotlin
 class RequestCoalescer(
     private val scope: CoroutineScope
@@ -122,20 +118,21 @@ class RequestCoalescer(
     private val inFlightRequests = ConcurrentHashMap<String, Deferred<Bitmap>>()
 
     suspend fun load(url: String, fetcher: suspend () -> Bitmap): Bitmap {
-        val deferred = inFlightRequests.computeIfAbsent(url) {
-            scope.async(Dispatchers.IO) {
-                try {
-                    fetcher()
-                } finally {
-                    inFlightRequests.remove(url)
-                }
-            }
+        val candidate = scope.async(Dispatchers.IO, start = CoroutineStart.LAZY) { fetcher() }
+        val existing = inFlightRequests.putIfAbsent(url, candidate)
+        val deferred = if (existing == null) {
+            candidate.invokeOnCompletion { inFlightRequests.remove(url, candidate) }
+            candidate.start()
+            candidate
+        } else {
+            candidate.cancel()
+            existing
         }
         return deferred.await()
     }
 }
 ```
-All 5 views attach to the single `Deferred` job. When the network returns, all 5 views are populated simultaneously.
+Overlapping callers can await one request. Each active caller resumes independently. Cancelling a waiter leaves the shared producer running in its owning scope.
 
 ---
 
@@ -151,19 +148,21 @@ When a user rapidly flings through a list of 100 items:
    // In Compose:
    @Composable
    fun AsyncImage(url: String, contentDescription: String?) {
-       var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+       var bitmap by remember(url) { mutableStateOf<Bitmap?>(null) }
        
        // LaunchedEffect automatically cancels the coroutine when this composable leaves composition!
        LaunchedEffect(url) {
-           bitmap = ImageLoader.load(url)
+           bitmap = try {
+               ImageLoader.load(url) // Illustrative loader reports decode and network errors as IOException.
+           } catch (error: IOException) {
+               null // Render a placeholder or retry affordance in production.
+           }
        }
        
        bitmap?.let { Image(bitmap = it.asImageBitmap(), contentDescription = contentDescription) }
    }
    ```
-2. When the job is cancelled:
-   - Cancel the underlying OkHttp `Call` immediately.
-   - Close the network socket stream.
+2. For an exclusive request, propagate cancellation to the HTTP call and close its response body. For a shared request, let the producer own cleanup. Cancelling when the last waiter leaves requires additional synchronized subscriber tracking.
 
 ---
 
@@ -171,10 +170,7 @@ When a user rapidly flings through a list of 100 items:
 
 ### Q1: "What is `Bitmap.Config.HARDWARE` on Android, and what are its performance tradeoffs?"
 * **Answer**:
-  - Introduced in Android 8.0 (API 26), `HARDWARE` config allocates bitmap pixel memory directly in **GPU graphic memory (GraphicBuffer)** instead of JVM heap or native C++ heap.
-  - **Advantages**:
-    - **Zero JVM Heap Overhead**: Bitmaps cannot cause JVM OOM crashes.
-    - **Fast Rendering**: The bitmap is already on the GPU; no CPU-to-GPU texture upload transfer overhead over PCIe/bus.
+  - Since API 26, `Bitmap.Config.HARDWARE` stores pixels in graphics memory and is optimized for display. The bitmap object and graphics allocation still consume memory. Profile allocation pressure and rendering on target devices.
   - **Disadvantages**:
     - Immutable (cannot be edited or drawn onto via `Canvas` on the CPU).
     - Cannot be recycled into a standard `BitmapPool` via `inBitmap`.

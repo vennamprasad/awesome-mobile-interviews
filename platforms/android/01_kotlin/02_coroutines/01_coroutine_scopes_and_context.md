@@ -15,7 +15,7 @@ Every coroutine runs in a **`CoroutineScope`** backed by a **`CoroutineContext`*
 ## 2. Coroutine Scopes
 
 ### `viewModelScope` (Android)
-- Tied to `ViewModel` lifecycle (`SupervisorJob() + Dispatchers.Main.immediate`). Automatically cancelled in `ViewModel.onCleared()`.
+- The default Android `viewModelScope` uses `SupervisorJob() + Dispatchers.Main.immediate`. Clearing the ViewModel cancels that scope before invoking `onCleared()`.
 ```kotlin
 class MyViewModel(private val repository: UserRepository) : ViewModel() {
     fun load() {

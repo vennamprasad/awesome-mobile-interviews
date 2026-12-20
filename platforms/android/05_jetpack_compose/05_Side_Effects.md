@@ -257,8 +257,8 @@ fun loadNetworkImage(
     url: String,
     imageLoader: ImageLoader
 ): State<ImageResult> {
-    return produceState<ImageResult>(initialValue = ImageResult.Loading, key1 = url) {
-        // Runs in CoroutineScope whenever 'url' changes
+    return produceState<ImageResult>(ImageResult.Loading, url, imageLoader) {
+        value = ImageResult.Loading
         value = try {
             val bitmap = imageLoader.fetch(url)
             ImageResult.Success(bitmap)

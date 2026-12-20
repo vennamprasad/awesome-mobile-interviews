@@ -4,7 +4,7 @@
 
 ### **Exception Transparency & `catch`**
 - `Flow.catch { ... }` catches **upstream** exceptions only (operators above `.catch`). It does **not** catch exceptions thrown inside `.collect { ... }` (move collection logic into `.onEach { ... }` before `.catch` if you want `.catch` to handle it).
-- `Flow.catch` preserves coroutine cancellation—it **never** catches `CancellationException`.
+- `catch` propagates cancellation of the collecting coroutine. An upstream operation can independently throw a `CancellationException` while the collector is active. Decide explicitly how to handle that case.
 
 ```kotlin
 class NetworkRepository(private val api: DataApi) {
@@ -19,6 +19,7 @@ class NetworkRepository(private val api: DataApi) {
             shouldRetry
         }
         .catch { exception ->
+            if (exception is CancellationException) throw exception
             emit(Result.Error(exception.message ?: "Unknown error"))
         }
 
@@ -39,11 +40,11 @@ fun <T> Flow<T>.retryWithBackoff(
     factor: Double = 2.0,
     shouldRetry: (Throwable) -> Boolean = { it is IOException }
 ): Flow<T> = retryWhen { cause, attempt ->
-    // CancellationException is not passed to retryWhen predicate by kotlinx.coroutines
-    if (shouldRetry(cause) && attempt < maxRetries) {
+    if (cause !is CancellationException && attempt < maxRetries && shouldRetry(cause)) {
+        require(initialDelayMs in 0L..maxDelayMs && maxDelayMs < Long.MAX_VALUE)
+        require(factor.isFinite() && factor >= 1.0)
         val expDelay = (initialDelayMs * factor.pow(attempt.toInt()))
-            .toLong()
-            .coerceAtMost(maxDelayMs)
+            .toLong().coerceAtMost(maxDelayMs)
         val jitteredDelay = Random.nextLong(from = 0L, until = expDelay + 1L)
         delay(jitteredDelay)
         true

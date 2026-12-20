@@ -3,7 +3,7 @@
 ### **Problem**: Bridge legacy callback-based Android/SDK APIs into cold, cancellable Kotlin Flows
 
 ### **Location Listener Example**
-- Use `Looper.getMainLooper()` (or a dedicated handler `Looper`) so `requestLocationUpdates` works safely regardless of which dispatcher calls `.collect()`.
+- This example uses the framework `LocationListener` on Android 11 (API 30) or later. For earlier releases implement the remaining callbacks or use AndroidX `LocationListenerCompat`. Check location permission and provider availability before registration. A main looper selects the callback thread.
 - Always pair `callbackFlow` with **`awaitClose { ... }`** to unregister listeners when the collector cancels or fails.
 
 ```kotlin
@@ -48,7 +48,9 @@ fun SensorManager.observeAccelerometer(sensor: Sensor): Flow<FloatArray> = callb
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
     }
 
-    registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+    check(registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)) {
+        "Accelerometer registration failed"
+    }
     awaitClose { unregisterListener(listener) }
 }
 
@@ -60,12 +62,17 @@ fun observeDocument(firestore: FirebaseFirestore, docId: String): Flow<Document?
                 close(error)
                 return@addSnapshotListener
             }
-            // Safe conversion: snapshot may exist=false or fields may fail deserialization
-            trySend(snapshot?.takeIf { it.exists() }?.toObject(Document::class.java))
+            val document = try {
+                snapshot?.takeIf { it.exists() }?.toObject(Document::class.java)
+            } catch (error: RuntimeException) {
+                close(error)
+                return@addSnapshotListener
+            }
+            trySend(document)
         }
 
     awaitClose { listener.remove() }
 }
 ```
 
-> **Tip:** Prefer `trySendBlocking` only when backpressure matters on a non-main thread; in UI/SDK callbacks, `trySend` is non-blocking (paired with `.buffer()` or `.conflate()` if emissions arrive rapidly).
+> These excerpts allow dropped samples. `trySend` can fail on a full or closed channel. Use `conflate()` for latest-state displays or design explicit buffering and recovery when every event matters.

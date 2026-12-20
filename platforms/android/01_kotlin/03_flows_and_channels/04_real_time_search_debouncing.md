@@ -20,7 +20,7 @@ sealed interface SearchUiState {
     data class Error(val message: String) : SearchUiState
 }
 
-@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalCoroutinesApi::class)
 class SearchViewModel(
     private val searchRepository: SearchRepository
 ) : ViewModel() {
@@ -30,23 +30,20 @@ class SearchViewModel(
     val uiState: StateFlow<SearchUiState> = _searchQuery
         .map { it.trim() }
         .distinctUntilChanged()
-        .debounce { query ->
-            // Clear immediately on blank/short queries; debounce valid queries
-            if (query.length < MIN_QUERY_LENGTH) 0L else SEARCH_DEBOUNCE_MS
-        }
         .flatMapLatest { query ->
             if (query.length < MIN_QUERY_LENGTH) {
                 flowOf(SearchUiState.Idle)
             } else {
                 flow {
                     emit(SearchUiState.Loading)
+                    delay(SEARCH_DEBOUNCE_MS)
                     val results = searchRepository.search(query)
                     emit(
                         if (results.isEmpty()) SearchUiState.Empty(query)
                         else SearchUiState.Success(results)
                     )
                 }.catch { throwable ->
-                    // Flow.catch already ignores CancellationException and rethrows it
+                    if (throwable is CancellationException) throw throwable
                     emit(SearchUiState.Error(throwable.message ?: "Search failed"))
                 }
             }
@@ -108,9 +105,8 @@ class SearchActivity : AppCompatActivity() {
 ```
 
 ### **Why This Pattern Works**
-- **`map { it.trim() }.distinctUntilChanged()` before `debounce`:** Ignores whitespace-only changes and prevents duplicate consecutive queries, while allowing `"kotlin"` -> `""` -> `"kotlin"` to re-trigger cleanly.
-- **Conditional `debounce { ... }`:** Short or cleared queries emit `Idle` immediately (0ms), clearing results and cancelling any in-flight search right away, while valid queries wait `300ms`.
-- **`flatMapLatest`:** Automatically cancels the previous in-flight `searchRepository.search(query)` coroutine when a newer query arrives, preventing stale responses from overwriting newer results.
-- **`Flow.catch` cancellation transparency:** `Flow.catch` handles upstream exceptions without swallowing `CancellationException`, so structured cancellation inside `flatMapLatest` remains intact.
+- Trim and deduplicate before switching. An observed clear resets the comparison, so the same query can run again.
+- Each new distinct query reaching `flatMapLatest` cancels the previous inner flow. Short queries return `Idle`. Valid queries emit `Loading` and wait 300 ms before starting the request.
+- The repository must cooperate with cancellation. The inner `catch` propagates cancellation and maps other upstream failures to UI errors.
 - **Explicit `Empty` vs `Error` states:** Distinguishes zero server matches from network/server failures so the UI can show a retry action only on errors.
 - **Lifecycle-aware collection:** `repeatOnLifecycle(Lifecycle.State.STARTED)` (and `collectAsStateWithLifecycle()` in Compose) stops upstream collection when backgrounded, working together with `SharingStarted.WhileSubscribed(5_000)` to survive brief configuration changes like rotation without restarting work.

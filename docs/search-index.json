@@ -2737,7 +2737,7 @@
   },
   {
     "title": "5. Network Retry Logic with Exponential Backoff & Jitter",
-    "summary": "5. Network Retry Logic with Exponential Backoff & Jitter Problem : Transient network failures require smart retries without causing thundering-herd spikes or swallowing cancellation Production Retry Helper (Exponential Backoff + Full Jitter + Timeout) Applying Timeout & Selective HTTP Retry [!NOTE] Why `withTimeout` outside `retryWithExponentialBackoff`? Wrapping `withTimeout` around the whole retry helper enforces a total latency budget across all retries, and because `TimeoutCancellationExcept",
+    "summary": "5. Network Retry Logic with Exponential Backoff & Jitter Problem : Transient network failures require smart retries without causing thundering-herd spikes or swallowing cancellation Production Retry Helper (Exponential Backoff + Full Jitter + Timeout) Applying Timeout & Selective HTTP Retry [!NOTE] Why `withTimeout` outside `retryWithExponentialBackoff`? The outer timeout requests cancellation across all attempts and delays. The helper propagates `TimeoutCancellationException`. Blocking code can",
     "path": "platforms/android/01_kotlin/02_coroutines/05_exponential_backoff_and_retries.md",
     "category": "platforms"
   },
@@ -2821,13 +2821,13 @@
   },
   {
     "title": "8. Error Handling and Retry with Flows",
-    "summary": "8. Error Handling and Retry with Flows Problem : Handle upstream errors transparently and retry transient failures with exponential backoff + jitter Exception Transparency & `catch` - `Flow.catch { ... }` catches upstream exceptions only (operators above `.catch`). It does not catch exceptions thrown inside `.collect { ... }` (move collection logic into `.onEach { ... }` before `.catch` if you want `.catch` to handle it). - `Flow.catch` preserves coroutine cancellation—it never catches `Cancella",
+    "summary": "8. Error Handling and Retry with Flows Problem : Handle upstream errors transparently and retry transient failures with exponential backoff + jitter Exception Transparency & `catch` - `Flow.catch { ... }` catches upstream exceptions only (operators above `.catch`). It does not catch exceptions thrown inside `.collect { ... }` (move collection logic into `.onEach { ... }` before `.catch` if you want `.catch` to handle it). - `catch` propagates cancellation of the collecting coroutine. An upstream",
     "path": "platforms/android/01_kotlin/03_flows_and_channels/08_error_handling_and_retry.md",
     "category": "platforms"
   },
   {
     "title": "9. Converting Callbacks to Flows (callbackFlow & awaitClose)",
-    "summary": "9. Converting Callbacks to Flows (`callbackFlow` & `awaitClose`) Problem : Bridge legacy callback-based Android/SDK APIs into cold, cancellable Kotlin Flows Location Listener Example - Use `Looper.getMainLooper()` (or a dedicated handler `Looper`) so `requestLocationUpdates` works safely regardless of which dispatcher calls `.collect()`. - Always pair `callbackFlow` with `awaitClose { ... }` to unregister listeners when the collector cancels or fails. Sensor & Firebase Firestore Examples Tip: Pr",
+    "summary": "9. Converting Callbacks to Flows (`callbackFlow` & `awaitClose`) Problem : Bridge legacy callback-based Android/SDK APIs into cold, cancellable Kotlin Flows Location Listener Example - This example uses the framework `LocationListener` on Android 11 (API 30) or later. For earlier releases implement the remaining callbacks or use AndroidX `LocationListenerCompat`. Check location permission and provider availability before registration. A main looper selects the callback thread. - Always pair `cal",
     "path": "platforms/android/01_kotlin/03_flows_and_channels/09_callback_to_flow_conversions.md",
     "category": "platforms"
   },

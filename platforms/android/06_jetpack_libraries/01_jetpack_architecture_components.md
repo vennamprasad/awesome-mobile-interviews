@@ -28,7 +28,7 @@
 ### How `ViewModel` Survives Configuration Changes
 - `ViewModelProvider` stores instances inside a **`ViewModelStore`** owned by a `ViewModelStoreOwner` (`ComponentActivity`, `Fragment`, or `NavBackStackEntry`).
 - During configuration changes (like rotation), `ComponentActivity` retains its `ViewModelStore` across destruction via `NonConfigurationInstances`, returning the exact same `ViewModel` instance on recreation.
-- When the Activity permanently finishes (or a `NavBackStackEntry` pops), `ViewModelStore.clear()` calls `ViewModel.onCleared()`, cancelling `viewModelScope`.
+- When the owner permanently discards its ViewModelStore, clearing each ViewModel cancels its default `viewModelScope` before calling `onCleared()`.
 - **`CreationExtras`:** Modern `ViewModelProvider.Factory` receives `CreationExtras` (`APPLICATION_KEY`, `SAVED_STATE_REGISTRY_OWNER_KEY`, etc.) for clean factory creation.
 
 ### `ViewModel` vs `SavedStateHandle` (`onSaveInstanceState`)

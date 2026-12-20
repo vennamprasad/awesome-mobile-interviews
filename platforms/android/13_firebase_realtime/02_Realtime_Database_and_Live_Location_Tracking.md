@@ -189,6 +189,7 @@ import com.google.firebase.database.ValueEventListener
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -234,7 +235,7 @@ class RiderLiveTrackingRepository @Inject constructor(
         awaitClose {
             ref.removeEventListener(listener)
         }
-    }
+    }.conflate() // Intermediate positions can be skipped.
 }
 ```
 

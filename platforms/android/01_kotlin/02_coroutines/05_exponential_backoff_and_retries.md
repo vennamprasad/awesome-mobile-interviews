@@ -14,6 +14,8 @@ suspend fun <T> retryWithExponentialBackoff(
     block: suspend () -> T
 ): T {
     require(times >= 1) { "times must be at least 1" }
+    require(initialDelayMs in 0L..maxDelayMs && maxDelayMs < Long.MAX_VALUE)
+    require(factor.isFinite() && factor >= 1.0)
     var currentDelay = initialDelayMs
 
     repeat(times - 1) { attempt ->
@@ -54,4 +56,4 @@ suspend fun fetchUserSafe(userId: String): User =
 
 > [!NOTE]
 > **Why `withTimeout` outside `retryWithExponentialBackoff`?**
-> Wrapping `withTimeout` around the whole retry helper enforces a total latency budget across all retries, and because `TimeoutCancellationException` extends `CancellationException`, it propagates out immediately without triggering extra retries. (Avoid retrying non-idempotent `POST` requests unless the backend supports an idempotency key.)
+> The outer timeout requests cancellation across all attempts and delays. The helper propagates `TimeoutCancellationException`. Blocking code can continue past the deadline, so configure transport timeouts too. Retry writes only when replay is safe.

@@ -34,19 +34,23 @@ Designing for accessibility ensures users relying on **TalkBack**, Switch Access
 
 ### Key Accessibility Requirements
 1. **Touch Target Size:** Minimum **`48dp x 48dp`** for all interactive controls (Compose Material components expand touch targets automatically via `minimumInteractiveComponentSize`).
-2. **Color Contrast (WCAG AA):** At least **4.5:1** for normal text and **3:1** for large text ($\ge 18\text{sp}$ or $\ge 14\text{sp}$ bold) and non-text UI components/icons.
+2. **Color Contrast (WCAG AA):** At least **4.5:1** for normal text and **3:1** for large text (`18sp+` regular or `14sp+` bold) and non-text UI components/icons.
 3. **Font Scaling:** Always use **`sp`** for text (Android 14+ applies **non-linear font scaling** up to 200% so headlines don't break layouts).
 4. **Meaningful Labels & Semantics:**
    - **Views:** Set `android:contentDescription` on meaningful `ImageView`/`ImageButton`s (`@null` + `importantForAccessibility="no"` for decorative graphics), and use `accessibilityTraversalBefore`/`After` to fix reading order.
    - **Compose:**
 ```kotlin
-Card(
-    modifier = Modifier
-        .clickable(onClickLabel = "Open order details", onClick = onOpen)
-        .semantics(mergeDescendants = true) {} // Reads card title + subtitle as one unit
-) {
-    Text("Order #42", modifier = Modifier.semantics { heading() })
-    Text("Delivered today")
+Card {
+    Box(
+        modifier = Modifier
+            .clip(CardDefaults.shape)
+            .clickable(onClickLabel = "Open order details", onClick = onOpen) // Automatically merges descendants
+    ) {
+        Column {
+            Text("Order #42", modifier = Modifier.semantics { heading() })
+            Text("Delivered today")
+        }
+    }
 }
 ```
 5. **Testing:** Verify screens with **TalkBack** enabled, **Accessibility Scanner**, and Compose semantics tests (`onNodeWithContentDescription`).
@@ -56,8 +60,8 @@ Card(
 ## 3. Navigation UX, Predictive Back & Edge-to-Edge
 
 - **Responsive Navigation:** Use `NavigationBar` (3–5 top-level destinations on compact phones), `NavigationRail` on medium/expanded screens (tablets/foldables), and `NavigationDrawer` when there are >5 top-level sections (`NavigationSuiteScaffold` automates switching).
-- **Predictive Back (Android 14+ / API 34+):** Opt in with `android:enableOnBackInvokedCallback="true"` and use Compose `PredictiveBackHandler` or `OnBackPressedDispatcher` (`OnBackPressedCallback`) so users see live peek animations back to Home or previous screens.
-- **Edge-to-Edge (Mandatory Default on Android 15 / API 35+):** Call `enableEdgeToEdge()` in `ComponentActivity.onCreate()` and apply `WindowInsets` (`Scaffold` `innerPadding`, `imePadding()`, `safeDrawingPadding()`) so content never draws underneath system navigation or status bars unintentionally.
+- **Predictive Back (Android 13+/14+ opt-in; default on Android 16 / API 36+):** Opt in with `android:enableOnBackInvokedCallback="true"` on API 33–35 (enabled by default when targeting API 36+, with opt-out via `false`) and use Compose `PredictiveBackHandler` or `OnBackPressedDispatcher` (`OnBackPressedCallback`). Enabling it bypasses legacy `Activity.onBackPressed()` and `KeyEvent.KEYCODE_BACK` overrides.
+- **Edge-to-Edge (Default on Android 15 / API 35+; opt-out removed on Android 16 / API 36+):** Call `enableEdgeToEdge()` in `ComponentActivity.onCreate()` and apply `WindowInsets` (`Scaffold` `innerPadding`, `imePadding()`, `safeDrawingPadding()`) so content never draws underneath system navigation or status bars unintentionally (the temporary API 35 `windowOptOutEdgeToEdgeEnforcement` flag is disabled when targeting and running on API 36+).
 
 ---
 

@@ -44,7 +44,7 @@
 | :--- | :--- | :--- |
 | **Lifecycle Awareness** | Built-in (`STARTED`/`RESUMED`) | Collect via `repeatOnLifecycle(STARTED)` or `collectAsStateWithLifecycle()` |
 | **Thread / Nullability** | Main-thread `setValue`; `getValue()` is nullable (`@Nullable`) | Thread-safe; always has a non-null or explicitly typed initial value |
-| **Operators & KMP** | Basic `Transformations`; Android-bound | Full Kotlin Flow operators; pure Kotlin (works in Domain / KMP) |
+| **Operators & KMP** | `LiveData.map` / `switchMap` extensions *(formerly `Transformations` pre-2.6)*; Android-bound | Full Kotlin Flow operators; pure Kotlin (works in Domain / KMP) |
 
 ### Modern Lifecycle Observers (`DefaultLifecycleObserver` vs Deprecated `@OnLifecycleEvent`)
 > **Deprecation Notice:** `@OnLifecycleEvent` was **deprecated in Lifecycle 2.4.0** (it required `kapt` annotation processing or reflection). Implement **`DefaultLifecycleObserver`** or **`LifecycleEventObserver`** instead:
@@ -67,9 +67,9 @@ class LocationLifecycleObserver(
 
 ## 3. `WorkManager` (`CoroutineWorker`, Constraints & Expedited Work)
 
-`WorkManager` schedules **deferrable, guaranteed** background work persisted in an internal SQLite database so it survives app exits and device reboots (backed by `JobScheduler` on API 23+).
+`WorkManager` schedules **deferrable, persisted** background work backed by an internal SQLite database so it survives app exits and device reboots while respecting system constraints (`JobScheduler` on API 23+; note user **force-stop** cancels scheduled work until the app is launched again).
 
-- **Use `WorkManager` for:** Offline-first outbox uploads, log/analytics syncing, periodic sync (`PeriodicWorkRequest`, **minimum 15-minute interval**), or expedited/long-running worker tasks (`setExpedited()` / `setForeground()`, whereas Android 14+ long-running User-Initiated Data Transfer jobs use `JobScheduler`'s `JobInfo.Builder.setUserInitiated(true)`).
+- **Use `WorkManager` for:** Offline-first outbox uploads, log/analytics syncing, periodic sync (`PeriodicWorkRequest`, **minimum 15-minute interval**), or expedited/long-running worker tasks (`setExpedited()` / `setForeground()`, which on Android 14+ requires declaring `foregroundServiceType` in the manifest and `ForegroundInfo`—and note Android 15+ caps `dataSync` foreground services at 6 hours per 24h; for long user-triggered downloads/uploads on API 34+, prefer User-Initiated Data Transfer jobs via `JobInfo.Builder.setUserInitiated(true)`).
 - **Do NOT use `WorkManager` for:** In-app immediate UI operations (use `viewModelScope` Coroutines) or exact wall-clock alarms (use `AlarmManager`).
 
 ```kotlin
@@ -99,7 +99,7 @@ val request = OneTimeWorkRequestBuilder<SyncWorker>()
 
 WorkManager.getInstance(context).enqueueUniqueWork(
     "sync_outbox",
-    ExistingWorkPolicy.KEEP,
+    ExistingWorkPolicy.APPEND_OR_REPLACE, // Or KEEP when redundant work should be ignored rather than chained after in-flight work
     request
 )
 ```
@@ -119,5 +119,5 @@ WorkManager.getInstance(context).enqueueUniqueWork(
 
 **Paging 3** loads large datasets incrementally into memory with built-in loading/error states:
 - **`PagingSource<Key, Value>`:** Loads pages from a single source (Room DB or network API).
-- **`RemoteMediator<Key, Value>`:** Coordinates network page fetching into a local **Room** database acting as the Single Source of Truth.
+- **`RemoteMediator<Key, Value>` *(`@ExperimentalPagingApi`)*:** Coordinates network page fetching into a local **Room** database acting as the Single Source of Truth.
 - **`Pager` + `cachedIn(viewModelScope)`:** Exposes `Flow<PagingData<T>>` to `LazyPagingItems` (Compose) or `PagingDataAdapter` (RecyclerView), surfacing `LoadState` (`Loading`, `NotLoading`, `Error`) per append/prepend/refresh boundary.

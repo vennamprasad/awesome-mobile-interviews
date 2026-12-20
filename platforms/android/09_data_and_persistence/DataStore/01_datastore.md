@@ -88,7 +88,7 @@ private val Context.userSettingsStore: DataStore<UserSettings> by dataStore(
 
 ## 3. Migrating from `SharedPreferences` Safely
 
-Pass `SharedPreferencesMigration(context, "legacy_prefs")` to `produceMigrations` when building DataStore. On first read, DataStore copies keys atomically and clears the legacy XML file automatically:
+Pass `SharedPreferencesMigration(context, "legacy_user_prefs")` to `produceMigrations` when building DataStore. On first read, DataStore copies all migrated keys atomically and clears the legacy XML file automatically:
 
 ```kotlin
 private val Context.userPrefsDataStore: DataStore<Preferences> by preferencesDataStore(

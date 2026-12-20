@@ -25,7 +25,7 @@ MVC divides an application into three interconnected components:
 class TaskRepository {
     private val tasks = mutableListOf<Task>()
     fun addTask(task: Task) { tasks.add(task) }
-    fun getTasks(): List<Task> = tasks
+    fun getTasks(): List<Task> = tasks.toList() // Defensive immutable snapshot copy
 }
 ```
 
@@ -154,5 +154,5 @@ class MainActivity : AppCompatActivity() {
 * **vs MVVM:** MVVM uses the Observer pattern. The View reacts to changes, rather than being told to change.
 
 #### Q2: Thread safety in MVC?
-* Ensure that the Model operations run on `Dispatchers.IO`.
+* Ensure blocking I/O operations run on `Dispatchers.IO` (and CPU-bound work on `Dispatchers.Default`).
 * Ensure that the Controller updates the View hierarchy **only** on `Dispatchers.Main`.

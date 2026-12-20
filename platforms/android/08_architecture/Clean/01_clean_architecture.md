@@ -52,16 +52,15 @@ interface UserRepository {
 }
 
 class GetUserProfileUseCase @Inject constructor(
-    private val repository: UserRepository,
-    @DefaultDispatcher private val dispatcher: CoroutineDispatcher
+    private val repository: UserRepository
 ) {
-    suspend operator fun invoke(userId: String): Result<UserProfile> =
-        withContext(dispatcher) {
-            if (userId.isBlank()) {
-                return@withContext Result.failure(IllegalArgumentException("Blank userId"))
-            }
-            repository.getUserProfile(userId)
+    // Main-safe suspend UseCase: delegates I/O cleanly to repository (add withContext(Dispatchers.Default) only for CPU-heavy logic)
+    suspend operator fun invoke(userId: String): Result<UserProfile> {
+        if (userId.isBlank()) {
+            return Result.failure(IllegalArgumentException("Blank userId"))
         }
+        return repository.getUserProfile(userId)
+    }
 }
 
 // :core:data (Implements Domain interface & maps DTOs)

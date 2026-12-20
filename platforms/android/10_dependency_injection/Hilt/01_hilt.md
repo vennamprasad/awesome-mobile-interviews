@@ -26,7 +26,7 @@
 ## 🧩 Interview Questions (Q&A)
 
 ### 1. How do you set up Hilt (with KSP)?
-1. Apply the Hilt Gradle plugin + **KSP** (`ksp("com.google.dagger:hilt-android-compiler:...")` instead of deprecated `kapt`).
+1. Apply the Hilt Gradle plugin + **KSP** (`ksp("com.google.dagger:hilt-compiler:...")` or `hilt-android-compiler` instead of deprecated `kapt`).
 2. Annotate `Application` with `@HiltAndroidApp`.
 3. Annotate Android entry points (`Activity`, `Fragment`, `Service`, `BroadcastReceiver`) with `@AndroidEntryPoint`.
 
@@ -96,7 +96,7 @@ val service = entryPoint.analyticsService()
 ### 8. `ViewModel`, `@AssistedInject`, Compose & `WorkManager`
 - **Compose:** Retrieve a `@HiltViewModel` scoped to the current `NavBackStackEntry` or Activity using **`hiltViewModel()`** (`androidx.hilt:hilt-navigation-compose`).
 - **Runtime Arguments (`@AssistedInject` in Hilt 2.49+):** Pass dynamic parameters alongside DI dependencies into a ViewModel via `@HiltViewModel(assistedFactory = DetailViewModel.Factory::class)` and `hiltViewModel<DetailViewModel, DetailViewModel.Factory> { factory -> factory.create(itemId) }`.
-- **`WorkManager` (`@HiltWorker`):** Annotate workers with `@HiltWorker` + `@AssistedInject constructor(@Assisted context: Context, @Assisted params: WorkerParameters, private val repo: SyncRepository)` and configure `HiltWorkerFactory` in `Application` (`Configuration.Provider`).
+- **`WorkManager` (`@HiltWorker`):** Annotate workers with `@HiltWorker` + `@AssistedInject constructor(@Assisted context: Context, @Assisted params: WorkerParameters, private val repo: SyncRepository)`, implement `Configuration.Provider` (`override val workManagerConfiguration: Configuration` with `HiltWorkerFactory`) in `Application`, and **remove the default `WorkManagerInitializer`** (`tools:node="remove"` inside `InitializationProvider` in `AndroidManifest.xml`) so WorkManager uses `HiltWorkerFactory` instead of crashing with `NoSuchMethodException`.
 
 ### 9. Testing with Hilt (`@TestInstallIn` vs `@UninstallModules`)
 - **`@TestInstallIn(components = [SingletonComponent::class], replaces = [NetworkModule::class])`:** Globally replaces a production module across all test classes (preferred because it avoids re-generating a separate Dagger component per test!).

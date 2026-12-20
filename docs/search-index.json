@@ -2923,7 +2923,7 @@
   },
   {
     "title": "🖼️ Android Classic View System & UI Engineering",
-    "summary": "🖼️ Android Classic View System & UI Engineering Comprehensive guide to the Android View system: View vs ViewGroup, ConstraintLayout, Measure/Layout/Draw passes, RecyclerView internals, Touch Event Dispatch, and View–Compose Interoperability. AndroidUI Layouts Rendering --- 📖 Chapter Index - Android Views, Layouts & Rendering Deep Dive - 1. Core View Hierarchy & Binding: `View` vs `ViewGroup`, `LayoutInflater`, `ViewBinding` vs legacy `DataBinding`, and Fragment leak prevention. - 2. Layouts, Den",
+    "summary": "🖼️ Android Classic View System & UI Engineering Comprehensive guide to the Android View system: View vs ViewGroup, ConstraintLayout, Measure/Layout/Draw passes, RecyclerView internals, Touch Event Dispatch, and View–Compose Interoperability. AndroidUI Layouts Rendering --- 📖 Chapter Index - Android Views, Layouts & Rendering Deep Dive - 1. Core View Hierarchy & Binding: `View` vs `ViewGroup`, `LayoutInflater`, View Binding, Data Binding and Fragment leak prevention. - 2. Layouts, Densities & Ove",
     "path": "platforms/android/04_views_and_layouts/README.md",
     "category": "platforms"
   },

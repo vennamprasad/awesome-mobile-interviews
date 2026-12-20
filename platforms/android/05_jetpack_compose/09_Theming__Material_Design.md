@@ -6,6 +6,23 @@
 Material 3 (`androidx.compose.material3`) uses `MaterialTheme` to supply semantic **`ColorScheme`**, **`Typography`**, and **`Shapes`** tokens, plus **Dynamic Color** (extracting tonal palettes from the user's wallpaper on Android 12+ / API 31+).
 
 ```kotlin
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+
+private val AppTypography = Typography()
+
 private val LightColorScheme = lightColorScheme(
     primary = Color(0xFF6750A4),
     onPrimary = Color.White,
@@ -43,7 +60,7 @@ fun MyAppTheme(
 
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = Typography,
+        typography = AppTypography,
         shapes = AppShapes,
         content = content
     )
@@ -51,7 +68,9 @@ fun MyAppTheme(
 ```
 
 ### **Edge-to-Edge & System Bars**
-In `ComponentActivity.onCreate()`, call **`enableEdgeToEdge()`** (from `androidx.activity`, pulled in transitively by `activity-compose`; edge-to-edge is enforced automatically when targeting Android 15 / API 35+) before `setContent { ... }`, and consume insets via `Scaffold`'s `innerPadding` or `Modifier.safeDrawingPadding()` / `WindowInsets` (replacing deprecated `accompanist-systemuicontroller`).
+On Android 15+ edge-to-edge is enforced by default for apps targeting API 35+. To enable it on earlier releases too, import `androidx.activity.enableEdgeToEdge` and call `enableEdgeToEdge()` in `ComponentActivity.onCreate` after `super.onCreate(savedInstanceState)` and before `setContent`.
+
+Material 3 `Scaffold` passes `innerPadding` to its content. For a `LazyColumn`, set `contentPadding = innerPadding` and use `Modifier.consumeWindowInsets(innerPadding)` so descendants know which insets are handled. Outside a scaffold, `Modifier.safeDrawingPadding()` can protect controls. Avoid applying the same insets twice.
 
 ---
 
@@ -60,16 +79,27 @@ In `ComponentActivity.onCreate()`, call **`enableEdgeToEdge()`** (from `androidx
 **Answer:**
 `CompositionLocal` passes tree-scoped ambient data (themes, `LocalContext`, `LocalDensity`, `LocalHapticFeedback`) down the composition hierarchy without threading parameters through every intermediate composable.
 
-- **`compositionLocalOf`:** Tracks reads; changing the provided value recomposes **only** composables that read `.current`.
+- **`compositionLocalOf`** tracks reads of `.current`. Changing the provided value invalidates the scopes that read it.
 - **`staticCompositionLocalOf`:** Does not track granular reads; changing the value recomposes the **entire** `content` lambda under `CompositionLocalProvider`. Use only for values that rarely or never change (e.g., DI registries or static theme tokens).
 
 ```kotlin
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+
+data class AppSpacing(val medium: Dp = 8.dp)
+
 val LocalSpacing = staticCompositionLocalOf { AppSpacing() }
 
 @Composable
 fun App() {
     CompositionLocalProvider(LocalSpacing provides AppSpacing(medium = 16.dp)) {
-        MainScreen()
+        ProfileCard()
     }
 }
 

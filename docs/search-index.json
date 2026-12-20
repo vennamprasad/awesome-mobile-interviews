@@ -2965,25 +2965,25 @@
   },
   {
     "title": "Navigation (Type-Safe Navigation 2.8+)",
-    "summary": "Navigation (Type-Safe Navigation 2.8+) 20. How does Navigation work in Compose? Answer: Compose Navigation uses `NavHost` and `NavController` to manage back stacks and screen transitions. Starting with Jetpack Navigation 2.8.0 , Type-Safe Navigation backed by `@Serializable` objects and data classes replaces fragile string-template routes (requires `navigation-compose:2.8.0+`, the `org.jetbrains.kotlin.plugin.serialization` Gradle plugin, and `kotlinx-serialization-json`; legacy pre-2.8 codebase",
+    "summary": "Navigation (Type-Safe Navigation 2.8+) 20. How does Navigation work in Compose? Answer: Navigation Compose uses a `NavHost` to display destinations and a `NavController` to manage the back stack. Navigation 2.8.0+ supports type-safe routes alongside string routes. Apply `org.jetbrains.kotlin.plugin.serialization` with the Kotlin plugin version and use `androidx.navigation:navigation-compose` 2.8.0 or later in the 2.x series. The Android setup example includes `kotlinx-serialization-json`. Pass t",
     "path": "platforms/android/05_jetpack_compose/07_Navigation.md",
     "category": "platforms"
   },
   {
     "title": "ViewModel Integration",
-    "summary": "ViewModel Integration 22. How to integrate `ViewModel` with Compose? Answer: Obtain screen-scoped `ViewModel`s via `viewModel()` or `hiltViewModel()`, kick off initial loading inside `ViewModel` (or reactive Flows with `SharingStarted.WhileSubscribed(5 000)`) rather than `LaunchedEffect(Unit)` (which re-triggers on rotation), and collect state using `collectAsStateWithLifecycle()` . --- 23. What is the difference between `collectAsState()` and `collectAsStateWithLifecycle()`? Answer: API Lifecyc",
+    "summary": "ViewModel Integration 22. How to integrate `ViewModel` with Compose? Answer: `viewModel()` and `hiltViewModel()` normally use the closest `ViewModelStoreOwner`. Inside a Navigation Compose destination, this is usually its back stack entry. At the Activity root it can be the Activity. Keep screen data in the ViewModel and use `collectAsStateWithLifecycle()` to observe it. A `LaunchedEffect(Unit)` runs again on a new composition entry. `WhileSubscribed` can also restart its source after a gap in s",
     "path": "platforms/android/05_jetpack_compose/08_ViewModel_Integration.md",
     "category": "platforms"
   },
   {
     "title": "Theming & Material Design 3",
-    "summary": "Theming & Material Design 3 24. How to implement Material 3 Theming (Dynamic Color, Typography, Shapes & Edge-to-Edge)? Answer: Material 3 (`androidx.compose.material3`) uses `MaterialTheme` to supply semantic `ColorScheme` , `Typography` , and `Shapes` tokens, plus Dynamic Color (extracting tonal palettes from the user's wallpaper on Android 12+ / API 31+). Edge-to-Edge & System Bars In `ComponentActivity.onCreate()`, call `enableEdgeToEdge()` (from `androidx.activity`, pulled in transitively b",
+    "summary": "Theming & Material Design 3 24. How to implement Material 3 Theming (Dynamic Color, Typography, Shapes & Edge-to-Edge)? Answer: Material 3 (`androidx.compose.material3`) uses `MaterialTheme` to supply semantic `ColorScheme` , `Typography` , and `Shapes` tokens, plus Dynamic Color (extracting tonal palettes from the user's wallpaper on Android 12+ / API 31+). Edge-to-Edge & System Bars On Android 15+ edge-to-edge is enforced by default for apps targeting API 35+. To enable it on earlier releases ",
     "path": "platforms/android/05_jetpack_compose/09_Theming__Material_Design.md",
     "category": "platforms"
   },
   {
     "title": "Animations",
-    "summary": "Animations 26. How to animate values and layout size changes in Compose? Answer: Use `animate AsState` for fire-and-forget property animations, `Modifier.animateContentSize()` for smooth container size transitions, and `Modifier.graphicsLayer { ... }` when animating scale, rotation, alpha, or translation to skip Composition and Layout passes (Draw-phase only!). Other Key Animation APIs: - `Animatable`: Coroutine-driven imperative animation (useful for gesture flings and sequential/parallel anima",
+    "summary": "Animations 26. How to animate values and layout size changes in Compose? Answer: Use `animate AsState` to animate a target value and `Modifier.animateContentSize()` to animate a size change. Read animated scale, rotation, alpha or translation inside the `graphicsLayer { ... }` lambda. Those layer updates can avoid recomposition and relayout. Changing the target can still recompose the caller, and scaling a layer leaves its measured bounds unchanged. The Kotlin excerpts use Material 3 and assume ",
     "path": "platforms/android/05_jetpack_compose/10_Animations.md",
     "category": "platforms"
   },

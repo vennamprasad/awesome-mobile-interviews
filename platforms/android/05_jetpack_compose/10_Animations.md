@@ -3,7 +3,9 @@
 ### 26. How to animate values and layout size changes in Compose?
 
 **Answer:**
-Use **`animate*AsState`** for fire-and-forget property animations, **`Modifier.animateContentSize()`** for smooth container size transitions, and **`Modifier.graphicsLayer { ... }`** when animating scale, rotation, alpha, or translation to **skip Composition and Layout passes** (Draw-phase only!).
+Use `animate*AsState` to animate a target value and `Modifier.animateContentSize()` to animate a size change. Read animated scale, rotation, alpha or translation **inside** the `graphicsLayer { ... }` lambda. Those layer updates can avoid recomposition and relayout. Changing the target can still recompose the caller, and scaling a layer leaves its measured bounds unchanged.
+
+The Kotlin excerpts use Material 3 and assume standard Compose imports. The toggle examples use `androidx.compose.foundation.selection.toggleable`, `androidx.compose.ui.semantics.semantics` and `androidx.compose.ui.semantics.contentDescription`. Use localized labels in an app.
 
 ```kotlin
 @Composable
@@ -27,7 +29,8 @@ fun AnimatedBox() {
                 scaleY = scale
             }
             .background(MaterialTheme.colorScheme.primary)
-            .clickable { expanded = !expanded }
+            .semantics { contentDescription = "Enlarge box" }
+            .toggleable(value = expanded, onValueChange = { expanded = it })
     )
 }
 
@@ -93,7 +96,7 @@ fun CounterTransition(count: Int) {
 
 **Answer:**
 - **`updateTransition`:** Coordinates multiple animated properties driven by a single target state.
-- **`SharedTransitionLayout` (Compose Animation 1.7+):** Animates shared UI elements (`Modifier.sharedElement(...)`, `Modifier.sharedBounds(...)`) seamlessly across `AnimatedContent` or Navigation Compose destinations!
+- **Shared transitions** were introduced as experimental APIs in Compose Animation 1.7 and stabilized in 1.10. For 1.7–1.9 use `@OptIn(ExperimentalSharedTransitionApi::class)`. Wrap both destinations in one `SharedTransitionLayout` and use matching `rememberSharedContentState` keys with the appropriate visibility scopes from `AnimatedContent` or `NavHost`. Use `sharedElement` for matching visuals and `sharedBounds` for different content sharing animated bounds.
 
 ```kotlin
 @Composable
@@ -114,7 +117,8 @@ fun MultiPropertyAnimation() {
         color = color,
         modifier = Modifier
             .size(120.dp)
-            .clickable { selected = !selected }
+            .semantics { contentDescription = "Highlight card" }
+            .toggleable(value = selected, onValueChange = { selected = it })
     ) {}
 }
 ```

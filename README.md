@@ -19,8 +19,8 @@
 **[🧪 Mobile QA & SDET](./engineering/testing/README.md)** • 
 **[🐍 Python Track](./engineering/python/README.md)** • 
 **[🌟 Curated Repos & Resources](./resources/README.md)** • 
-**[🏢 Company Banks](./interviews/README.md)** •
-**[🧪 Hands-On Practice](./interviews/practice/README.md)** •
+**[🏢 Company Banks](./Interviews/README.md)** •
+**[🧪 Hands-On Practice](./Interviews/practice/README.md)** •
 **[💖 Sponsor](#-sponsoring--supporting-the-handbook)** • 
 **[🤝 Contribute](./CONTRIBUTING.md)**
 
@@ -32,7 +32,7 @@
 
 | Goal | Start here |
 | :--- | :--- |
-| Upcoming interview | [Interview vault](./interviews/README.md) and [hands-on practice](./interviews/practice/README.md) |
+| Upcoming interview | [Interview vault](./Interviews/README.md) and [hands-on practice](./Interviews/practice/README.md) |
 | Learn a platform | [Android](./platforms/android/README.md), [iOS](./platforms/ios/README.md), or [cross-platform](./platforms/cross-platform/README.md) |
 | Master system design | [Mobile system design hub](./engineering/system-design/README.md) |
 | Plan a career move | [Career and leadership](./career/README.md) |
@@ -88,11 +88,11 @@ graph TD
 ```
 
 1. **🚀 "I have an upcoming technical interview in less than 2 weeks"**  
-   $\rightarrow$ Jump straight to the **[Interview Vault](./interviews/README.md)**, review the **[Company Question Banks](./interviews/company-banks/product-based/README.md)** (Google, Apple, Meta, Uber, Swiggy, Flipkart), and read the **[Indian Product Companies Playbook](./interviews/company-banks/product-based/Indian_Product_Companies_Guide.md)**.
+   $\rightarrow$ Jump straight to the **[Interview Vault](./Interviews/README.md)**, review the **[Company Question Banks](./Interviews/company-banks/product-based/README.md)** (Google, Apple, Meta, Uber, Swiggy, Flipkart), and read the **[Indian Product Companies Playbook](./Interviews/company-banks/product-based/Indian_Product_Companies_Guide.md)**.
 2. **📐 "I need to master Mobile System Design & Architecture"**  
    $\rightarrow$ Deep dive into the **[15-Part Distributed Mobile System Design Hub](./engineering/system-design/README.md)** covering WhatsApp offline messaging, Uber live location, Instagram feeds, and Server-Driven UI (SDUI).
 3. **🔍 "I am actively job hunting and want more recruiter callbacks"**  
-   $\rightarrow$ Use the **[Multi-Platform Job Search & Application Playbook](./interviews/02_Job_Search_Strategy.md)** to copy high-yield LinkedIn Boolean queries, Google X-Ray strings, and ATS-optimized resume templates.
+   $\rightarrow$ Use the **[Multi-Platform Job Search & Application Playbook](./Interviews/02_Job_Search_Strategy.md)** to copy high-yield LinkedIn Boolean queries, Google X-Ray strings, and ATS-optimized resume templates.
 4. **📚 "I want a structured, end-to-end curriculum from scratch"**  
    $\rightarrow$ Follow the sequentially numbered tracks: **[Android Mastery (19 Chapters)](./platforms/android/README.md)**, **[iOS Mastery (12 Chapters)](./platforms/ios/README.md)**, or **[Cross-Platform Track](./platforms/cross-platform/README.md)**.
 5. **🌉 "I know Android and need to learn iOS fast (or vice-versa)"**  
@@ -136,9 +136,9 @@ Find exactly what interviewers test at your career stage:
 ```
 
 ### 🟢 Level 1: Junior / Fresher / Entry-Level (0–3 Years)
-- **[L1 Android Developer Interview Guide](./interviews/03_L1_Android_Developer_Guide.md)**: 50+ Q&A, lifecycles, Compose state, Coroutines, MVVM, Room, and 5 live coding challenges.
-- **[L1 iOS Developer Interview Guide](./interviews/04_L1_iOS_Developer_Guide.md)**: Swift 6 core, SwiftUI vs UIKit, ARC memory management, async/await, MVVM, SwiftData, and 5 live coding challenges.
-- **[L1 Cross-Platform Guide (Flutter & React Native)](./interviews/05_L1_Cross_Platform_Guide.md)**: Dart & TypeScript, BLoC/Riverpod, React Native New Architecture (JSI/Fabric/TurboModules), and 5 live coding challenges.
+- **[L1 Android Developer Interview Guide](./Interviews/03_L1_Android_Developer_Guide.md)**: 50+ Q&A, lifecycles, Compose state, Coroutines, MVVM, Room, and 5 live coding challenges.
+- **[L1 iOS Developer Interview Guide](./Interviews/04_L1_iOS_Developer_Guide.md)**: Swift 6 core, SwiftUI vs UIKit, ARC memory management, async/await, MVVM, SwiftData, and 5 live coding challenges.
+- **[L1 Cross-Platform Guide (Flutter & React Native)](./Interviews/05_L1_Cross_Platform_Guide.md)**: Dart & TypeScript, BLoC/Riverpod, React Native New Architecture (JSI/Fabric/TurboModules), and 5 live coding challenges.
 
 ### 🟡 Level 2: Mid-Level Mobile Engineer (3–6 Years)
 - **Modular Clean Architecture**: [Android Architecture & MVI](./platforms/android/08_architecture) | [iOS MVVM-C & Coordinators](./platforms/ios/05_mvvm_and_architecture)
@@ -225,24 +225,24 @@ Find exactly what interviewers test at your career stage:
 
 ---
 
-### 🎤 4. [The Interview Vault](./interviews/README.md)
+### 🎤 4. [The Interview Vault](./Interviews/README.md)
 
 <!-- company-bank-counts:start -->
 **210 company-bank entries**: 161 product-based and 49 service-based. Each direct company-guide folder counts once; a guide listed in both categories would count as two entries.
 <!-- company-bank-counts:end -->
 
-[![The Interview Vault Overview](./assets/overview_interviews.png)](./interviews/README.md)
+[![The Interview Vault Overview](./assets/overview_interviews.png)](./Interviews/README.md)
 
 A community-curated collection of interview guides, practice questions, scoring rubrics, and company question banks:
 
-- **[Master Interview & Career Framework](./interviews/01_Interview_Master_Framework.md)**: Multi-platform technical roadmap, engineering lifecycle, and interview stages across Android, iOS, Flutter, and React Native.
-- **[Multi-Platform Job Search & Application Playbook](./interviews/02_Job_Search_Strategy.md)**: LinkedIn Boolean queries for all platforms, Google X-Ray searches, bypassing gatekeepers, and outreach scripts.
-- **[Indian Product-Based Companies Playbook](./interviews/company-banks/product-based/Indian_Product_Companies_Guide.md)**: Machine coding blueprints, UPI architecture, and salary benchmarks for 60+ Indian unicorns.
-- **[L1 Android Developer Guide (0–3 Yrs)](./interviews/03_L1_Android_Developer_Guide.md)**: 50+ Q&A, lifecycles, Compose, Coroutines, MVVM, Room, and 5 live coding challenges.
-- **[L1 iOS Developer Guide (0–3 Yrs)](./interviews/04_L1_iOS_Developer_Guide.md)**: Swift 6, SwiftUI vs UIKit, ARC memory management, async/await, MVVM, SwiftData, and 5 live coding challenges.
-- **[L1 Cross-Platform Guide (0–3 Yrs)](./interviews/05_L1_Cross_Platform_Guide.md)**: Dart & TypeScript, Flutter BLoC/Riverpod, React Native New Architecture (JSI/Fabric/TurboModules), and 5 live coding challenges.
-- **[Product-Based Directory](./interviews/company-banks/product-based/README.md)**: OpenAI, Google, Meta, Apple, Discord, Duolingo, Revolut, Uber, Spotify, Stripe, Airbnb, Flipkart, Swiggy, Zomato, etc.
-- **[Service-Based Directory](./interviews/company-banks/service-based/README.md)**: Tata Elxsi, Nagarro, UST Global, Endava, Apexon, EPAM, Thoughtworks, Accenture, Cognizant, Infosys, TCS, Wipro, etc.
+- **[Master Interview & Career Framework](./Interviews/01_Interview_Master_Framework.md)**: Multi-platform technical roadmap, engineering lifecycle, and interview stages across Android, iOS, Flutter, and React Native.
+- **[Multi-Platform Job Search & Application Playbook](./Interviews/02_Job_Search_Strategy.md)**: LinkedIn Boolean queries for all platforms, Google X-Ray searches, bypassing gatekeepers, and outreach scripts.
+- **[Indian Product-Based Companies Playbook](./Interviews/company-banks/product-based/Indian_Product_Companies_Guide.md)**: Machine coding blueprints, UPI architecture, and salary benchmarks for 60+ Indian unicorns.
+- **[L1 Android Developer Guide (0–3 Yrs)](./Interviews/03_L1_Android_Developer_Guide.md)**: 50+ Q&A, lifecycles, Compose, Coroutines, MVVM, Room, and 5 live coding challenges.
+- **[L1 iOS Developer Guide (0–3 Yrs)](./Interviews/04_L1_iOS_Developer_Guide.md)**: Swift 6, SwiftUI vs UIKit, ARC memory management, async/await, MVVM, SwiftData, and 5 live coding challenges.
+- **[L1 Cross-Platform Guide (0–3 Yrs)](./Interviews/05_L1_Cross_Platform_Guide.md)**: Dart & TypeScript, Flutter BLoC/Riverpod, React Native New Architecture (JSI/Fabric/TurboModules), and 5 live coding challenges.
+- **[Product-Based Directory](./Interviews/company-banks/product-based/README.md)**: OpenAI, Google, Meta, Apple, Discord, Duolingo, Revolut, Uber, Spotify, Stripe, Airbnb, Flipkart, Swiggy, Zomato, etc.
+- **[Service-Based Directory](./Interviews/company-banks/service-based/README.md)**: Tata Elxsi, Nagarro, UST Global, Endava, Apexon, EPAM, Thoughtworks, Accenture, Cognizant, Infosys, TCS, Wipro, etc.
 
 ---
 

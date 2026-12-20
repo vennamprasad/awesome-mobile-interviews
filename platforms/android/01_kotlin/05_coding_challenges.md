@@ -36,7 +36,7 @@ Check every integer `i` from `2` to `n - 1` for divisibility (`n % i == 0`).
 - **Space Complexity:** $O(1)$
 
 #### Optimized Approach
-Divisors occur in pairs `(a, b)` where `a * b == n`, so at least one factor is $\le \sqrt{n}$. Checking `2`, `3`, and candidates of the form $6k \pm 1$ up to $\sqrt{n}$ (written safely as `i <= n / i` to avoid `Int` multiplication overflow) cuts checks by ~3x compared to testing every odd integer.
+Divisors occur in pairs. Check 2 and 3, then candidates of the form $6k \\pm 1$ up to the square root. Each full block of six integers has three odd candidates and two remaining after excluding multiples of three. This saves about one third of the odd-candidate checks. Use `i <= n / i` to avoid overflowing `i * i`.
 
 #### Kotlin Implementation
 ```kotlin
@@ -81,7 +81,7 @@ fun testIsPrime() {
 
 #### Interview Follow-Up Questions
 1. How would you find **all** primes up to $N$ efficiently? *(Sieve of Eratosthenes in $O(N \log \log N)$ time and $O(N)$ space, or segmented sieve for very large ranges.)*
-2. Why use `i <= n / i` instead of `i * i <= n` or `sqrt(n.toDouble())`? *(Avoids signed 32-bit `Int` overflow near `Int.MAX_VALUE` and avoids floating-point conversion inaccuracies.)*
+2. Why use `i <= n / i`? It avoids overflowing `i * i` and stays in integer arithmetic. Conversion from a 32-bit `Int` to `Double` is exact.
 
 ---
 
@@ -154,7 +154,7 @@ fun testTwoSum() {
 ### 3. Reverse a String (Without Built-In Reverse)
 
 #### Problem Statement
-Given a `String` `str`, return a new `String` with its characters in reverse order without calling `String.reversed()` or `StringBuilder.reverse()`.
+Reverse the UTF-16 code units of `str` without calling a built-in reverse operation. This exercise assumes input without surrogate pairs. See the Unicode caveat below.
 
 #### Input and Output
 - **Input:** `str: String` (e.g., `"Hello, World!"`)
@@ -167,7 +167,7 @@ Given a `String` `str`, return a new `String` with its characters in reverse ord
 #### Brute-Force Approach
 Iterate backwards from `str.lastIndex` down to `0` and concatenate `result += str[i]`.
 - **Time Complexity:** $O(n^2)$ due to repeated character-array copying.
-- **Space Complexity:** $O(n^2)$ transient allocations ($O(n)$ final output).
+- **Space Complexity:** $O(n)$ live string data, with $O(n^2)$ total code units copied across successive results.
 
 #### Optimized Approach
 Allocate a `CharArray(str.length)` once, swap characters with two pointers from both ends toward the center (or fill from `0..lastIndex` in reverse), and construct the final `String` in one pass.
@@ -198,7 +198,7 @@ fun reverseString(str: String): String {
 - Empty string `""` -> `""`
 - Single character `"a"` -> `"a"`
 - Palindrome `"level"` -> `"level"`
-- Unicode / Emoji (UTF-16 surrogate pairs): reversing raw `Char` values splits surrogate pairs. If grapheme/code-point preservation is required, iterate by Unicode code points (`str.codePointCount` / `Character.toChars`).
+- For supplementary characters, reverse by Unicode code point to keep surrogate pairs intact. For user-perceived characters, segment into extended grapheme clusters first and reverse the cluster order. A single emoji may contain multiple code points.
 
 #### Test Cases
 ```kotlin
@@ -211,7 +211,7 @@ fun testReverseString() {
 ```
 
 #### Interview Follow-Up Questions
-1. Why is `reversed += str[i]` inside a loop unacceptable in production Android code? *(Allocates $O(n^2)$ transient `String` objects, causing GC pressure and potential frame drops on large inputs.)*
+1. Why avoid `reversed += str[i]` in this loop? It produces $O(n)$ successive strings whose lengths sum to $O(n^2)$, increasing copying and GC pressure.
 2. How would you reverse words in a sentence in-place on a `CharArray` (e.g., `"the sky is blue"` -> `"blue is sky the"`)? *(Reverse the whole array, then reverse each word boundary.)*
 
 ---
@@ -219,7 +219,7 @@ fun testReverseString() {
 ### 4. Valid Palindrome (Two Pointers)
 
 #### Problem Statement
-Given a string `str`, determine whether it is a palindrome after considering only alphanumeric characters and ignoring ASCII letter case, without allocating a filtered copy with regex/string builders.
+Determine whether `str` is a palindrome considering only ASCII letters and digits, ignoring ASCII case, without allocating a filtered copy.
 
 #### Input and Output
 - **Input:** `str: String` (e.g., `"A man, a plan, a canal: Panama"`)
@@ -235,16 +235,19 @@ Strip non-alphanumeric characters with `Regex("[^A-Za-z0-9]")`, convert to `.low
 - **Space Complexity:** $O(n)$ extra memory for regex output and lowercased string.
 
 #### Optimized Approach
-Use two pointers (`left` at `0`, `right` at `str.lastIndex`). Skip any non-alphanumeric characters (`!c.isLetterOrDigit()`), compare `str[left].lowercaseChar()` and `str[right].lowercaseChar()`, and move both pointers inward until `left >= right`.
+Move two pointers inward. Skip code units outside `A–Z`, `a–z` and `0–9`, and compare the remaining characters with `lowercaseChar()`.
 
 #### Kotlin Implementation
 ```kotlin
+private fun Char.isAsciiAlphanumeric() =
+    this in 'A'..'Z' || this in 'a'..'z' || this in '0'..'9'
+
 fun isPalindrome(str: String): Boolean {
     var left = 0
     var right = str.lastIndex
     while (left < right) {
-        while (left < right && !str[left].isLetterOrDigit()) left++
-        while (left < right && !str[right].isLetterOrDigit()) right--
+        while (left < right && !str[left].isAsciiAlphanumeric()) left++
+        while (left < right && !str[right].isAsciiAlphanumeric()) right--
 
         if (str[left].lowercaseChar() != str[right].lowercaseChar()) {
             return false
@@ -257,8 +260,8 @@ fun isPalindrome(str: String): Boolean {
 ```
 
 #### Complexity Analysis
-- **Time Complexity:** $O(n)$ — each character is visited at most once.
-- **Space Complexity:** $O(1)$ — constant pointer state, zero heap allocations.
+- **Time Complexity:** $O(n)$ because each pointer moves only inward.
+- **Space Complexity:** $O(1)$ auxiliary space.
 
 #### Edge Cases
 - Empty string `""` or punctuation-only `"!!!"` -> `true`
@@ -275,12 +278,13 @@ fun testIsPalindrome() {
     check(isPalindrome("A man, a plan, a canal: Panama"))
     check(!isPalindrome("0P"))
     check(!isPalindrome("race a car"))
+    check(isPalindrome("éa")) // Only the ASCII letter a remains
 }
 ```
 
 #### Interview Follow-Up Questions
 1. What if you are allowed to delete **at most one** character to form a palindrome? *(When `s[left] != s[right]`, check `isPalindromeRange(left + 1, right) || isPalindromeRange(left, right - 1)`.)*
-2. Why prefer `isLetterOrDigit()` + two pointers over `Regex` in mobile code? *(Zero regex compilation/matching overhead and zero intermediate `String` allocations.)*
+2. Why use an ASCII predicate and two pointers here? It matches the specified character set without a filtered string or regex pass.
 
 ---
 
@@ -307,11 +311,11 @@ Use either an iterative loop or Kotlin `tailrec` with an accumulator so the Kotl
 
 #### Kotlin Implementation
 ```kotlin
-tailrec fun factorialTailRec(n: Int, accumulator: Long = 1L): Long {
-    require(n >= 0) { "Factorial is undefined for negative integers: $n" }
-    require(n <= 20) { "Factorial of $n overflows 64-bit Long" }
-    return if (n <= 1) accumulator
-    else factorialTailRec(n - 1, n * accumulator)
+fun factorialTailRec(n: Int): Long {
+    require(n in 0..20) { "Expected n in 0..20" }
+    tailrec fun loop(k: Int, accumulator: Long): Long =
+        if (k <= 1) accumulator else loop(k - 1, k * accumulator)
+    return loop(n, 1L)
 }
 
 fun factorialIterative(n: Int): Long {

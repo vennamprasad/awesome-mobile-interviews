@@ -11,7 +11,7 @@ class MyClass
 interface MyInterface
 
 // Functions/Properties - camelCase
-fun myFunction()
+fun myFunction() {}
 val myProperty = 0
 
 // Constants - UPPER_SNAKE_CASE
@@ -19,7 +19,7 @@ const val MAX_COUNT = 100
 
 // Type parameters - Single letter or PascalCase
 class Box<T>
-class Box<out TOutput>
+class ProducerBox<out TOutput>
 ```
 
 **Formatting:**
@@ -48,7 +48,7 @@ createUser(
 val name = "John" // ✅
 var age = 25 // Use only when needed
 
-// Prefer immutable collections
+// Prefer read-only interfaces when mutation is unnecessary.
 val list = listOf(1, 2, 3) // ✅
 val mutableList = mutableListOf(1, 2, 3) // Use only when needed
 ```
@@ -56,13 +56,19 @@ val mutableList = mutableListOf(1, 2, 3) // Use only when needed
 **Null safety:**
 ```kotlin
 // Prefer safe calls over !!
-val length = name?.length ?: 0 // ✅
-val length = name!!.length // ❌ Avoid
+val input: String? = null
+val length = input?.length ?: 0
+// val unsafeLength = input!!.length // Would throw
 
 // Use require/check for validation
-fun setAge(age: Int) {
-    require(age >= 0) { "Age must be positive" }
-    this.age = age
+class Profile {
+    var age: Int = 0
+        private set
+
+    fun updateAge(value: Int) {
+        require(value >= 0) { "Age must be non-negative" }
+        age = value
+    }
 }
 ```
 

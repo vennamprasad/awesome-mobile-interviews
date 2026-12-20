@@ -14,9 +14,12 @@ suspend fun <T> retryWithExponentialBackoff(
     block: suspend () -> T
 ): T {
     require(times >= 1) { "times must be at least 1" }
+    require(initialDelayMs in 0L..maxDelayMs && maxDelayMs < Long.MAX_VALUE)
+    require(factor.isFinite() && factor >= 1.0)
     var currentDelay = initialDelayMs
 
-    repeat(times - 1) { attempt ->
+    repeat(times - 1) {
+        currentCoroutineContext().ensureActive()
         try {
             return block()
         } catch (e: CancellationException) {
@@ -25,13 +28,14 @@ suspend fun <T> retryWithExponentialBackoff(
             if (!shouldRetry(e)) throw e
             // Full jitter spreads retry storms across clients
             val jitterDelay = Random.nextLong(from = 0L, until = currentDelay + 1L)
-            Log.w("Retry", "Attempt ${attempt + 1} failed; retrying in ${jitterDelay}ms", e)
+            currentCoroutineContext().ensureActive()
             delay(jitterDelay)
             currentDelay = (currentDelay * factor).toLong().coerceAtMost(maxDelayMs)
         }
     }
 
-    return block() // Final attempt: let any failure propagate cleanly
+    currentCoroutineContext().ensureActive()
+    return block()
 }
 ```
 
@@ -54,4 +58,4 @@ suspend fun fetchUserSafe(userId: String): User =
 
 > [!NOTE]
 > **Why `withTimeout` outside `retryWithExponentialBackoff`?**
-> Wrapping `withTimeout` around the whole retry helper enforces a total latency budget across all retries, and because `TimeoutCancellationException` extends `CancellationException`, it propagates out immediately without triggering extra retries. (Avoid retrying non-idempotent `POST` requests unless the backend supports an idempotency key.)
+> The outer timeout requests cancellation across all attempts and delays. The helper propagates `TimeoutCancellationException`. Blocking code can continue past the deadline, so configure transport timeouts too. Retry writes only when replay is safe.

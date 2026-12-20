@@ -3,6 +3,7 @@
 ### **`flatMapConcat` (Sequential)**
 Processes each upstream emission one at a time in order:
 ```kotlin
+@OptIn(ExperimentalCoroutinesApi::class)
 fun processUsers(userIds: Flow<String>): Flow<User> =
     userIds.flatMapConcat { id ->
         flow { emit(api.fetchUser(id)) }
@@ -12,6 +13,7 @@ fun processUsers(userIds: Flow<String>): Flow<User> =
 ### **`flatMapMerge` (Concurrent)**
 Processes multiple inner flows concurrently up to `concurrency`:
 ```kotlin
+@OptIn(ExperimentalCoroutinesApi::class)
 fun processUsersInParallel(userIds: Flow<String>): Flow<User> =
     userIds.flatMapMerge(concurrency = 3) { id ->
         flow { emit(api.fetchUser(id)) }
@@ -22,13 +24,13 @@ fun processUsersInParallel(userIds: Flow<String>): Flow<User> =
 When a new item arrives from upstream (such as a `StateFlow<String>` of search queries), the previous inner flow is immediately cancelled:
 ```kotlin
 @OptIn(ExperimentalCoroutinesApi::class)
-fun observeSearchResults(queries: Flow<String>): Flow<List<Result>> =
+fun observeSearchResults(queries: Flow<String>): Flow<List<SearchResult>> =
     queries.flatMapLatest { q ->
         flow { emit(api.search(q)) }
     }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-fun observeSearchWithLoading(queries: Flow<String>): Flow<List<Result>> =
+fun observeSearchWithLoading(queries: Flow<String>): Flow<List<SearchResult>> =
     queries.transformLatest { q ->
         emit(emptyList()) // Clear previous results immediately while loading
         delay(300)

@@ -3,8 +3,8 @@
 ### **1. Choosing `Dispatchers.Default` vs `Dispatchers.IO` & Avoiding Starvation**
 
 - **`Dispatchers.Default`** is sized to the number of CPU cores (minimum 2). **Never run blocking I/O** (`Thread.sleep`, synchronous file/socket reads, `CountDownLatch.await`) on `Dispatchers.Default`, or you will starve CPU-bound coroutines across the entire app.
-- **`Dispatchers.IO`** shares underlying OS threads with `Dispatchers.Default` (`kotlinx.coroutines` elasticity expands up to 64 threads or CPU count, whichever is larger) so switching `withContext(Dispatchers.IO)` from `Default` avoids unnecessary thread hops when threads are free.
-- **Limiting noisy subsystems:** Use `Dispatchers.IO.limitedParallelism(4)` to cap an image decoder or database worker pool without creating a brand-new `ExecutorService` or exhausting the shared 64-thread IO budget.
+- On the JVM, `Dispatchers.IO` shares threads with Default. Its default blocking parallelism is the larger of 64 and the processor count.
+- Reuse a `Dispatchers.IO.limitedParallelism(4)` view for a blocking subsystem. Its cap applies to that view and is independent of IO’s base parallelism limit. Use Default for CPU-heavy decoding.
 
 ---
 
@@ -30,7 +30,7 @@ suspend fun downloadImages(urls: List<String>) {
 
 ### **3. Safe Batch Processing with Bounded `Channel` + `select`**
 
-Avoid `Channel.UNLIMITED` (which risks `OutOfMemoryError` if producers outpace consumers) and avoid deprecated `onReceive` / `isClosedForReceive` inside `select` (use `onReceiveCatching` and `Duration`-based `onTimeout` so closing the channel flushes any partial batch cleanly without throwing `ClosedReceiveChannelException`).
+Use a bounded channel to suspend senders under pressure. `onReceiveCatching` lets the consumer distinguish normal closure from failure. Each `select` below starts a new idle timeout. Continuous arrivals can defer the timer until a full batch is ready.
 
 ```kotlin
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -39,7 +39,8 @@ fun CoroutineScope.batchProcessor(
     flushInterval: Duration = 1.seconds,
     onBatch: suspend (List<Item>) -> Unit
 ): SendChannel<Item> = Channel<Item>(capacity = 256).also { channel ->
-    launch {
+    require(batchSize > 0 && flushInterval > Duration.ZERO)
+    val worker = launch {
         val batch = mutableListOf<Item>()
         var open = true
 
@@ -73,9 +74,9 @@ fun CoroutineScope.batchProcessor(
                 onBatch(batch.toList())
             }
         } finally {
-            // Cancel channel on failure/cancellation so producers don't suspend forever on a full buffer
-            channel.cancel()
+            batch.clear() // Discard unfinished work on failure or cancellation.
         }
     }
+    worker.invokeOnCompletion { channel.cancel() }
 }
 ```

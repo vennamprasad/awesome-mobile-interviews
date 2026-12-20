@@ -2,7 +2,9 @@
 
 ### **Problem**: Load pages incrementally without duplicate page requests, `refresh()` races, or wiping existing items on error
 
-### **Safe Cursor / Page Pagination in `ViewModel`**
+### **Cursor pagination in a ViewModel**
+
+This excerpt confines all entry points to Main. Refresh supersedes a page load. While a refresh is active, additional refresh taps are ignored. The API returns a nullable next cursor.
 
 ```kotlin
 sealed interface PagingUiState<out T> {
@@ -25,6 +27,7 @@ class FeedViewModel(private val api: FeedApi) : ViewModel() {
     private var pagingJob: Job? = null
     private var isFetching = false
 
+    @androidx.annotation.MainThread
     fun loadNextPage() {
         if (isFetching || pagingJob?.isActive == true) return
         val current = _feedState.value
@@ -37,6 +40,7 @@ class FeedViewModel(private val api: FeedApi) : ViewModel() {
                     _feedState.value = current.copy(isLoadingMore = true, paginationError = null)
                 }
                 val page = api.fetchItems(cursor = nextCursor, limit = 20)
+                ensureActive()
                 nextCursor = page.nextCursor
                 val existing = (current as? PagingUiState.Content)?.items.orEmpty()
                 _feedState.value = PagingUiState.Content(
@@ -46,6 +50,7 @@ class FeedViewModel(private val api: FeedApi) : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()
                 if (current is PagingUiState.Content) {
                     _feedState.value = current.copy(
                         isLoadingMore = false,
@@ -60,11 +65,17 @@ class FeedViewModel(private val api: FeedApi) : ViewModel() {
         }
     }
 
+    private var refreshing = false
+
+    @androidx.annotation.MainThread
     fun refresh() {
+        if (refreshing) return
+        refreshing = true
         val oldJob = pagingJob
         isFetching = true
         pagingJob = viewModelScope.launch {
-            val previousContent = _feedState.value as? PagingUiState.Content
+            val previousContent = (_feedState.value as? PagingUiState.Content<Item>)
+                ?.copy(isLoadingMore = false, isRefreshing = false)
             try {
                 oldJob?.cancelAndJoin() // Cancel in-flight page load before resetting cursor
                 isFetching = true
@@ -72,6 +83,7 @@ class FeedViewModel(private val api: FeedApi) : ViewModel() {
                     _feedState.value = previousContent.copy(isRefreshing = true, paginationError = null)
                 }
                 val page = api.fetchItems(cursor = null, limit = 20)
+                ensureActive()
                 nextCursor = page.nextCursor
                 _feedState.value = PagingUiState.Content(
                     items = page.items,
@@ -80,6 +92,7 @@ class FeedViewModel(private val api: FeedApi) : ViewModel() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                ensureActive()
                 _feedState.value = if (previousContent != null) {
                     previousContent.copy(
                         isRefreshing = false,
@@ -89,6 +102,7 @@ class FeedViewModel(private val api: FeedApi) : ViewModel() {
                     PagingUiState.FullScreenError(e.message ?: "Refresh failed")
                 }
             } finally {
+                refreshing = false
                 isFetching = false
             }
         }
@@ -97,11 +111,13 @@ class FeedViewModel(private val api: FeedApi) : ViewModel() {
 ```
 
 ### **Using Jetpack `PagingSource` (Recommended for Large Offline-First Lists)**
-For production lists backed by Room + network, use Jetpack **Paging 3** (`PagingSource` + `RemoteMediator`) and cache in `viewModelScope`:
+For Room plus network, supply a configured `RemoteMediator<Int, Item>` and a DAO that returns `PagingSource<Int, Item>`. Cache the resulting flow in the ViewModel.
 
 ```kotlin
+@OptIn(androidx.paging.ExperimentalPagingApi::class)
 val pagingDataFlow: Flow<PagingData<Item>> = Pager(
     config = PagingConfig(pageSize = 20, prefetchDistance = 5),
+    remoteMediator = itemRemoteMediator,
     pagingSourceFactory = { itemDao.pagingSource() }
 ).flow.cachedIn(viewModelScope)
 ```

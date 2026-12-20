@@ -23,5 +23,5 @@
 | :--- | :--- | :--- |
 | **Android App Bundle (.aab)** | Publishes compiled code and resources; Google Play generates split APKs tailored to user device ABI, screen density, and language. | Reduces download size by 15–35% compared to monolithic APKs. |
 | **Play App Signing** | Google securely stores and manages app's upload & signing keys in Google Cloud KMS. | Protects against losing private signing keystore; enables dynamic feature delivery. |
-| **Android Vitals** | System metrics tracked directly by the OS measuring stability and responsiveness. | Apps exceeding Bad Behavior Thresholds lose search rankings and explore placement in the Play Store. |
+| **Android Vitals** | Play monitors stability and responsiveness. | Exceeding a bad behavior threshold may reduce visibility or trigger a listing warning. |
 | **Staged Rollout** | Gradually increase update exposure from a small percentage toward all users. | Can reduce the blast radius while monitoring production crashes and health metrics. |

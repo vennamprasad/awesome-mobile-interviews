@@ -40,7 +40,7 @@ graph TD
 
 ## 2. Converting Snapshot Listeners to Reactive Kotlin Flow
 
-Wrapping Firestore's native `EventListener<QuerySnapshot>` inside a Kotlin `callbackFlow` provides cancellation safety, lifecycle awareness, and clean integration with ViewModels and Compose.
+This `callbackFlow` observes one document. Collect it in a lifecycle-aware scope and use `awaitClose` to detach the registration.
 
 ```kotlin
 package com.example.firebase.firestore
@@ -50,6 +50,7 @@ import com.google.firebase.firestore.MetadataChanges
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.conflate
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -77,12 +78,18 @@ class OrderRepository @Inject constructor(
         val registration = docRef.addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
             if (error != null) {
                 trySend(Resource.Error(error.localizedMessage ?: "Unknown Firestore Error"))
-                close() // Terminate cleanly after delivering terminal error state
+                close() // Stop listening after the terminal error.
                 return@addSnapshotListener
             }
 
             if (snapshot != null && snapshot.exists()) {
-                val order = snapshot.toObject(RideOrder::class.java)
+                val order = try {
+                    snapshot.toObject(RideOrder::class.java)
+                } catch (error: RuntimeException) {
+                    trySend(Resource.Error("Invalid order data"))
+                    close()
+                    return@addSnapshotListener
+                }
                 val isFromCache = snapshot.metadata.isFromCache
                 val hasPendingWrites = snapshot.metadata.hasPendingWrites()
 
@@ -94,11 +101,11 @@ class OrderRepository @Inject constructor(
             }
         }
 
-        // Guarantees that unregistering the listener releases Firestore Binder connections when scope closes
+        // Detach this registration when collection ends.
         awaitClose {
             registration.remove()
         }
-    }
+    }.conflate() // Display the latest order state, not a history of transitions.
 }
 
 sealed class Resource<out T> {
@@ -145,7 +152,7 @@ object FirestoreConfig {
 When a device writes data while offline:
 1. The local SQLite database updates immediately.
 2. Local snapshot listeners emit the updated state instantly (**Optimistic UI**). `snapshot.metadata.hasPendingWrites()` returns `true`.
-3. When the network reconnects, mutations are flushed to the cloud. Once acknowledged by the server, the listener fires again with `hasPendingWrites() == false`.
+3. If pending writes are acknowledged and none remain, `hasPendingWrites()` becomes false. Include metadata changes to receive an event when only metadata changes. Handle rejected writes separately.
 
 ---
 

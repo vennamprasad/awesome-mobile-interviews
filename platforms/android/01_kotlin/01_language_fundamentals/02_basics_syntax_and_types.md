@@ -15,7 +15,7 @@ Kotlin has the following basic types:
 
 **Other:**
 - `Boolean` (true/false)
-- `Char` (16-bit Unicode character)
+- `Char` (one UTF-16 code unit)
 - `String` (immutable text)
 
 ```kotlin
@@ -28,7 +28,7 @@ val text: String = "Hello"
 val isTrue: Boolean = true
 ```
 
-**Important:** At the language syntax level, Kotlin treats all basic types (`Int`, `Boolean`, etc.) uniformly as classes with methods/properties. At compile time on the JVM/ART, non-nullable basic types (`Int`, `Double`, `Boolean`) compile directly to JVM primitives (`int`, `double`, `boolean`) for performance, while nullable (`Int?`) and generic (`List<Int>`) usages are automatically boxed (`java.lang.Integer`).
+**JVM representation:** A non-null `Int` can use a primitive `int`. Nullable numbers and generic elements such as those in `List<Int>` normally use boxed representations.
 
 ---
 
@@ -38,10 +38,12 @@ val isTrue: Boolean = true
 
 | Feature | val | var |
 |---------|-----|-----|
-| **Mutability** | Immutable (read-only) | Mutable |
-| **Reassignment** | Cannot be reassigned | Can be reassigned |
-| **Java equivalent** | final variable | regular variable |
+| **Access** | Read-only | Read and write where the setter is accessible |
+| **Reassignment** | Cannot be reassigned after initialization | Can be reassigned |
+| **Local Java analogue** | final variable | regular variable |
 | **Best practice** | Prefer val | Use only when needed |
+
+A `val` property may have a computed getter that returns a different value on each read.
 
 ```kotlin
 val name = "John" // Immutable
@@ -69,12 +71,12 @@ val name: String = "John"
 val age: Int = 25
 
 // Type inference (preferred)
-val name = "John" // Inferred as String
-val age = 25 // Inferred as Int
+val inferredName = "John" // String
+val inferredAge = 25 // Int
 
 // When type inference is needed
 val numbers = listOf(1, 2, 3) // List<Int>
-val mixed = listOf(1, "two", 3.0) // List<Any>
+val mixed: List<Any> = listOf(1, "two", 3.0)
 ```
 
 **When to specify types explicitly:**

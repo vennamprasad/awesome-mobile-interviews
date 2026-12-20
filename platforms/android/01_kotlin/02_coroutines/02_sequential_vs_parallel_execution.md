@@ -14,7 +14,7 @@ class UserRepository(private val api: UserApi) {
 }
 ```
 
-**Parallel (Takes max latency of independent calls)**:
+**Concurrent requests** (with full overlap, elapsed time approaches the slowest call)
 ```kotlin
 class UserRepository(private val api: UserApi) {
     suspend fun loadUserProfile(userId: String): UserProfile = coroutineScope {
@@ -43,7 +43,7 @@ suspend fun fetchAllUsers(ids: List<String>): List<User> = coroutineScope {
 > `ids.map { async { api.fetchUser(it) }.await() }` runs **sequentially** because each iteration suspends on `await()` before the next `async` starts! Always collect all `Deferred` objects first, then call `awaitAll()`.
 
 **Failure Semantics in `coroutineScope`**:
-- If **any** `async` child throws inside `coroutineScope`, `coroutineScope` immediately cancels all remaining sibling `async` jobs and rethrows the exception.
+- A non-cancellation failure of an `async` child cancels the scope and requests sibling cancellation. The scope waits for cleanup before rethrowing. Cancelling only one child does not cancel siblings by itself.
 - Use `supervisorScope` when partial success is desired (see [03. Error Handling & Supervision](./03_error_handling_and_supervision.md)).
 
 **Dependent Calls (Sequential step followed by parallel fan-out)**:

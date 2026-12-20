@@ -21,10 +21,11 @@ val length = nullableName?.length // null if nullableName is null
 val length2 = nullableName?.length ?: 0 // 0 if null
 
 // Not-null assertion !!
-val length3 = nullableName!!.length // Throws NPE if null (use carefully!)
+// val length3 = nullableName!!.length // Would throw because nullableName is null
 
 // Safe cast as?
-val number: Int? = value as? Int // null if cast fails
+val value: Any = "42"
+val number: Int? = value as? Int // null because the value is a String
 
 // Let function
 nullableName?.let {
@@ -73,12 +74,12 @@ class DataManager {
     }
 
     val publicationLazy by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        // Multiple threads may compute concurrently, but the first completed value wins
+        // Concurrent initializers may run. One result is published to every reader.
         expensiveComputation()
     }
 
     val fastLazy by lazy(LazyThreadSafetyMode.NONE) {
-        // Not thread-safe, fastest (safe only when restricted to a single thread like Main)
+        // Use only when access is confined to one thread.
         simpleComputation()
     }
 }
@@ -90,8 +91,8 @@ class DataManager {
 | **Nullability** | Non-null | Any |
 | **Types** | Non-primitive types only (no `Int`, `Boolean`, etc.) | Any type (primitives & objects) |
 | **Initialization** | Explicit assignment before first read | Computed on first access |
-| **Thread safety** | No | Yes by default (`SYNCHRONIZED`, `PUBLICATION`, or `NONE`) |
-| **Check initialized** | `::property.isInitialized` | Not needed |
+| **Thread safety** | No automatic synchronization | JVM default is synchronized initialization. PUBLICATION can compute more than once. NONE requires thread confinement. |
+| **Check initialized** | `::property.isInitialized` where accessible | `isInitialized()` on a retained `Lazy` instance |
 
 ---
 
@@ -128,10 +129,7 @@ val email = user?.email ?: throw IllegalStateException("Email required")
 // Throws NPE if null - use with caution!
 val length = name!!.length
 
-// When to use !!:
-// 1. The value is logically guaranteed at this point
-// 2. Better crash than silent failure
-// 3. During migration from Java
+// Use !! only when a proven invariant rules out null. Prefer explicit validation at Java boundaries.
 
 // Better alternatives:
 val safeLength = name?.length ?: 0 // Elvis fallback
@@ -162,7 +160,7 @@ val result = value1?.let { v1 ->
 **Answer:**
 Platform types are types from Java that have unknown nullability.
 
-```kotlin
+```java
 // Java code
 public class JavaClass {
     public String getName() {
@@ -170,12 +168,15 @@ public class JavaClass {
     }
 }
 
+```
+
+```kotlin
 // Kotlin code
 val javaObj = JavaClass()
 val name = javaObj.name // Platform type: String!
 
 // ❌ Dangerous - might crash
-val length = name.length
+// val unsafeLength = name.length // Throws if Java supplied null
 
 // ✅ Safe handling
 val safeName: String? = javaObj.name // Treat as nullable
@@ -184,14 +185,14 @@ val length = safeName?.length ?: 0
 // Or use safe calls
 val length2 = javaObj.name?.length ?: 0
 
-// Use nullability annotations in Java
-@Nullable
-public String getName() {
-    return null;
-}
+```
 
-@NotNull
-public String getName() {
-    return "John";
-}
+Java alternatives inside a class, using JetBrains nullability annotations
+
+```java
+@org.jetbrains.annotations.Nullable
+public String getOptionalName() { return null; }
+
+@org.jetbrains.annotations.NotNull
+public String getRequiredName() { return "John"; }
 ```

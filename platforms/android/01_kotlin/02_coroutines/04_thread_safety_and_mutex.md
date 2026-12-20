@@ -18,8 +18,8 @@ class Counter(private val scope: CoroutineScope) {
 ---
 
 ### **✅ Option 1: `Mutex` (Suspending Mutual Exclusion)**
-- Unlike `synchronized`, `Mutex.withLock` **suspends** the coroutine instead of blocking the OS thread.
-- **Warning:** `Mutex` is **non-reentrant**—calling a `mutex.withLock` function from inside another `mutex.withLock` on the same `Mutex` causes an immediate deadlock.
+- A contended `Mutex` suspends the waiter. Blocking work inside the critical section can still block its thread.
+- A mutex is non-reentrant. Reacquiring it in the same coroutine without an owner token can suspend indefinitely. Reusing the same non-null owner token throws.
 
 ```kotlin
 class SafeCounter {
@@ -39,8 +39,8 @@ class SafeCounter {
 ---
 
 ### **✅ Option 2: Atomic Primitives (`AtomicInteger`, `StateFlow.update`)**
-- Lock-free Compare-And-Swap (CAS) for single variables or immutable state objects.
-- In ViewModels, prefer `MutableStateFlow.update { current -> ... }` over `_state.value = _state.value.copy(...)` so concurrent updates never overwrite each other.
+- `AtomicInteger` supports atomic counter operations. `MutableStateFlow` uses internal locking for thread safety.
+- Use `update` for atomic read-modify-write. Its function can run more than once under contention, so keep side effects outside it.
 
 ```kotlin
 class AtomicCounter {
@@ -56,8 +56,8 @@ _uiState.update { state -> state.copy(count = state.count + 1) }
 ---
 
 ### **✅ Option 3: Confinement with `limitedParallelism(1)`**
-- `Dispatchers.Default.limitedParallelism(1)` guarantees that **at most one coroutine executes at a time** (mutual exclusion without locks).
-- **Important distinction:** `limitedParallelism(1)` enforces **sequential execution** (serializing access with happens-before memory visibility), **not thread affinity**—sequential blocks may run on different worker threads from the underlying pool. If you require strict single-thread affinity (e.g., for thread-affine native/SQLite handles), use `Dispatchers.IO.limitedParallelism(1)` only when serializing blocking calls or a dedicated single-thread dispatcher (`Executors.newSingleThreadExecutor().asCoroutineDispatcher()`, closed on teardown).
+- A shared `Dispatchers.Default.limitedParallelism(1)` view serializes non-suspending segments. Another coroutine can run when one suspends. Use a `Mutex` when exclusive access must span a suspension.
+- **Thread affinity:** Successive segments may run on different workers. This also applies to `Dispatchers.IO.limitedParallelism(1)`. For a thread-bound resource, use a dedicated single-thread dispatcher and close it on teardown.
 
 ```kotlin
 class BankAccount {

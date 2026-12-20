@@ -103,9 +103,9 @@ interface Box<T> {
 
 // Not covariant or contravariant
 val dogBox: Box<Dog> = object : Box<Dog> {
-    var item: Dog? = null
+    private var item = Dog()
     override fun set(item: Dog) { this.item = item }
-    override fun get() = item!!
+    override fun get() = item
 }
 
 // ❌ Error - invariant
@@ -117,8 +117,8 @@ val dogsList: MutableList<Dog> = mutableListOf()
 ```
 
 **Summary:**
-- `out T` - Covariant - Producer - Can only return T
-- `in T` - Contravariant - Consumer - Can only accept T
+- `out T` allows covariant use. An ordinary producer can return `T`.
+- `in T` allows contravariant use. An ordinary consumer can accept `T`.
 - `T` - Invariant - Both - Can do both
 
 ---

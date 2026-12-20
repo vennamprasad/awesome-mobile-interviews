@@ -15,7 +15,7 @@ suspend fun processImagesUnsafe(images: List<Bitmap>) {
 // ✅ Checks cancellation before each step
 suspend fun processImages(images: List<Bitmap>) {
     images.forEach { image ->
-        ensureActive() // Throws CancellationException immediately if job is not active
+        currentCoroutineContext().ensureActive()
         processImage(image)
     }
 }
@@ -27,7 +27,7 @@ suspend fun processWhileActive(queue: ArrayDeque<Item>) = coroutineScope {
     }
 }
 
-// ✅ yield() checks cancellation AND gives other coroutines on the dispatcher a turn
+// yield checks cancellation and gives the dispatcher an opportunity to run other work.
 suspend fun processLargeList(items: List<Item>) {
     items.forEach { item ->
         yield()
@@ -40,22 +40,27 @@ suspend fun processLargeList(items: List<Item>) {
 
 ### **2. Cleanup on Cancellation (`finally` + `withContext(NonCancellable)`)**
 
-When a coroutine is cancelled, its `Job` enters the *Cancelling* state. Any **suspending** function called directly inside `finally` will immediately throw `CancellationException` and abort unless wrapped in `withContext(NonCancellable)`!
+Cancellation is cooperative. Ordinary cleanup in `finally` can run, but a cancellable suspension may throw. Use a short `withContext(NonCancellable)` block for essential suspending cleanup. Keep ownership of temporary resources until cleanup finishes.
 
 ```kotlin
-suspend fun downloadFile(url: String): File = withContext(Dispatchers.IO) {
+// Illustrative collaborators. consume must finish using the file before returning.
+suspend fun withDownload(url: String, consume: suspend (File) -> Unit) = withContext(Dispatchers.IO) {
     val tempFile = File.createTempFile("download", ".tmp")
     try {
         performNetworkDownload(url, tempFile)
-        tempFile
+        ensureActive()
+        consume(tempFile)
     } finally {
-        // Non-suspending cleanup always runs:
-        if (!currentCoroutineContext().isActive && tempFile.exists()) {
-            tempFile.delete()
+        if (!tempFile.delete() && tempFile.exists()) {
+            Log.w("Download", "Temporary file cleanup failed")
         }
-        // If cleanup itself must suspend (e.g., closing a remote session or DB log):
         withContext(NonCancellable) {
-            auditLogRepository.recordTransferStopped(url)
+            try {
+                withTimeoutOrNull(500L) { auditLogRepository.recordTransferStopped(url) }
+                Unit
+            } catch (failure: IOException) {
+                Log.w("Download", "Audit write failed", failure)
+            }
         }
     }
 }

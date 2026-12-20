@@ -5,7 +5,7 @@
 **Answer:**
 
 **Read-Only Collection Interfaces (Not Truly Immutable):**
-> Note: `List`, `Set`, and `Map` are *read-only interfaces* (backed at runtime by mutable implementations such as `Arrays$ArrayList` or `ArrayList`—for truly persistent/immutable collections, use `kotlinx.collections.immutable`).
+> `List`, `Set` and `Map` expose read-only operations. Another reference may mutate the backing data. Choose persistent collections when updates should produce new versions.
 ```kotlin
 // List - ordered, allows duplicates
 val list = listOf(1, 2, 3, 2)
@@ -144,7 +144,7 @@ words.sortedByDescending { it.length }
 ### Q24. What are sequences and when to use them?
 
 **Answer:**
-Sequences are lazily evaluated collections, processing elements one by one instead of creating intermediate collections.
+A `Sequence` produces values lazily. A chain of `map` and `filter` can process each element without intermediate lists. Stateful operations such as sorting may buffer the entire input.
 
 ```kotlin
 // List (eager) - creates intermediate collections

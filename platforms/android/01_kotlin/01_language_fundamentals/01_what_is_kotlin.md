@@ -1,6 +1,6 @@
 ## **What is Kotlin?**
 
-Kotlin is a modern, statically typed programming language developed by JetBrains. It runs on the Java Virtual Machine (JVM) and can also be compiled to JavaScript or native code. Kotlin is fully interoperable with Java, meaning you can use Kotlin and Java code together in the same project.
+Kotlin is a statically typed language developed by JetBrains. It targets the JVM, JavaScript, Native and Wasm. On the JVM, Kotlin and Java can share a project. Check platform types and Java-facing signatures at the boundary.
 
 ### **Key Features of Kotlin**
 
@@ -17,7 +17,7 @@ Kotlin is a modern, statically typed programming language developed by JetBrains
 #### **1. Conciseness**
 Kotlin code is more concise and expressive. Data classes, type inference, and default arguments reduce boilerplate.
 
-**Java:**
+**Java** (illustrative skeleton with generated method bodies omitted)
 ```java
 public class User {
     private final String name;

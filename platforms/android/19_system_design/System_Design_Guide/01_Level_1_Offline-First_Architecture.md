@@ -62,7 +62,7 @@ If a user edits a note or taps "Like" while on an airplane:
    - Update the local item in the `notes` table with a temporary state (`sync_status = "PENDING_UPDATE"`).
    - Insert a mutation record into the **Outbox Table** within the **same atomic database transaction**.
 2. **UI Reflection**: Because the local database was updated, the UI can recompose promptly during normal frame scheduling.
-3. **Background Dispatch**: Enqueue a unique WorkManager task to drain the outbox.
+3. **Background Dispatch**: Enqueue unique work after the Room commit. Also scan for pending rows on startup to recover from interruption between commit and enqueue.
 
 ```kotlin
 @Database(entities = [NoteEntity::class, OutboxEntity::class], version = 1)
@@ -73,13 +73,18 @@ abstract class AppDatabase : RoomDatabase() {
     // Atomic transaction keeps the outbox and local state consistent
     suspend fun saveNoteOptimistically(note: NoteEntity, mutationType: MutationType) {
         withTransaction {
-            noteDao().insertOrUpdate(note.copy(syncStatus = SyncStatus.PENDING))
+            // Illustrative DAO allocates a monotonic revision per entity, even across recreation.
+            val revision = noteDao().nextRevision(note.id)
+            val pending = note.copy(syncStatus = SyncStatus.PENDING, revision = revision)
+            noteDao().insertOrUpdate(pending)
             outboxDao().insert(
                 OutboxEntity(
+                    id = UUID.randomUUID().toString(),
                     entityId = note.id,
+                    revision = revision,
                     entityType = "NOTE",
                     mutationType = mutationType,
-                    payloadJson = Json.encodeToString(note),
+                    payloadJson = Json.encodeToString(pending),
                     createdAt = System.currentTimeMillis()
                 )
             )
@@ -104,7 +109,7 @@ UPDATE notes SET is_deleted = 1, updated_at = :now, sync_status = 'PENDING_DELET
 1. Filter out tombstoned items from the UI queries (`WHERE is_deleted = 0`).
 2. When the background sync worker contacts the backend (`DELETE /notes/{id}`):
    - The backend marks the note as deleted.
-   - Once the server acknowledges (HTTP 200), the app safely hard-deletes the tombstone locally.
+   - After acknowledgement, remove only the matching tombstone. Preserve a newer local edit or recreation.
 
 ---
 
@@ -131,7 +136,7 @@ Server (Online):  "Buy Milk and Bread" (Server Time: 10:01 AM)
 
 Do not rely on an unpersisted coroutine launched in `viewModelScope` as the only path for backend synchronization. Android or process lifecycle changes can cancel or interrupt in-process work.
 
-Use **WorkManager** with constraints and exponential backoff:
+Use **WorkManager** with constraints and exponential backoff. The Kotlin-style pseudocode assumes a serialized queue per account and server-side deduplication by stable mutation ID. DAO helpers compare the mutation revision with the current local revision inside the transaction. Production clients should honor Retry-After, refresh expired credentials and bound retries.
 
 ```kotlin
 // Requires HiltWorkerFactory configuration in Application (implements Configuration.Provider)
@@ -144,6 +149,7 @@ class SyncOutboxWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        // Return only the oldest eligible mutation per entity. A parked predecessor blocks its successors.
         val pendingMutations = db.outboxDao().getOldestPendingMutations(batchSize = 20)
 
         if (pendingMutations.isEmpty()) {
@@ -154,17 +160,19 @@ class SyncOutboxWorker @AssistedInject constructor(
             try {
                 when (mutation.mutationType) {
                     MutationType.UPSERT -> {
-                        val response = api.syncNote(mutation.payloadJson)
+                        val response = api.syncNote(mutation.payloadJson, idempotencyKey = mutation.id)
                         if (response.isSuccessful) {
                             db.withTransaction {
                                 db.outboxDao().deleteById(mutation.id)
-                                db.noteDao().markAsSynced(mutation.entityId)
+                                db.noteDao().markSyncedIfCurrent(mutation.entityId, mutation.revision)
                             }
                         } else if (response.code() == 409) {
                             // Conflict detected! Trigger merge strategy
                             handleConflict(mutation, response.errorBody())
+                        } else if (response.code() == 408 || response.code() == 429) {
+                            return@withContext Result.retry()
                         } else if (response.code() in 400..499) {
-                            // Unrecoverable client error -> avoid infinite retries
+                            // Park for explicit recovery, including reauthentication.
                             db.outboxDao().markFailed(mutation.id)
                         } else {
                             // 5xx Server Error -> Retry with exponential backoff
@@ -172,14 +180,16 @@ class SyncOutboxWorker @AssistedInject constructor(
                         }
                     }
                     MutationType.DELETE -> {
-                        val response = api.deleteNote(mutation.entityId)
+                        val response = api.deleteNote(mutation.entityId, idempotencyKey = mutation.id)
                         if (response.isSuccessful) {
                             db.withTransaction {
                                 db.outboxDao().deleteById(mutation.id)
-                                db.noteDao().hardDelete(mutation.entityId)
+                                db.noteDao().deleteTombstoneIfCurrent(mutation.entityId, mutation.revision)
                             }
                         } else if (response.code() == 409) {
                             handleConflict(mutation, response.errorBody())
+                        } else if (response.code() == 408 || response.code() == 429) {
+                            return@withContext Result.retry()
                         } else if (response.code() in 400..499) {
                             db.outboxDao().markFailed(mutation.id)
                         } else {
@@ -188,18 +198,22 @@ class SyncOutboxWorker @AssistedInject constructor(
                     }
                 }
             } catch (e: IOException) {
-                // Network unreachable -> Auto-retry when connection restores
+                currentCoroutineContext().ensureActive()
+                // Request another attempt with backoff.
                 return@withContext Result.retry()
             }
         }
 
-        Result.success()
+        if (db.outboxDao().getOldestPendingMutations(batchSize = 1).isEmpty()) {
+            Result.success()
+        } else {
+            Result.retry() // Simple bounded batch. Backoff also applies to this continuation.
+        }
     }
 
     private suspend fun handleConflict(mutation: OutboxEntity, errorBody: ResponseBody?) {
-        // Parse server state from errorBody, apply LWW or field-level merge,
-        // update local NoteEntity, and mark/remove the resolved OutboxEntity.
-        db.outboxDao().markFailed(mutation.id)
+        // Persist the conflict for explicit reconciliation and block dependent mutations.
+        errorBody.use { db.outboxDao().parkConflict(mutation.id, it?.string()) }
     }
 }
 ```

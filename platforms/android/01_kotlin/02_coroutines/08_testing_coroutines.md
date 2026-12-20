@@ -7,7 +7,7 @@
 | Dispatcher | Execution Timing | Best Used For |
 | :--- | :--- | :--- |
 | **`StandardTestDispatcher`** (default in `runTest`) | Queues coroutines on the `TestScheduler`; requires `runCurrent()`, `advanceTimeBy()`, or `advanceUntilIdle()` | Verifying intermediate states (`Loading` -> `Success`), timeouts, and race-free ordering |
-| **`UnconfinedTestDispatcher`** | Runs eagerly until the first suspension point | Simple tests where intermediate states are not inspected, or collecting `StateFlow` in `backgroundScope` |
+| **`UnconfinedTestDispatcher`** | Eagerly enters top-level child coroutines in `runTest`. Queued execution order is unspecified. | Starting a background collector without relying on ordering |
 
 ---
 
@@ -33,6 +33,8 @@ class MainDispatcherRule(
 ### **3. Deterministic ViewModel & Virtual Time Testing**
 
 ```kotlin
+// Fixture assumptions: fakeRepository suspends with delay(100) on the test scheduler.
+// The sample ViewModel starts only finite work and retains no Main jobs after completion.
 @OptIn(ExperimentalCoroutinesApi::class)
 class MyViewModelTest {
 
@@ -44,7 +46,7 @@ class MyViewModelTest {
         val viewModel = MyViewModel(fakeRepository)
 
         viewModel.loadUser()
-        runCurrent() // Execute queued start of coroutine up to first suspension
+        runCurrent() // Drain tasks at the current virtual time before the delayed result.
         assertEquals(UserState.Loading, viewModel.uiState.value)
 
         advanceUntilIdle() // Run all pending virtual delays and coroutines
@@ -62,11 +64,11 @@ class MyViewModelTest {
 
         assertEquals("Success", result)
         assertEquals(3, attempts)
-        // Virtual time advanced instantaneously without waiting 3+ real seconds
+        // The shared test scheduler skips both randomized delays.
     }
 }
 ```
 
 ### **4. Inject Dispatchers & Use `backgroundScope` for Infinite Flows**
 - **Dispatcher injection caveat:** `runTest` only skips delays on dispatchers sharing its `TestCoroutineScheduler`. If production code hardcodes `withContext(Dispatchers.IO)` instead of accepting an injected `CoroutineDispatcher`, real thread-pool execution can introduce flakiness or skip virtual time.
-- **`backgroundScope`:** For long-running coroutines that never complete on their own (such as `StateFlow` collectors), launch them in `backgroundScope` inside `runTest` so `runTest` cancels them automatically when the test finishes instead of hanging for 10 seconds.
+- **`backgroundScope`:** Launch long-lived collectors here so `runTest` cancels them at teardown. An unfinished regular child can cause a timeout (60 seconds by default in the current API).

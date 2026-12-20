@@ -6,6 +6,7 @@
 ![Coroutines](https://img.shields.io/badge/Concurrency-Coroutines-blue?style=for-the-badge)
 ![Flows](https://img.shields.io/badge/Reactive-Flows_&_Channels-green?style=for-the-badge)
 
+Examples target Kotlin/JVM 1.9+ on Android. Treat each example as a separate excerpt unless it explicitly builds on another. Imports, app models, layouts and repository implementations may be omitted. Test excerpts assume the indicated test libraries and fixtures.
 ---
 
 ## 📖 Module Catalog
@@ -22,7 +23,7 @@
 
 ## ⚡ High-Yield Kotlin Interview Topics
 
-1. **Inline Functions & `reified` Type Parameters:** How inline functions prevent lambda allocation overhead, and how `reified` bypasses JVM type erasure.
+1. **Inline Functions & `reified` Type Parameters:** Inlining can avoid some lambda allocations. A reified parameter enables runtime checks of the outer type, but `List<String>` and `List<Int>` still erase to the same JVM class.
 2. **Structured Concurrency:** Why coroutines launched in child scopes cancel when parent scopes fail, and how `SupervisorJob` isolates child failures.
 3. **StateFlow vs SharedFlow vs Channel:**
    - `StateFlow`: Hot, holds single latest state, `replay = 1`, conflated (suppresses structurally equal emissions via `equals`), lifecycle-safe with `repeatOnLifecycle` / `collectAsStateWithLifecycle`.

@@ -31,10 +31,10 @@ Every Android application exposes entry points to the OS through four core compo
 | :--- | :--- | :---: | :--- |
 | **`Activity`** | Single screen / window hosting Views or Jetpack Compose | Yes | Main thread |
 | **`Service`** | Background/foreground operations without a UI | No | Main thread (unless offloaded!) |
-| **`BroadcastReceiver`** | Responds to system-wide or app-scoped broadcast intents | No | Main thread (briefly) |
-| **`ContentProvider`** | Structured cross-app data/file sharing via URI | No | Binder pool (or Main for `onCreate`) |
+| **`BroadcastReceiver`** | Responds to system-wide or app-scoped broadcast intents | No | Main thread by default, or the selected registration handler |
+| **`ContentProvider`** | Structured cross-app data/file sharing via URI | No | Main thread for `onCreate`. Handle remote data requests concurrently on Binder threads. |
 
-### `android:exported` (Mandatory Since Android 12 / API 31)
+### `android:exported` for apps targeting API 31+
 Any component (`<activity>`, `<service>`, `<receiver>`) declaring an `<intent-filter>` **must** explicitly specify `android:exported="true"` or `"false"`, or installation/build fails on `targetSdk >= 31`.
 - Set `android:exported="false"` for internal-only components so external apps cannot launch or bind to them.
 - Set `android:exported="true"` only for launcher activities, deep-link targets, or intentionally public components (paired with permissions or input validation).
@@ -49,40 +49,49 @@ graph TD
     B -->|"If savedInstanceState != null"| RI["onRestoreInstanceState(savedInstanceState)"]
     RI --> C["onResume()"]
     B -->|"Fresh start"| C
-    C --> D["Activity Running (Foreground Focus)"]
-    D -->|"Dialog / Multi-window loses focus"| E["onPause()"]
-    E -->|"Regains focus"| C
+    C --> D["Resumed"]
+    D -->|"Activity leaves resumed state"| E["onPause()"]
+    E -->|"Resumes"| C
     E -->|"No longer visible"| F["onStop()"]
-    F -->|"User navigates back"| R["onRestart()"]
-    R --> B
-    F -->|"Config Change or Pre-Kill (API 28+: after onStop)"| S["onSaveInstanceState(outState)"]
-    S -->|"Config Change / Finishing"| G["onDestroy()"]
-    F -->|"Finishing (isFinishing == true)"| G
-    S -.->|"OS kills background process (Process Death)"| K["Process Killed"]
-    K -.->|"User returns to task -> Recreates with Bundle"| A
+    F -->|"Same instance returns"| R["onRestart()"]
+    R --> RB["onStart() on restart"]
+    RB --> C
+    F -->|"Finishing"| G["onDestroy()"]
+    F -->|"If saving state, target 28+ on Android 9+"| S["onSaveInstanceState(outState)"]
+    S -->|"Configuration recreation"| G
+    G -.->|"Replacement instance on config change"| A
+    S -->|"Same instance returns"| R
+    F -.->|"Process death"| K["Process gone"]
+    S -.->|"Process death"| K
+    K -.->|"Task restored if available"| A
 ```
 
 ### Lifecycle Callbacks
 - **`onCreate(savedInstanceState)`:** Inflate UI (`setContentView` or Compose `setContent`), restore state, wire `ViewModel`.
 - **`onStart()`:** Activity becomes visible (may not yet have input focus, e.g., multi-window).
-- **`onResume()`:** Activity is in the foreground and interactive. Start camera/animations/sensors here; pause them in `onPause()`.
-- **`onPause()`:** Activity loses focus (e.g., translucent dialog or split-screen focus shift). Keep work minimal so transitions don't lag.
+- **`onResume()`** marks the resumed state. Android 10+ supports multiple resumed activities in multi-window mode. Consider `onTopResumedActivityChanged` on API 29+ for exclusive resources.
+- **`onPause()`** runs when leaving the resumed state. The activity may remain visible. Losing window focus alone need not cause a pause. Keep this callback brief.
 - **`onStop()`:** Activity is no longer visible. Release heavy UI/observer resources (`repeatOnLifecycle(STARTED)` cancels collection here and restarts on `onStart()`).
 - **`onRestart()`:** Invoked when returning to a stopped Activity before `onStart()`.
-- **`onDestroy()`:** Final cleanup before destruction. Check `isFinishing` vs `isChangingConfigurations` to distinguish permanent exit from rotation.
+- **`onDestroy()`** runs when the activity is destroyed normally, including for finishing or configuration recreation. Use `isFinishing` and `isChangingConfigurations` to distinguish these cases. Process termination can skip this callback.
 
 ### Configuration Changes vs System-Initiated Process Death
 
 | Mechanism | Survives Rotation / Config Change? | Survives OS Process Death? | Storage / Limit |
 | :--- | :---: | :---: | :--- |
 | **`ViewModel`** | ✅ Yes (`ViewModelStore` retained) | ❌ No | In-memory (large UI state, Flows) |
-| **`onSaveInstanceState` / `rememberSaveable`** | ✅ Yes | ✅ Yes | Parcelable `Bundle` over Binder (**shares 1 MB process Binder limit** — avoid large lists/Bitmaps!) |
-| **`SavedStateHandle` (in `ViewModel`)** | ✅ Yes | ✅ Yes | Bridges `SavedStateRegistry` directly into `ViewModel` (`getStateFlow()`) |
+| **`onSaveInstanceState` / `rememberSaveable`** | Yes, for saved values | If the system restores saved state | Keep the Bundle small because Binder capacity is shared. |
+| **`SavedStateHandle` in a ViewModel** | Yes | If the system restores saved state | Store small inputs or IDs. Writes while stopped require another start and stop to be saved. |
 | **Room / DataStore** | ✅ Yes | ✅ Yes | Disk persistence (durable user drafts, offline data) |
 
-> **Version note:** Starting in Android 9 (API 28), `onSaveInstanceState()` is always called **after** `onStop()`. On API < 28, it ran before `onStop()` (and could run before or after `onPause()`).
+> When `onSaveInstanceState()` runs on Android 9+ for apps targeting API 28+, it follows `onStop()`. For older targets or older devices it precedes `onStop()`. Finishing can skip saving. Removing the task discards task-scoped saved state.
+
+The following example uses AndroidX Lifecycle 2.5.0+ with saved-state support.
 
 ```kotlin
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.flow.StateFlow
 class CheckoutViewModel(
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -98,9 +107,10 @@ class CheckoutViewModel(
 
 ## 3. Fragment & Fragment View Lifecycle
 
-Fragments have **two distinct lifecycles**:
-1. **Fragment instance lifecycle** (`onAttach` $\rightarrow$ `onCreate` $\rightarrow$ `onDestroy` $\rightarrow$ `onDetach`).
-2. **Fragment View lifecycle** (`onCreateView` $\rightarrow$ `onViewCreated` $\rightarrow$ `onViewStateRestored` $\rightarrow$ `onStart` $\rightarrow$ `onResume` $\rightarrow$ `onPause` $\rightarrow$ `onStop` $\rightarrow$ `onDestroyView`).
+A Fragment has its own lifecycle and can create successive views, each with a shorter lifecycle.
+
+1. The Fragment moves through creation, start and resume, and can stop and restart before destruction. `onAttach` and `onDetach` surround these lifecycle transitions.
+2. For a Fragment with a view, set up UI observers in `onViewCreated`. The view lifecycle reaches `DESTROYED` before `onDestroyView`. The diagram shows one possible path when a transaction removes a view.
 
 ```mermaid
 graph TD
@@ -112,7 +122,7 @@ graph TD
 ```
 
 ### Critical Fragment Interview Rules
-- **Always use `viewLifecycleOwner`** (not `this`) when collecting Flows (`viewLifecycleOwner.lifecycleScope.launch { viewLifecycleOwner.repeatOnLifecycle(STARTED) { ... } }`) or observing `LiveData` inside `onViewCreated()`. When a Fragment enters the back stack, its View is destroyed (`onDestroyView`) while the Fragment instance stays alive (`onDestroy` is *not* called); observing with `this` leaks duplicate observers every time the Fragment returns!
+- **Scope UI observation to `viewLifecycleOwner`.** In `onViewCreated` use `viewLifecycleOwner` for LiveData. For Flow, launch in `viewLifecycleOwner.lifecycleScope` and collect inside `viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED)`. A Fragment on the back stack can survive destruction of its view. Attaching fresh observers to that Fragment on every view creation can leave old observers registered.
 - **Clear ViewBinding in `onDestroyView()`:** Set `_binding = null` in `onDestroyView()` to avoid retaining the detached view tree in memory.
 
 ---
@@ -120,53 +130,53 @@ graph TD
 ## 4. Tasks, Launch Modes & Deep Links / App Links
 
 ### Activity Launch Modes (`android:launchMode` or `Intent` Flags)
-- **`standard` (default):** Creates a new instance on top of the caller's task every time.
+- **`standard`** normally creates a new instance in the caller’s task. Intent flags can change task selection.
 - **`singleTop` (`FLAG_ACTIVITY_SINGLE_TOP`):** Reuses the existing instance **if it is already at the top** of the task, delivering the new `Intent` to `onNewIntent(intent)` instead of creating a duplicate.
-- **`singleTask` (no direct Intent-flag equivalent; closest stack-clearing pattern is `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_SINGLE_TOP`):** Ensures at most one instance exists for its `taskAffinity` (routing to a dedicated root task if launched from a different affinity); if it already exists in the target task, activities above it are popped and `onNewIntent()` is called (note: `FLAG_ACTIVITY_CLEAR_TOP` *without* `FLAG_ACTIVITY_SINGLE_TOP` destroys and recreates `standard` activities instead).
+- **`singleTask`** can start a new task or reuse an existing instance in a matching task. Reuse clears activities above it and delivers `onNewIntent()`. With `FLAG_ACTIVITY_CLEAR_TOP` alone a `standard` target can itself be recreated.
 - **`singleInstance`:** Activity sits alone in its own dedicated task; any activity it launches opens in a separate task.
-- **`singleInstancePerTask` (Android 12+):** Always runs as the root of its task, allowing multiple instances in separate tasks if `FLAG_ACTIVITY_MULTIPLE_TASK` is set.
+- **`singleInstancePerTask` (Android 12+)** runs at the root, once per task. `FLAG_ACTIVITY_MULTIPLE_TASK` or `FLAG_ACTIVITY_NEW_DOCUMENT` can allow instances in separate tasks.
 
 > **Trap:** Inside `onNewIntent(newIntent)`, `Activity.getIntent()` still returns the *original* `Intent` unless you call `setIntent(newIntent)`.
 
 ### Deep Links vs Android App Links
-- **Custom Scheme Deep Links (`myapp://product/42`):** Any app can register the same scheme, triggering an OS disambiguation chooser if multiple apps match.
-- **Android App Links (`https://example.com/product/42` + `android:autoVerify="true"`):** Verified by the OS against `https://example.com/.well-known/assetlinks.json` (matching your app's signing certificate SHA-256). Verified App Links open directly in your app without a chooser.
+- **Custom schemes** such as `myapp://product/42` can be registered by several apps. Android can use a default handler or ask the user to choose.
+- **Android App Links** use HTTP(S) filters with `android:autoVerify="true"` and a matching Digital Asset Links statement in `https://example.com/.well-known/assetlinks.json` for the package and SHA-256 signing certificate fingerprint. Verified links normally open directly when enabled. Validate the URI and check authorization before acting on any deep link.
 
 ---
 
 ## 5. Services, Background Limits & Foreground Service Types
 
 ### Service Types & Lifecycle
-- **Started Service (`startService` / `startForegroundService`):** Runs until `stopSelf()` or `stopService()`. Return `START_STICKY` (restart with null intent), `START_NOT_STICKY` (don't restart), or `START_REDELIVER_INTENT` (restart with last intent) from `onStartCommand()`.
+- **Started services** (via `startService` or `startForegroundService`) remain started until stopped with `stopSelf()` or `stopService()`, or subject to system limits. If the process dies, `START_STICKY` requests recreation and may deliver null when no intent is pending. `START_NOT_STICKY` avoids recreation when no start request is pending. `START_REDELIVER_INTENT` requests redelivery of unfinished work. Make repeated delivery safe.
 - **Bound Service (`bindService`):** Client-server interface via `onBind()` returning an `IBinder`; destroyed when all clients unbind (unless also started).
-- **Important:** Services run on the **main thread** by default—offload I/O and CPU work to Coroutines/threads.
+- **Service lifecycle callbacks** normally run on the process main thread. Move blocking I/O and heavy computation to suitable worker dispatchers or executors.
 
 ### Android Version Background & Foreground Restrictions
 
 | Android Version | Key Restriction | Required Pattern |
 | :--- | :--- | :--- |
-| **Android 8.0 (API 26)** | Background apps cannot run background services freely; `startService()` throws `IllegalStateException` in background | Use `WorkManager` for deferrable work; use `startForegroundService()` + call `startForeground()` within ~5s |
-| **Android 12 (API 31)** | Apps in the background generally **cannot start Foreground Services** (`ForegroundServiceStartNotAllowedException`) except specific exemptions (e.g., high-priority FCM, alarm, boot) | Start FGS while app is in foreground or use `WorkManager` expedited work |
-| **Android 13 (API 33)** | Notification requires runtime `POST_NOTIFICATIONS` permission | Request `POST_NOTIFICATIONS` so FGS notification is visible (FGS still runs if denied, with its notification hidden from the notification drawer while remaining visible in the FGS Task Manager) |
-| **Android 14 (API 34)** | Mandatory `android:foregroundServiceType` (e.g., `location`, `mediaPlayback`, `dataSync`, `camera`) + matching `FOREGROUND_SERVICE_*` manifest permission + active runtime permissions before `startForeground()` | Declare `ServiceCompat.startForeground(..., type)` and verify runtime prerequisites |
-| **Android 15 (API 35)** | `dataSync` and `mediaProcessing` FGS types capped at **6 hours per 24h** | Override `Service.onTimeout(startId, fgsType)` and immediately call `stopSelf()` to avoid `ForegroundServiceDidNotStopInTimeException` |
+| **Android 8.0 (API 26)** | Background service limits apply by default to apps targeting 26+. A grace period and exemptions can apply. | Schedule deferrable work. For permitted foreground starts, promote the service promptly with `startForeground()` within the five-second deadline. |
+| **Android 12 (API 31)** | For targets 31+, starting a foreground service from the background normally throws `ForegroundServiceStartNotAllowedException`. | Start from a visible activity or verify a documented exemption, such as a qualifying user-requested exact alarm. |
+| **Android 13 (API 33)** | `POST_NOTIFICATIONS` controls non-exempt notifications. Starting an FGS does not require that grant. | Still supply the notification. If denied, non-exempt FGS notices appear in Task Manager and are hidden from the notification drawer. |
+| **Android 14 (API 34)** | Targets 34+ must declare appropriate service types and required permissions. Check while-in-use eligibility before creating the service. | Meet each type’s prerequisites, then call `ServiceCompat.startForeground` with the applicable declared type flags. |
+| **Android 15 (API 35)** | Targets 35+ have six hours per 24 hours in the background for each of `dataSync` and `mediaProcessing`, shared across services of that type. Bringing the app to the foreground resets the timer. | In `Service.onTimeout(startId, fgsType)` call `stopSelf()` within a few seconds to avoid a crash. |
 
 ---
 
 ## 6. Broadcast Receivers & Runtime Permissions
 
 ### Static vs Dynamic Broadcast Receivers
-- **Static (Manifest-declared):** Android 8.0 (API 26) banned most implicit broadcasts from waking manifest-declared receivers (battery optimization). Only exempted system broadcasts (e.g., `BOOT_COMPLETED`, `LOCALE_CHANGED`) or explicit intents work statically.
-- **Dynamic (`ContextCompat.registerReceiver`):** Tied to the registering `Context` lifecycle (register in `onStart()`, unregister in `onStop()` or `onDestroy()`).
-  - **Android 13 (API 33) / Android 14 (API 34+):** Always call `ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)` (or `RECEIVER_EXPORTED` when listening for external/system broadcasts). Using `ContextCompat` avoids `NoSuchMethodError` on API < 26 while preventing `SecurityException` on `targetSdk >= 34`.
+- **Manifest receivers** in apps targeting 26+ on Android 8+ generally cannot receive implicit broadcasts. Exceptions include exempt broadcasts and broadcasts directed specifically to the app.
+- **Context-registered receivers** should use the smallest needed scope. Pair `onStart()` registration with `onStop()` removal, or `onCreate()` with `onDestroy()`.
+  - On Android 14+ for targets 34+, framework registrations generally require an export flag, with an exception for system-only broadcasts. With `ContextCompat.registerReceiver` use `RECEIVER_NOT_EXPORTED` for app-only events. Some privileged system senders require `RECEIVER_EXPORTED`. Separate these filters and protect sensitive custom broadcasts with an appropriate sender permission.
 - **Legacy Note:** `LocalBroadcastManager` is **deprecated**—use Kotlin `SharedFlow`/`StateFlow` or repository streams for intra-app communication.
-- **`goAsync()`:** `onReceive()` runs on the main thread (~10s ANR window); `goAsync()` moves execution off the main thread before `PendingResult.finish()`, **but still shares the short (~10s) broadcast timeout window**—enqueue `WorkManager` for anything longer or deferrable.
+- **`goAsync()`** returns a `PendingResult`. Dispatch brief work yourself and call `finish()` in `finally`, including a cleanup path if dispatch fails. The broadcast deadline still applies and varies by broadcast. Use WorkManager for deferrable work.
 
 ### Runtime Permissions
-Dangerous permissions (Location, Camera, Microphone, Contacts, `POST_NOTIFICATIONS` on API 33+, granular media `READ_MEDIA_IMAGES`/`VIDEO` on API 33+, Selected Photos Access `READ_MEDIA_VISUAL_USER_SELECTED` on API 34+) are requested at runtime using `ActivityResultContracts.RequestPermission` / `RequestMultiplePermissions`:
+On Android 6.0+ request needed dangerous permissions in context using `ActivityResultContracts.RequestPermission` or `RequestMultiplePermissions`. Examples include camera, microphone and, from API 33, `POST_NOTIFICATIONS`. For photos and videos, prefer the system photo picker when possible. For a custom gallery, account for `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` on API 33+ and partial access with `READ_MEDIA_VISUAL_USER_SELECTED` on API 34+.
 1. Check `ContextCompat.checkSelfPermission(...)`.
 2. If `shouldShowRequestPermissionRationale(...)` is `true`, show an educational UI explaining *why* before launching the system dialog.
-3. Handle permanent denial gracefully by guiding the user to App Settings.
+3. Request only missing permissions and handle the result. If denied, keep other features available and offer alternatives. A false rationale result alone does not prove permanent denial.
 
 ---
 
@@ -174,31 +184,31 @@ Dangerous permissions (Location, Camera, Microphone, Contacts, `POST_NOTIFICATIO
 
 - **Purpose:** Encapsulates structured data behind `content://` URIs (`query()`, `insert()`, `update()`, `delete()`, `getType()`).
 - **Routing & Observation:** `UriMatcher` maps URI patterns to route codes; `ContentResolver.notifyChange(uri, null)` notifies registered `ContentObserver`s.
-- **Securing Providers:** Default `android:exported="false"` unless sharing across apps. If sharing specific files (e.g., photos or PDFs) with external apps, use **`androidx.core.content.FileProvider`** with `FLAG_GRANT_READ_URI_PERMISSION` instead of exposing `file://` URIs (which throw `FileUriExposedException` since Android 7.0 / API 24).
-- **Legacy Note:** `CursorLoader` and `LoaderManager` are **deprecated**—use `ViewModel` + Room `Flow` / Paging 3 instead.
+- **Securing providers** — Explicitly set `android:exported="false"` for private providers. To share individual files, use a non-exported `FileProvider` with URI grants enabled and narrowly configured paths. Grant temporary read access to the specific `content://` URI with `FLAG_GRANT_READ_URI_PERMISSION`. Exposing `file://` URIs can trigger `FileUriExposedException` for targets 24+ on Android 7+, but detection is not guaranteed.
+- **Legacy loaders** — The framework `CursorLoader` and `LoaderManager` APIs were deprecated in API 28. Consider a ViewModel exposing Room flows or Paging data.
 
 ---
 
 ## 8. Intents, `PendingIntent` & Background Activity Launches
 
-- **Explicit vs Implicit `Intent`:** Explicit specifies target `ComponentName`/`Class`; implicit specifies action/data/category resolved via `<intent-filter>`. Always check `resolveActivity` or handle `ActivityNotFoundException` for implicit external intents.
+- **Explicit intents** name the target component. **Implicit intents** rely on resolution using fields such as action, data and categories. Handle `ActivityNotFoundException` when launching an external activity. Package visibility can filter query results even when launching is possible.
 - **`PendingIntent` Mutability (API 31+ / 34+):**
-  - Since Android 12 (API 31), every `PendingIntent` **must** specify either **`PendingIntent.FLAG_IMMUTABLE`** (recommended default—prevents malicious apps from mutating wrapped intent extras/actions) or `FLAG_MUTABLE` (only when the recipient must fill in extras, such as inline notification replies or Bubbles).
-  - Android 14 (API 34) restricts creating mutable `PendingIntent`s with implicit `Intent`s (throws `IllegalArgumentException` on `targetSdk 34+`).
+  - Android 12+ requires apps targeting 31+ to specify mutability. Prefer `FLAG_IMMUTABLE`. When a feature such as inline reply needs `FLAG_MUTABLE`, explicitly name the intended component.
+  - For apps targeting 34+ on Android 14+, creating a mutable PendingIntent with neither component nor package generally throws `IllegalArgumentException`. Avoid unsafe opt-outs.
 - **Background Activity Launch (BAL) Restrictions:**
-  - Since Android 10 (API 29), apps generally cannot start an Activity from the background (with narrow exemptions such as `PendingIntent` from notifications or `SYSTEM_ALERT_WINDOW`).
-  - Android 14 (API 34) and 15 tighten `PendingIntent` BAL opt-in (`ActivityOptions.setPendingIntentBackgroundActivityStartMode` / `MODE_BACKGROUND_ACTIVITY_START_DENIED` by default) so background creators cannot hijack foreground focus unexpectedly.
+  - Android 10+ generally restricts background activity starts. Prefer a notification that lets the user open the activity.
+  - On Android 14+ a sender targeting 34+ must opt in to contribute its own start privileges via `ActivityOptions.setPendingIntentBackgroundActivityStartMode`. On Android 15+ a creator targeting 35+ must separately opt in to delegate its privileges via `setPendingIntentCreatorBackgroundActivityStartMode`. Only grant the privileges needed. An applicable launch exception is still required.
 
 ---
 
 ## 9. Binder IPC & AIDL
 
 Android components across process boundaries communicate over the **Binder kernel driver** (`/dev/binder`):
-- **Single-Copy `mmap`:** Data is copied once from sender user space into a kernel-managed `mmap` buffer mapped into the receiver process, with kernel-verified `Binder.getCallingUid()` / `Binder.getCallingPid()`.
-- **1 MB Shared Transaction Buffer:** Every process shares a ~1 MB Binder buffer across **all concurrent** transactions (including `Intent` extras, `onSaveInstanceState` `Bundle`s, and AIDL calls). Exceeding it throws **`TransactionTooLargeException`**. Never pass `Bitmap`s or large lists in `Intent` extras or `Bundle`s—pass a URI, `ParcelFileDescriptor`, or database ID instead.
+- **Caller identity** — During an incoming Binder transaction, use `Binder.getCallingUid()` for caller checks alongside permission enforcement. `getCallingPid()` is for diagnostics and can return zero for one-way calls. Never authorize by PID.
+- **Shared transaction buffer** — The roughly 1 MB per-process Binder buffer serves concurrent transactions. Even moderate transactions can fail. `TransactionTooLargeException` is a heuristic and can indicate a failed request or reply. Keep saved state and extras small. Pass a URI, file descriptor or ID for large data.
 - **`Messenger` vs `AIDL`:**
   - `Messenger`: Simple single-threaded IPC backed by a `Handler` (queues messages sequentially).
-  - `AIDL`: Defines multi-threaded cross-process interfaces with `in`/`out`/`inout` directional tags and `oneway` asynchronous calls; always link an `IBinder.DeathRecipient` to handle remote process crashes (`DeadObjectException`).
+  - `AIDL` defines interfaces with argument directions such as `in`, `out` and `inout`. Remote calls can run concurrently on Binder threads. `oneway` makes remote calls asynchronous while local calls remain synchronous on the caller’s thread. Handle remote failures and use `linkToDeath` when a client needs death notifications.
 
 *(See [Android Binder IPC & ART Runtime Internals](../../../engineering/growth-and-internals/04_Android_Binder_IPC_and_ART_Internals.md) for the full kernel-level deep dive.)*
 
@@ -207,16 +217,17 @@ Android components across process boundaries communicate over the **Binder kerne
 ## 10. Memory Leaks & Real-World Production Scenarios
 
 ### Common Lifecycle Memory Leaks
-1. **Static or Singleton holding an `Activity` `Context`:** Use `@ApplicationContext` for app-wide singletons.
+1. **Retaining an Activity in a singleton** can keep UI objects alive. For app-wide operations, use the application context (`@ApplicationContext` when injecting with Hilt).
 2. **Non-static `Handler` / `Runnable` or `Animator` outliving `onDestroy()`:** Remove callbacks/cancel animators in `onStop()`/`onDestroy()`.
-3. **Observing `LiveData`/`Flow` with Fragment `this` instead of `viewLifecycleOwner`:** Leaks detached Views and creates duplicate collectors.
-4. **Uncancelled `CoroutineScope(Job())`:** Always prefer `viewModelScope` or `lifecycleScope` + `repeatOnLifecycle`.
+3. **Fragment-scoped UI observation** can retain stale views or duplicate subscriptions after view recreation. Use `viewLifecycleOwner` for UI observers.
+4. **Uncancelled custom scopes** can outlive their owners. Use `viewModelScope` for ViewModel work and `repeatOnLifecycle` for visible UI collection. Cancel custom scopes when their owners are done.
 
 ### Real-World Interview Scenarios
 1. **User rotates the screen mid-checkout, then puts the app in the background where the OS kills the process:**
    - *Rotation:* `ViewModel` survives in `ViewModelStore`; UI rebinds immediately.
-   - *Process Death:* `ViewModel` is destroyed! Because the checkout draft/cart ID was saved in `SavedStateHandle` (and items persisted in Room), when the user returns from Recents, Android recreates the Activity, restores `SavedStateHandle`, and `CheckoutViewModel` reloads the cart cleanly without losing user input.
+   - *Process death:* The old ViewModel is lost. When Android restores the task and saved state, the new `CheckoutViewModel` can recover the last saved promo code. To recover a cart, persist its contents separately and reload them using a stable ID. The example above does not persist the cart.
 2. **App triggers a location-tracking Foreground Service from a background WorkManager job on Android 14:**
-   - Fails with `ForegroundServiceStartNotAllowedException` (Android 12+ background restriction) or `SecurityException` (if `ACCESS_FINE_LOCATION`/`COARSE` wasn't granted yet or `android:foregroundServiceType="location"` + `FOREGROUND_SERVICE_LOCATION` are missing). Start tracking while the app is foregrounded, verify permissions first, or use `WorkManager` expedited/foreground jobs (or `JobScheduler` `setUserInitiated(true)` on API 34+) where appropriate.
-3. **User denies `POST_NOTIFICATIONS` on Android 13+ or taps a notification while `MainActivity` is already open (`singleTop`):**
-   - Handle `onNewIntent(intent)` by calling `setIntent(intent)` and routing the new deep link into your navigation state/controller so warm-start notification taps actually navigate.
+   - For a target 34+ app, background start restrictions and while-in-use checks apply separately. A background worker alone grants neither exemption. Start from a visible activity after confirming location services are enabled and coarse or fine location is granted. Declare the `location` type, `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_LOCATION`. A disallowed background start can throw `ForegroundServiceStartNotAllowedException` and missing permission eligibility can cause `SecurityException`.
+3. **The user denies notifications or taps a notification targeting a `singleTop` activity.**
+   - On Android 13+, respect denial and keep the destination accessible inside the app. A non-exempt notification hidden from the drawer cannot provide that entry point.
+   - If the activity is already on top, handle the new intent in `onNewIntent`. Call `setIntent` if later code reads `getIntent()`. Handle new instances in `onCreate`. In both paths, validate the destination and authorization before navigating.

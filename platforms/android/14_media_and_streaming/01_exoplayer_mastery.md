@@ -55,8 +55,8 @@ It must be managed with the Activity/Fragment lifecycle:
 ### Q6. How do you handle screen rotation during playback?
 **Answer:**
 To avoid restarting the video (and re-buffering):
-1.  **ConfigChanges**: Add `configChanges="orientation|screenSize"` in Manifest (Prevents Activity recreation).
-2.  **Separate UI**: Keep the Player instance in a `ViewModel` or `Service` (if playing background audio).
+1.  **Manifest `configChanges` *(Partial/View-focused)*:** Include `orientation|screenSize|screenLayout|smallestScreenSize` so foldables and multi-window resizes do not tear down the Activity (note: UI theme changes still recreate unless `uiMode` is handled).
+2.  **Separate Player from UI *(Recommended)*:** Hold the `ExoPlayer` instance in a `ViewModel` or `MediaSessionService` (for background audio) and attach/rebind it cleanly to `PlayerView` (`AndroidView` or Media3 Compose UI surfaces) across configuration changes.
 
 ### Q7. Can ExoPlayer play Audio only?
 **Answer:**
@@ -234,7 +234,7 @@ Allows playing DRM content without internet (Airplane mode).
 
 ### Q34. Can you take screenshots of DRM content?
 **Answer:**
-**No**. The Surface is "Secure". The hardware composer blacks out the legacy screenshot API. `SurfaceView.setSecure(true)` prevents it.
+**No**. Protected DRM content renders onto a secure surface (`SurfaceView.setSecure(true)` before surface creation, paired with `WindowManager.LayoutParams.FLAG_SECURE` on the window), causing system screenshots, screen recording, and non-secure virtual displays to capture black frames.
 
 ### Q35. What is `L3` vs `L1` Security Level?
 **Answer:**
@@ -307,22 +307,31 @@ Use `SphericalGLSurfaceView`. ExoPlayer supports VR projection formats (Equirect
 
 ### Q48. How do background playback and `DownloadService` work with Foreground Services?
 **Answer:**
-Both **`MediaSessionService`** (for background audio/media playback, paired with `MediaController` and notification controls) and **`DownloadService`** run inside typed Foreground Services (`android:foregroundServiceType="mediaPlayback"` or `"dataSync"` on Android 14+) so the OS preserves playback/downloads when the app leaves the foreground.
+Both **`MediaSessionService`** (for background audio/media playback, paired with `MediaController` and notification controls) and **`DownloadService`** run inside typed Foreground Services (`android:foregroundServiceType="mediaPlayback"` or `"dataSync"` on Android 14+). Note that on **Android 15+ (API 35+)**, `dataSync` foreground services share a **6-hour cumulative timeout per 24 hours** (`Service.onTimeout`); for prolonged bulk downloads, prefer **WorkManager** or user-initiated data transfer jobs.
 
 ### Q49. How to get metadata (ID3 tags) from stream?
 **Answer:**
-`player.addListener( object: Player.Listener { onMetadata(metadata: Metadata) } )`.
+```kotlin
+player.addListener(object : Player.Listener {
+    override fun onMetadata(metadata: Metadata) {
+        // Inspect ID3 / HLS tags
+    }
+})
+```
 Useful for HLS streams carrying "Program Date Time" or custom ad markers.
 
 ### Q50. How to handle Audio Focus (e.g., Phone Call comes in)?
 **Answer:**
 ExoPlayer handles it automatically if you set:
 ```kotlin
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+
 val attr = AudioAttributes.Builder()
     .setUsage(C.USAGE_MEDIA)
-    .setContentType(C.CONTENT_TYPE_MOVIE)
+    .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
     .build()
-player.setAudioAttributes(attr, true) // handleAudioFocus = true
+player.setAudioAttributes(attr, /* handleAudioFocus = */ true)
 ```
 
 ---

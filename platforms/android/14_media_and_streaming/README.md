@@ -16,7 +16,7 @@
   - **Level 3: Buffering & Caching (21–30):** `SimpleCache`, `CacheDataSource.Factory`, `CacheWriter` / `DefaultPreloadManager` prefetching for short-form video feeds (TikTok/Reels), and LRU eviction policies.
   - **Level 4: DRM & Security (31–40):** Widevine Modular DRM, license acquisition callbacks, hardware-backed security levels (L1 vs L3), and HDCP enforcement.
   - **Level 5: Customization & Advanced (41–50):** Custom audio processors, seamless looping, surface switching without decoder re-initialization, and Picture-in-Picture (PiP).
-  - **Level 6: Real-World Scenarios (51+):** Preventing ANRs during player release, managing audio focus across calls, and battery drain diagnostics.
+  - **Level 6: Real-World Scenarios (51+):** Software codec extensions, thread confinement, player pooling to prevent OOMs, HLS stall recovery, and gapless audio looping.
 
 ---
 

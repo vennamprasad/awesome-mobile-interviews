@@ -22,11 +22,13 @@
 - **Kotlin DSL (`.gradle.kts`):** Statically typed, compile-time checked, IDE autocomplete/refactoring—the default for modern Android projects.
 - **Groovy (`.gradle`):** Dynamic, legacy; harder to catch typos or refactor build logic safely.
 
-### Q2. What changed in Android Gradle Plugin (AGP) 8.0+?
-1. **`namespace` in `build.gradle.kts`:** Replaces `package="..."` in `AndroidManifest.xml` for `R` / `BuildConfig` code generation.
-2. **`nonTransitiveRClass = true` (default):** Each module generates `R` entries only for its *own* resources rather than copying transitive library `R` classes, dramatically shrinking compile/DEX size.
-3. **`buildConfig = false` (default):** Enable `buildFeatures { buildConfig = true }` only in modules that actually need generated `BuildConfig` fields.
-4. **R8 Full Mode enabled by default** (`android.enableR8.fullMode=true`).
+### Q2. What changed in Android Gradle Plugin (AGP) 8.0+ (and AGP 9.0)?
+1. **JDK 17+ Required:** Both AGP 8.x and AGP 9.x require at least **JDK 17** to run Gradle.
+2. **`namespace` in `build.gradle.kts`:** Replaces `package="..."` in `AndroidManifest.xml` for `R` / `BuildConfig` code generation.
+3. **`nonTransitiveRClass = true` (default):** Each module generates `R` entries only for its *own* resources rather than copying transitive library `R` classes, dramatically shrinking compile/DEX size.
+4. **`buildConfig = false` (default):** Enable `buildFeatures { buildConfig = true }` only in modules that actually need generated `BuildConfig` fields.
+5. **R8 Full Mode enabled by default** (`android.enableR8.fullMode=true`).
+6. **AGP 9.0+ Built-in Kotlin & Gradle 9:** AGP 9.0 requires **Gradle 9.1.0+** and enables Kotlin support natively (removing the need for `org.jetbrains.kotlin.android`; temporary opt-out via `android.builtInKotlin=false`).
 
 ---
 
@@ -53,7 +55,7 @@ Run `./gradlew assembleDebug --scan` (or `--profile`) to inspect:
 
 ### Q6. Why migrate from `kapt` to `KSP`?
 - **`kapt`:** Generates Java stubs for Kotlin code so Java annotation processors (`javac`) can run—slow and hurts incremental builds.
-- **`KSP` (Kotlin Symbol Processing):** Parses Kotlin symbols directly (up to ~2x faster). Supported by Room, Hilt, Dagger, Moshi, and Koin Annotations.
+- **`KSP` (Kotlin Symbol Processing):** Parses Kotlin symbols directly (**up to 2x faster** than `kapt`). Supported by Room, Hilt, Dagger, Moshi, and Koin Annotations—remove the `kapt` plugin once all processors in a module migrate so Java stub generation stops completely.
 
 ---
 
@@ -136,6 +138,7 @@ class AndroidFeatureConventionPlugin : Plugin<Project> {
 }
 ```
 
-### Q12. CI/CD Optimization & Manifest Merger Conflicts
+### Q12. CI/CD Optimization, Release Signing Secrets & Manifest Merger Conflicts
 - **CI Optimization:** Enable remote Gradle Build Cache, cache `~/.gradle/caches` and `~/.gradle/wrapper`, run Lint/Detekt/Unit Tests in parallel jobs, and pass `--no-daemon` only in ephemeral single-invocation containers if memory-constrained.
+- **Release Signing & Secret Management:** Never commit `.keystore`/`.jks` files or plaintext passwords. Read signing credentials in `signingConfigs` using Configuration-Cache-safe `providers.environmentVariable(...)` (in CI) or untracked `~/.gradle/gradle.properties` / `keystore.properties` via `providers.gradleProperty(...)`.
 - **Manifest Merger Failure:** When two libraries conflict on a manifest attribute (e.g., `android:allowBackup` or `android:exported`), override explicitly in your app's `AndroidManifest.xml` using `tools:replace="android:allowBackup"`.

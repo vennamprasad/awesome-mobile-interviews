@@ -50,7 +50,7 @@ Executed during the **Initialization Phase**. Declares included subprojects (`in
 1. **Parallel Execution & Build Cache:** `org.gradle.parallel=true`, `org.gradle.caching=true` (Daemon is enabled by default since Gradle 3.0).
 2. **Configuration Cache:** `org.gradle.configuration-cache=true` (avoid legacy `org.gradle.configureondemand=true`, which is discouraged and incompatible with modern Configuration Cache workflows).
 3. **Avoid Dynamic Versions:** Never use `1.0.+`—it breaks reproducibility and forces periodic network metadata checks.
-4. **Use KSP instead of `kapt`:** Kotlin Symbol Processing avoids generating Java stubs.
+4. **Use KSP instead of `kapt`:** Kotlin Symbol Processing avoids generating Java stubs (remove the `kapt` plugin completely once all processors in a module migrate).
 
 ### 7. `buildSrc` vs `build-logic` (Composite Builds)
 - **`buildSrc`:** Special root directory compiled onto the classpath of every subproject. **Drawback:** Any change inside `buildSrc` invalidates the build cache across *all* modules in the project.

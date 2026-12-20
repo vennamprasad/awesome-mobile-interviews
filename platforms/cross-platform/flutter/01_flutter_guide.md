@@ -95,7 +95,7 @@ Dart is single-threaded (Event Loop). Isolates are independent workers that oper
 - **Future.microtask():** Schedules the task to the **Microtask Queue** (executed immediately after the current code block, before the next Event Queue item). High priority.
 
 #### **Q: Null-safety — how does it work?**
-Dart's type system is sound. Variables are non-nullable by default (`String name`). You must explicitly mark them nullable (`String? name`). The compiler forces you to handle potential nulls before accessing properties, eliminating runtime `NullPointerExceptions` (mostly).
+Dart's type system is sound. Variables are non-nullable by default (`String name`). You must explicitly mark them nullable (`String? name`). The compiler forces you to handle potential nulls before accessing properties, preventing most runtime null failures (though `!` null-assertion on a null value throws `TypeError`, and uninitialized `late` fields throw `LateInitializationError`).
 
 [⬆️ Back to Top](#-table-of-contents)
 
@@ -250,9 +250,11 @@ A suite of performance & debugging tools.
 ### 10. Platform Channels
 
 #### **Q: What are Platform Channels?**
-The mechanism to communicate between Dart (Flutter) and Native (Kotlin/Swift) code.
-- **MethodChannel:** Bi-directional, named communication. Invoking methods.
-- **EventChannel:** Streams. Native sends a stream of events to Dart (e.g., sensor data).
+The mechanism to communicate between Dart (Flutter) and Native (Kotlin/Swift) code:
+- **MethodChannel:** Asynchronous, bi-directional named method calls (`invokeMethod`).
+- **EventChannel:** Native-to-Dart event streams (e.g., sensor updates, connectivity).
+- **BasicMessageChannel:** Passes raw binary/encoded messages using configurable codecs (`StringCodec`, `BinaryCodec`, `StandardMessageCodec`).
+- **Pigeon & `dart:ffi`:** **Pigeon** generates type-safe channel boilerplate from Dart schemas; **`dart:ffi`** calls C/C++ (and native OS bindings via `ffigen`/`jnigen`) synchronously without channel serialization overhead.
 
 #### **Q: How do you call Android native code?**
 1.  Define a `MethodChannel('com.example/app')` in Dart.
@@ -347,7 +349,7 @@ A slice of a scrollable area. Slivers render lazily. Used for complex scrolling 
 
 #### **Q: How do you enforce quality?**
 - **Linting:** Use `flutter_lints` or `very_good_analysis`. Stricter the better.
-- **CI/CD:** Run `flutter analyzer` and `flutter test` on every Pull Request.
+- **CI/CD:** Run `flutter analyze` (or `dart analyze`) and `flutter test` on every Pull Request.
 
 [⬆️ Back to Top](#-table-of-contents)
 
@@ -371,8 +373,8 @@ And native flavors (ProductFlavors in Gradle, Schemes in Xcode) to have differen
 
 ### 21. Security Practices
 
-- **Secure Storage:** Never store tokens in SharedPreferences. Use `flutter_secure_storage` (EncryptedSharedPreferences on Android, Keychain on iOS).
-- **Obfuscation:** Run build with `--obfuscate --split-debug-info`. Makes reverse engineering harder.
+- **Secure Storage:** Never store tokens in `SharedPreferences`. Use `flutter_secure_storage` (on Android, v10+ replaced deprecated Jetpack `EncryptedSharedPreferences` with Android Keystore-backed RSA-OAEP + AES-GCM ciphers by default; on iOS, Keychain).
+- **Obfuscation:** Run release builds with `--obfuscate --split-debug-info=<directory>`. Keep the generated symbol files per release so you can de-obfuscate (symbolicate) production crash stack traces.
 - **Certificate Pinning:** Prevent Man-in-the-Middle attacks by hardcoding the server's SSL certificate hash in the app.
 
 ---
@@ -425,7 +427,7 @@ Break app into local packages. `packages/authentication`, `packages/user_profile
 #### **Q: How to debug Memory Leaks?**
 - *Symptoms:* App crashes (OOM) after usage or image list scrolling.
 - *Common Culprits:*
-    - `Image.network` not disposing of large cache.
+    - Unbounded `PaintingBinding.instance.imageCache` retaining large decoded images without sizing/resizing (`cacheWidth`/`cacheHeight`).
     - `StreamSubscription` not cancelled in `dispose()`.
     - `TextEditingController` / `AnimationController` not disposed.
     - `Global` variables holding BuildContext.
@@ -458,7 +460,7 @@ Flutter uses its own rendering, so it doesn't automatically get iOS 15/16/17 sty
 - `Podfile.lock` ensures team consistency for native iOS dependencies.
 - *Common Error:* `Sandbox: navigate(1) deny(1)`.
 - *Fix:* Running `pod install --repo-update` inside the `ios/` folder is often required after pulling changes or updating plugins.
-- *M1/M2 Silicon Issues:* Often requires `arch -x86_64 pod install` if using old plugins without arm64 support (though rare now).
+- *Apple Silicon Note:* Modern CocoaPods runs natively on `arm64` Apple Silicon Macs (the legacy `arch -x86_64 pod install` workaround is only needed for outdated dependencies lacking `arm64` slices).
 
 #### **Q: Managing iOS Signing & Flavors**
 - **Schemes:** In Xcode, you create Schemes (Dev, Prod) that map to Build Configurations (Debug-Dev, Release-Prod).

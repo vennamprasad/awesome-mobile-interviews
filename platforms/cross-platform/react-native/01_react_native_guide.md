@@ -121,13 +121,9 @@ Delays execution of a task until interactions (animations/transitions) are finis
 
 ### 7. Native Modules
 
-#### **Q: How do you access a native Android API not available in RN?**
-Write a **Native Module**.
-1.  Create a Java/Kotlin class extending `ReactContextBaseJavaModule`.
-2.  Annotate methods with `@ReactMethod`.
-3.  Register module in a `ReactPackage`.
-4.  Add package to `MainApplication` (or Autolinking will handle it).
-5.  Access in JS via `NativeModules.MyModule`.
+#### **Q: How do you access a native Android API not available in RN (Legacy vs New Architecture)?**
+- **Legacy Bridge Architecture *(Historical)*:** Extend `ReactContextBaseJavaModule`, annotate methods with `@ReactMethod`, register in a `ReactPackage`, and invoke via `NativeModules.MyModule`.
+- **New Architecture *(Default since React Native 0.76)*:** Define a typed TypeScript spec (`TurboModule`), let **Codegen** generate the native interface, implement a `TurboModule` subclass in Kotlin/Java (and Swift/ObjC on iOS), and access it lazily over JSI via `TurboModuleRegistry.getEnforcing(...)`.
 
 #### **Q: How does New Architecture change Native Modules?**
 It provides **TurboModules** and generated native bindings from typed specifications.
@@ -143,10 +139,9 @@ An OTA update service can update eligible JavaScript and assets without replacin
 - Verify the selected provider, rollback behavior, signing, compatibility rules, and policy compliance instead of assuming a legacy service remains supported.
 
 #### **Q: How do you debug React Native?**
-- **Flipper:** (Being deprecated, but still used) Network logs, Layout Inspector DB.
-- **Chrome DevTools:** Console logs (if not using Hermes).
-- **React DevTools:** Inspect Component hierarchy/props.
-- **Performance Monitor:** FPS overlay.
+- **React Native DevTools *(Current standard since RN 0.76+)*:** Built-in Chrome DevTools Protocol debugger for Hermes (console, breakpoints, profiler, React Component Inspector)—replacing both deprecated/archived **Flipper** and legacy remote Chrome JS debugging.
+- **Native Profilers:** Use **Android Studio** (CPU/Memory/Perfetto) and **Xcode Instruments** for native threads, memory, and rendering inspection.
+- **In-App Perf Monitor:** Developer menu FPS/JS/UI frame-rate overlay.
 
 [⬆️ Back to Top](#-table-of-contents)
 
@@ -165,8 +160,8 @@ An OTA update service can update eligible JavaScript and assets without replacin
 ### 10. Security
 
 #### **Q: Secure Storage options?**
-- Avoid `AsyncStorage` for secrets (it's essentially unencrypted XML/SQLite).
-- Use `react-native-encrypted-storage` or `react-native-keychain` (wraps Android Keystore / iOS Keychain).
+- Avoid `AsyncStorage` for secrets (unencrypted SQLite/files).
+- Use **`react-native-keychain`** or **`expo-secure-store`** (backed by iOS Keychain and Android Keystore), or **MMKV** configured with a Keystore/Keychain-stored encryption key *(note: avoid unmaintained `react-native-encrypted-storage`, which relies on deprecated Android `EncryptedSharedPreferences`)*.
 
 ---
 
@@ -177,7 +172,7 @@ An OTA update service can update eligible JavaScript and assets without replacin
 #### **Q: React Native vs Native Android vs Flutter?**
 - **Native:** Best performance, latest OS features day 1, hard to maintain 2 codebases.
 - **React Native:** "Write Once", uses Native UI widgets (looks native), huge web ecosystem (npm). *Cons:* Bridge bottleneck (solved by new arch), fragile upgrades.
-- **Flutter:** Best consistency (Skia), great tooling. *Cons:* Non-native UI widgets (uncanny valley), Dart is less popular than JS/TS.
+- **Flutter:** Strong visual consistency (**Impeller** / Skia rendering engine) and hot reload. *Cons:* Non-native UI widgets need adaptation for platform feel; Dart has a smaller ecosystem than JS/TS.
 
 #### **Q: How to structure a scalable RN app?**
 - **Atomic Design:** atoms, molecules, organisms.

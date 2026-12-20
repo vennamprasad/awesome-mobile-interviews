@@ -3,7 +3,7 @@
 ### 20. How does Navigation work in Compose?
 
 **Answer:**
-Compose Navigation uses `NavHost` and `NavController` to manage back stacks and screen transitions. Starting with **Jetpack Navigation 2.8.0**, **Type-Safe Navigation** backed by `@Serializable` objects and data classes replaces fragile string-template routes (`"detail/$id"`).
+Compose Navigation uses `NavHost` and `NavController` to manage back stacks and screen transitions. Starting with **Jetpack Navigation 2.8.0**, **Type-Safe Navigation** backed by `@Serializable` objects and data classes replaces fragile string-template routes (requires `navigation-compose:2.8.0+`, the `org.jetbrains.kotlin.plugin.serialization` Gradle plugin, and `kotlinx-serialization-json`; legacy pre-2.8 codebases still use string routes such as `"detail/{itemId}"`).
 
 ```kotlin
 import kotlinx.serialization.Serializable

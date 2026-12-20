@@ -133,8 +133,9 @@ Star-projection (`*`) represents an unknown type.
 val list: List<*> = listOf(1, 2, 3)
 // Can read as Any?
 val item: Any? = list.first()
-// Cannot add (unknown type)
-// list.add(1) // ❌ Error - MutableList needed
+// Cannot add (unknown element type)
+val mutableList: MutableList<*> = mutableListOf(1, 2, 3)
+// mutableList.add(1) // ❌ Error - MutableList<*> projects `in` parameter to Nothing
 
 // Function accepting any List
 fun printList(list: List<*>) {

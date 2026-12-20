@@ -2796,8 +2796,8 @@
     "category": "platforms"
   },
   {
-    "title": "2. Search with Debouncing (Real-Time Search)",
-    "summary": "2. Search with Debouncing (Real-Time Search) Problem : Avoid searching on every keystroke while preventing stale results, cancelled-request leaks, and stuck UI states Common Bug: Filtering Before `flatMapLatest` Placing `.filter { it.length = 3 }` before `.flatMapLatest { ... }` causes three production bugs: 1. Stale results remain on screen: When a user searches `\"kotlin\"` and then clears the input to `\"\"` or backspaces to `\"ko\"`, `.filter` drops the emission so `flatMapLatest` never emits an e",
+    "title": "4. Search with Debouncing (Real-Time Search)",
+    "summary": "4. Search with Debouncing (Real-Time Search) Problem : Avoid searching on every keystroke while preventing stale results, cancelled-request leaks, and stuck UI states Common Bug: Filtering Before `flatMapLatest` Placing `.filter { it.length = 3 }` before `.flatMapLatest { ... }` causes three production bugs: 1. Stale results remain on screen: When a user searches `\"kotlin\"` and then clears the input to `\"\"` or backspaces to `\"ko\"`, `.filter` drops the emission so `flatMapLatest` never emits an e",
     "path": "platforms/android/01_kotlin/03_flows_and_channels/04_real_time_search_debouncing.md",
     "category": "platforms"
   },
@@ -2929,7 +2929,7 @@
   },
   {
     "title": "🎨 Jetpack Compose Architecture & Engineering Mastery",
-    "summary": "🎨 Jetpack Compose Architecture & Engineering Mastery The modern declarative UI toolkit for Android — from state modeling, 3-phase rendering, and Strong Skipping to side effects, type-safe navigation, adaptive layouts, and Material 3 design systems. --- 🏗️ The Declarative Paradigm Shift Jetpack Compose replaces the imperative Android View mutation model with a reactive, Kotlin-native declarative model (`UI = f(state)`): --- 📑 Core Chapters in this Module Chapter Topic Highlights :--- :--- :--- 03",
+    "summary": "🎨 Jetpack Compose Architecture & Engineering Mastery The modern declarative UI toolkit for Android — from state modeling, 3-phase rendering, and Strong Skipping to side effects, type-safe navigation, adaptive layouts, and Material 3 design systems. --- 🏗️ The Declarative Paradigm Shift Jetpack Compose replaces the imperative Android View mutation model with a reactive, Kotlin-native declarative model (`UI = f(state)`): --- 📑 Core Chapters in this Module Chapter Topic Highlights :--- :--- :--- 02",
     "path": "platforms/android/05_jetpack_compose/00_Intro.md",
     "category": "platforms"
   },
@@ -2965,7 +2965,7 @@
   },
   {
     "title": "Navigation (Type-Safe Navigation 2.8+)",
-    "summary": "Navigation (Type-Safe Navigation 2.8+) 20. How does Navigation work in Compose? Answer: Compose Navigation uses `NavHost` and `NavController` to manage back stacks and screen transitions. Starting with Jetpack Navigation 2.8.0 , Type-Safe Navigation backed by `@Serializable` objects and data classes replaces fragile string-template routes (`\"detail/$id\"`). --- 21. How should you pass arguments in Compose Navigation? Answer: Pass minimal immutable identifiers (like `userId`, `itemId`, or filter e",
+    "summary": "Navigation (Type-Safe Navigation 2.8+) 20. How does Navigation work in Compose? Answer: Compose Navigation uses `NavHost` and `NavController` to manage back stacks and screen transitions. Starting with Jetpack Navigation 2.8.0 , Type-Safe Navigation backed by `@Serializable` objects and data classes replaces fragile string-template routes (requires `navigation-compose:2.8.0+`, the `org.jetbrains.kotlin.plugin.serialization` Gradle plugin, and `kotlinx-serialization-json`; legacy pre-2.8 codebase",
     "path": "platforms/android/05_jetpack_compose/07_Navigation.md",
     "category": "platforms"
   },
@@ -2977,7 +2977,7 @@
   },
   {
     "title": "Theming & Material Design 3",
-    "summary": "Theming & Material Design 3 24. How to implement Material 3 Theming (Dynamic Color, Typography, Shapes & Edge-to-Edge)? Answer: Material 3 (`androidx.compose.material3`) uses `MaterialTheme` to supply semantic `ColorScheme` , `Typography` , and `Shapes` tokens, plus Dynamic Color (extracting tonal palettes from the user's wallpaper on Android 12+ / API 31+). Edge-to-Edge & System Bars In `ComponentActivity.onCreate()`, call `enableEdgeToEdge()` (from `androidx.activity:activity-compose`, mandato",
+    "summary": "Theming & Material Design 3 24. How to implement Material 3 Theming (Dynamic Color, Typography, Shapes & Edge-to-Edge)? Answer: Material 3 (`androidx.compose.material3`) uses `MaterialTheme` to supply semantic `ColorScheme` , `Typography` , and `Shapes` tokens, plus Dynamic Color (extracting tonal palettes from the user's wallpaper on Android 12+ / API 31+). Edge-to-Edge & System Bars In `ComponentActivity.onCreate()`, call `enableEdgeToEdge()` (from `androidx.activity`, pulled in transitively b",
     "path": "platforms/android/05_jetpack_compose/09_Theming__Material_Design.md",
     "category": "platforms"
   },
@@ -3115,7 +3115,7 @@
   },
   {
     "title": "📦 MVC Architecture Interview Guide (Legacy Reference)",
-    "summary": "📦 MVC Architecture Interview Guide (Legacy Reference) Historical Reference — Targeted for Junior–Mid Engineers Maintaining or Refactoring Legacy Android Code MVC Android --- ✅ Overview The Model-View-Controller (MVC) architecture is a design pattern commonly used in Android development to organize code in a modular, maintainable, and testable way. MVC divides an application into three interconnected components: 1. Model Layer - Responsible for managing the business logic and handling network or ",
+    "summary": "📦 MVC Architecture Interview Guide (Legacy Reference) Historical Reference — Targeted for Junior–Mid Engineers Maintaining or Refactoring Legacy Android Code MVC Android --- ✅ Overview The Model-View-Controller (MVC) architecture was historically used in early Android codebases (pre-architecture components) to separate state, UI, and input handling. Legacy Activities/Fragments typically took on the Controller role: MVC divides an application into three interconnected components: 1. Model Layer -",
     "path": "platforms/android/08_architecture/MVC/01_mvc.md",
     "category": "platforms"
   },
@@ -3139,7 +3139,7 @@
   },
   {
     "title": "🏛️ MVP Architecture Interview Guide (Legacy Reference)",
-    "summary": "🏛️ MVP Architecture Interview Guide (Legacy Reference) Historical Reference — Targeted for Engineers Maintaining or Migrating Pre-Compose XML Codebases MVP Android --- ✅ What is MVP? MVP (Model-View-Presenter) is a design pattern used to separate the presentation layer from the business logic. It’s commonly used in Android development, especially with XML-based UI (pre-Jetpack Compose). It improves testability and code organization by decoupling UI from business logic. --- 🔄 Flow Overview User i",
+    "summary": "🏛️ MVP Architecture Interview Guide (Legacy Reference) Historical Reference — Targeted for Engineers Maintaining or Migrating Pre-Compose XML Codebases MVP Android --- ✅ What is MVP? MVP (Model-View-Presenter) is a design pattern that decouples presentation logic from the UI. It was historically widely used in legacy Android applications with XML-based Views (pre-Jetpack Compose and ViewModel). It improves testability and code organization by decoupling UI from business logic. --- 🔄 Flow Overvie",
     "path": "platforms/android/08_architecture/MVP/01_mvp.md",
     "category": "platforms"
   },

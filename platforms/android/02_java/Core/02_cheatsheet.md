@@ -193,7 +193,7 @@ try (BufferedReader br = new BufferedReader(new FileReader(path))) {
 ## 🤖 9. Android Compatibility & Kotlin Interop Quick Reference
 
 ### Core Library Desugaring (D8 / AGP)
-*   Enables Java 8+ APIs (`java.time.*`, `Optional`, `Streams`, `CompletableFuture`) on Android devices running older API levels via `coreLibraryDesugaringEnabled = true` and `com.android.tools:desugar_jdk_libs`.
+*   Enables Java 8+ APIs (`java.time.*`, `Optional`, `Streams`, `CompletableFuture`) on Android devices running older API levels via `isCoreLibraryDesugaringEnabled = true` (Kotlin DSL) and `com.android.tools:desugar_jdk_libs`.
 
 ### Essential Kotlin–Java Interop Annotations
 *   `@JvmOverloads`: Generates Java overloaded methods for Kotlin functions/constructors with default parameter values.

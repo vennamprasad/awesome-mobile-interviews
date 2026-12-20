@@ -72,24 +72,29 @@ graph TD
 ```kotlin
 @Composable
 fun UserProfileScreen(
-    userId: String,
+    snackbarHostState: SnackbarHostState,
     viewModel: UserProfileViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    var showWelcomeBanner by remember { mutableStateOf(false) }
 
-    // 1. Re-executes whenever `userId` changes
-    LaunchedEffect(userId) {
-        viewModel.loadUserProfile(userId)
+    // 1. Re-executes whenever `uiState` transitions to a new Error state (UI-scoped side effect)
+    LaunchedEffect(uiState) {
+        val error = uiState as? UiState.Error ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(error.message)
     }
 
-    // 2. Runs once when entering composition (Key = Unit or true)
+    // 2. Runs once per composition entry (Key = Unit or true) — suited for UI animations/timers.
+    // Caution: Configuration changes recreate the Activity/composition and re-run LaunchedEffect(Unit),
+    // so trigger initial data fetches inside ViewModel (e.g., SharingStarted.WhileSubscribed(5_000)) instead.
     LaunchedEffect(Unit) {
-        viewModel.trackScreenView("UserProfile")
+        delay(300L)
+        showWelcomeBanner = true
     }
 
     when (val state = uiState) {
         is UiState.Loading -> CircularProgressIndicator()
-        is UiState.Success -> ProfileContent(state.user)
+        is UiState.Success -> ProfileContent(state.user, showWelcomeBanner)
         is UiState.Error -> ErrorView(state.message)
     }
 }
@@ -201,7 +206,14 @@ fun SystemBroadcastObserver(
         }
 
         val intentFilter = IntentFilter(systemAction)
-        context.registerReceiver(receiver, intentFilter)
+        // Android 14+ (API 34+) requires an explicit exported flag for non-system broadcasts;
+        // use RECEIVER_NOT_EXPORTED for app-internal broadcasts, or RECEIVER_EXPORTED for external/system ones.
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            intentFilter,
+            ContextCompat.RECEIVER_EXPORTED
+        )
 
         // onDispose is required and runs during disposal on exit or key change
         onDispose {
@@ -273,17 +285,20 @@ fun PaginatedOrderList(
     lazyListState: LazyListState = rememberLazyListState(),
     onLoadMore: () -> Unit
 ) {
+    val currentOnLoadMore by rememberUpdatedState(onLoadMore)
+
     LaunchedEffect(lazyListState) {
         snapshotFlow {
             // Read Compose state inside snapshotFlow block
-            val totalItems = lazyListState.layoutInfo.totalItemsCount
-            val lastVisibleItemIndex = lazyListState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            totalItems > 0 && lastVisibleItemIndex >= (totalItems - 5).coerceAtLeast(0)
+            val layoutInfo = lazyListState.layoutInfo
+            val totalItems = layoutInfo.totalItemsCount
+            val lastVisibleItemIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            totalItems > 0 && lastVisibleItemIndex >= 0 && lastVisibleItemIndex >= totalItems - 5
         }
         .distinctUntilChanged() // Only emit when boolean state actually toggles
         .filter { shouldLoad -> shouldLoad } // Only act when reaching the threshold
         .collect {
-            onLoadMore()
+            currentOnLoadMore()
         }
     }
 

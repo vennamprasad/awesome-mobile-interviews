@@ -44,6 +44,13 @@ class SearchViewModel(
 
     private var searchJob: Job? = null
 
+    init {
+        // Restore active query across OS-initiated process death
+        savedStateHandle.get<String>("last_query")
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::onSearch)
+    }
+
     fun onSearch(query: String) {
         savedStateHandle["last_query"] = query
         searchJob?.cancel()

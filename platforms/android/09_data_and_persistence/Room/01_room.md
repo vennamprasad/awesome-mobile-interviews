@@ -205,7 +205,7 @@ abstract class AppDatabase : RoomDatabase() { ... }
 
 ### 23. How do you implement Partial Database Updates in Room?
 
-You can use the `@Update` annotation with a specific entity containing only the fields you want to update (along with the primary key). Alternatively, you can write a targeted `@Query`.
+You can use `@Update(entity = User::class)` with a partial data class (POJO) containing only the primary key and the specific fields you want to update (note: pass the target `@Entity` table class in the annotation, not a second `@Entity`). Alternatively, you can write a targeted `@Query`.
 
 Using a targeted `@Query` is usually the cleanest for single-field updates:
 

@@ -19,7 +19,9 @@ fun WebViewComposable(url: String, modifier: Modifier = Modifier) {
             }
         },
         update = { webView ->
-            if (webView.url != url) {
+            // Track the last requested Compose URL rather than webView.url (which changes on redirects/links)
+            if (webView.tag != url) {
+                webView.tag = url
                 webView.loadUrl(url)
             }
         },
@@ -39,7 +41,7 @@ Use **`ComposeView`** in XML layouts or **`AbstractComposeView`** for custom reu
 
 > [!IMPORTANT]
 > **Preventing Memory & State Leaks in Fragments / `RecyclerView`:**
-> By default, `ComposeView` disposes its composition when **detached from the window**. In a `Fragment` on the back stack (or a `RecyclerView` item scrolled off-screen), detaching destroys `remember` state too early—or in Fragments with detached views, can hold stale lifecycle observers. Always set an explicit **`ViewCompositionStrategy`**:
+> Pre-Compose UI `1.2`, `ComposeView` defaulted to `DisposeOnDetachedFromWindow` (which destroyed `remember` state on `RecyclerView` detach). Even in modern Compose UI `1.2+`, always configure an explicit **`ViewCompositionStrategy`** when hosting inside **Fragments** so composition is tied to `viewLifecycleOwner` rather than window attachment:
 > - **In `Fragment` (`onCreateView`):** `ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed`
 > - **In `RecyclerView` ViewHolder:** `ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool` (the default in modern Compose UI `1.2+`, explicit for clarity)
 

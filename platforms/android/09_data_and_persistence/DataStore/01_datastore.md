@@ -33,7 +33,10 @@
 Best for simple settings (theme mode, onboarding flags, feature toggles):
 
 ```kotlin
-private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "settings",
+    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() }
+)
 
 class SettingsRepository(private val dataStore: DataStore<Preferences>) {
     private object Keys {
@@ -54,8 +57,32 @@ class SettingsRepository(private val dataStore: DataStore<Preferences>) {
 }
 ```
 
-### Proto DataStore (Typed Schema)
-Uses Protocol Buffers (or Kotlinx Serialization + custom `Serializer<T>`) for strongly typed structured settings without string keys. Requires implementing `Serializer<T>` (`defaultValue`, `readFrom`, `writeTo`).
+### Proto / Typed DataStore (Schema-Safe)
+Uses Protocol Buffers or Kotlinx Serialization with a custom `Serializer<T>` (`defaultValue`, `readFrom`, `writeTo`) for strongly typed structured settings without string keys:
+
+```kotlin
+@Serializable
+data class UserSettings(val darkMode: Boolean = false, val onboardingComplete: Boolean = false)
+
+object UserSettingsSerializer : Serializer<UserSettings> {
+    override val defaultValue = UserSettings()
+
+    override suspend fun readFrom(input: InputStream): UserSettings = try {
+        Json.decodeFromString(input.readBytes().decodeToString())
+    } catch (e: SerializationException) {
+        throw CorruptionException("Cannot read UserSettings", e)
+    }
+
+    override suspend fun writeTo(t: UserSettings, output: OutputStream) =
+        output.write(Json.encodeToString(t).encodeToByteArray())
+}
+
+private val Context.userSettingsStore: DataStore<UserSettings> by dataStore(
+    fileName = "user_settings.json",
+    serializer = UserSettingsSerializer,
+    corruptionHandler = ReplaceFileCorruptionHandler { UserSettings() }
+)
+```
 
 ---
 
@@ -87,6 +114,7 @@ private val Context.userPrefsDataStore: DataStore<Preferences> by preferencesDat
 
 ## 5. Common Production Pitfalls
 
-1. **Multiple `DataStore` instances for the same file:** Creating more than one `DataStore` pointing to the same filename in the same process throws `IllegalStateException`. Always provide `DataStore` as a **singleton** (via Hilt `@Singleton` or top-level `by preferencesDataStore(...)` property).
-2. **Blocking the main thread with `runBlocking { dataStore.data.first() }`:** Re-introduces the ANRs DataStore was designed to eliminate! Collect asynchronously via `Flow` or load in `ViewModel`.
-3. **Using DataStore for large datasets:** DataStore loads the entire file into memory and rewrites it on update. Use **Room** for relational, large, or queryable data.
+1. **Multiple `DataStore` instances for the same file (or across processes):** Creating more than one `DataStore` pointing to the same filename in the same process throws `IllegalStateException`. Always provide `DataStore` as a **singleton** (via Hilt `@Singleton` or top-level `by preferencesDataStore(...)` / `by dataStore(...)`). If widgets or background services run in separate OS processes and share a file, use **`MultiProcessDataStoreFactory.create(...)`** (`androidx.datastore:datastore:1.1+`) rather than single-process `DataStore`.
+2. **Omitting `ReplaceFileCorruptionHandler` on corrupted files:** Catching `IOException` inside `dataStore.data.catch { ... }` prevents read crashes, but without `corruptionHandler = ReplaceFileCorruptionHandler { ... }` the corrupted file stays on disk and subsequent `edit {}` / `updateData {}` writes will keep throwing `CorruptionException`.
+3. **Blocking the main thread with `runBlocking { dataStore.data.first() }`:** Re-introduces the ANRs DataStore was designed to eliminate! Collect asynchronously via `Flow` or load in `ViewModel`.
+4. **Using DataStore for large datasets:** DataStore loads the entire file into memory and rewrites it on update. Use **Room** for relational, large, or queryable data.

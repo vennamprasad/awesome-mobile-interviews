@@ -111,7 +111,7 @@ With **`koin-annotations`** + **`koin-ksp-compiler`**:
 | Dimension | Koin | Hilt |
 | :--- | :--- | :--- |
 | **Mechanism** | Kotlin DSL (`inline reified` lambdas) + optional KSP Annotations | Compile-time Dagger code generation (KSP / `kapt`) |
-| **KMP Support** | First-class (`commonMain`, Android, iOS, Desktop) | Android-only (Dagger/Kotlin-Inject needed for KMP) |
+| **KMP Support** | First-class (`commonMain`, Android, iOS, Desktop) | Android-only (use Koin or `kotlin-inject` for KMP) |
 | **Safety** | Runtime by default; compile-time via `verify()` tests or `KOIN_CONFIG_CHECK` | Compile-time errors by default |
 | **Build Overhead** | Minimal (zero annotation processing in DSL mode) | Moderate (Dagger graph generation) |
 

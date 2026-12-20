@@ -43,32 +43,38 @@ fun CoroutineScope.batchProcessor(
         val batch = mutableListOf<Item>()
         var open = true
 
-        while (open) {
-            select<Unit> {
-                channel.onReceiveCatching { result ->
-                    val item = result.getOrNull()
-                    if (item != null) {
-                        batch.add(item)
-                        if (batch.size >= batchSize) {
+        try {
+            while (open) {
+                select<Unit> {
+                    channel.onReceiveCatching { result ->
+                        val item = result.getOrNull()
+                        if (item != null) {
+                            batch.add(item)
+                            if (batch.size >= batchSize) {
+                                onBatch(batch.toList())
+                                batch.clear()
+                            }
+                        } else {
+                            open = false // Channel closed: flush remaining items unless failed
+                            result.exceptionOrNull()?.let { throw it }
+                        }
+                    }
+
+                    onTimeout(flushInterval) {
+                        if (batch.isNotEmpty()) {
                             onBatch(batch.toList())
                             batch.clear()
                         }
-                    } else {
-                        open = false // Channel closed: flush remaining items below
-                    }
-                }
-
-                onTimeout(flushInterval) {
-                    if (batch.isNotEmpty()) {
-                        onBatch(batch.toList())
-                        batch.clear()
                     }
                 }
             }
-        }
 
-        if (batch.isNotEmpty()) {
-            onBatch(batch.toList())
+            if (batch.isNotEmpty()) {
+                onBatch(batch.toList())
+            }
+        } finally {
+            // Cancel channel on failure/cancellation so producers don't suspend forever on a full buffer
+            channel.cancel()
         }
     }
 }

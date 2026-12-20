@@ -89,6 +89,10 @@ class SearchUiStateHolder(
             isLoading = true
             try {
                 results = onSearch(newQuery.trim())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                results = emptyList()
             } finally {
                 isLoading = false
             }

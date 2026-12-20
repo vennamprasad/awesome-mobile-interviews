@@ -122,7 +122,7 @@ class RemoteConfigManager @Inject constructor(
 ```kotlin
 @Composable
 fun HomeScreen(configManager: RemoteConfigManager) {
-    val flags by configManager.featureFlags.collectAsState()
+    val flags by configManager.featureFlags.collectAsStateWithLifecycle()
 
     if (flags.isNewRideUiEnabled) {
         ModernRideExperience(discount = flags.discountBannerPercent)

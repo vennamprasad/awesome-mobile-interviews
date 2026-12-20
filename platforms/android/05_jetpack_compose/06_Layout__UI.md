@@ -109,6 +109,7 @@ Keys help Compose identify items across recompositions, enabling:
 - Proper animations
 - State preservation
 - Performance optimization
+- *(Caveat: Every `key` in a `LazyColumn`/`LazyRow` must be **unique** within that list—duplicate keys throw `IllegalArgumentException` at runtime—and `Bundle`-compatible if scroll/item state needs to survive process death.)*
 
 ```kotlin
 // ❌ Without key - poor performance & state loss on insert/reorder
@@ -147,11 +148,12 @@ fun CustomLayout(
         modifier = modifier,
         content = content
     ) { measurables, constraints ->
-        // Measure children
-        val placeables = measurables.map { it.measure(constraints) }
+        // Relax min constraints so each child isn't forced to fill parent minWidth/minHeight
+        val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+        val placeables = measurables.map { it.measure(childConstraints) }
 
-        // Calculate layout size safely (handles empty content)
-        val width = placeables.maxOfOrNull { it.width } ?: constraints.minWidth
+        // Calculate layout size safely (handles empty content & bounded constraints)
+        val width = (placeables.maxOfOrNull { it.width } ?: 0).coerceIn(constraints.minWidth, constraints.maxWidth)
         val height = placeables.sumOf { it.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
 
         // Place children

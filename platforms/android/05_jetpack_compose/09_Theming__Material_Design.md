@@ -51,7 +51,7 @@ fun MyAppTheme(
 ```
 
 ### **Edge-to-Edge & System Bars**
-In `ComponentActivity.onCreate()`, call **`enableEdgeToEdge()`** (from `androidx.activity:activity-compose`, mandatory behavior on Android 15 / API 35+) before `setContent { ... }`, and consume insets via `Scaffold`'s `innerPadding` or `Modifier.safeDrawingPadding()` / `WindowInsets` (replacing deprecated `accompanist-systemuicontroller`).
+In `ComponentActivity.onCreate()`, call **`enableEdgeToEdge()`** (from `androidx.activity`, pulled in transitively by `activity-compose`; edge-to-edge is enforced automatically when targeting Android 15 / API 35+) before `setContent { ... }`, and consume insets via `Scaffold`'s `innerPadding` or `Modifier.safeDrawingPadding()` / `WindowInsets` (replacing deprecated `accompanist-systemuicontroller`).
 
 ---
 
@@ -81,6 +81,6 @@ fun ProfileCard() {
 ```
 
 **Built-in `CompositionLocal`s & Caveats:**
-- `LocalContext`, `LocalDensity`, `LocalLifecycleOwner`, `LocalInspectionMode` (true inside Android Studio Previews).
+- `LocalContext`, `LocalDensity`, `androidx.lifecycle.compose.LocalLifecycleOwner` (replacing deprecated `androidx.compose.ui.platform.LocalLifecycleOwner`), `LocalInspectionMode` (true inside Android Studio Previews).
 - **Responsive sizing note:** Prefer **`currentWindowAdaptiveInfo().windowSizeClass`** (`androidx.compose.material3.adaptive`) over `LocalConfiguration.current` for adaptive breakpoints across foldables and multi-window mode.
 - **Avoid abusing `CompositionLocal` as a service locator** for business repositories or mutable state—it hides dependencies and harms testability.

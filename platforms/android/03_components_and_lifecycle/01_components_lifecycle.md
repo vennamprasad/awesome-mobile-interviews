@@ -46,15 +46,18 @@ Any component (`<activity>`, `<service>`, `<receiver>`) declaring an `<intent-fi
 ```mermaid
 graph TD
     A["onCreate(savedInstanceState)"] --> B["onStart()"]
-    B --> C["onResume()"]
+    B -->|"If savedInstanceState != null"| RI["onRestoreInstanceState(savedInstanceState)"]
+    RI --> C["onResume()"]
+    B -->|"Fresh start"| C
     C --> D["Activity Running (Foreground Focus)"]
     D -->|"Dialog / Multi-window loses focus"| E["onPause()"]
     E -->|"Regains focus"| C
     E -->|"No longer visible"| F["onStop()"]
     F -->|"User navigates back"| R["onRestart()"]
     R --> B
-    F -->|"Pre-API 28: before onStop / API 28+: after onStop"| S["onSaveInstanceState(outState)"]
-    F -->|"Finishing or Config Change"| G["onDestroy()"]
+    F -->|"Config Change or Pre-Kill (API 28+: after onStop)"| S["onSaveInstanceState(outState)"]
+    S -->|"Config Change / Finishing"| G["onDestroy()"]
+    F -->|"Finishing (isFinishing == true)"| G
     S -.->|"OS kills background process (Process Death)"| K["Process Killed"]
     K -.->|"User returns to task -> Recreates with Bundle"| A
 ```
@@ -64,7 +67,7 @@ graph TD
 - **`onStart()`:** Activity becomes visible (may not yet have input focus, e.g., multi-window).
 - **`onResume()`:** Activity is in the foreground and interactive. Start camera/animations/sensors here; pause them in `onPause()`.
 - **`onPause()`:** Activity loses focus (e.g., translucent dialog or split-screen focus shift). Keep work minimal so transitions don't lag.
-- **`onStop()`:** Activity is no longer visible. Release heavy UI/observer resources (`repeatOnLifecycle(STARTED)` pauses here).
+- **`onStop()`:** Activity is no longer visible. Release heavy UI/observer resources (`repeatOnLifecycle(STARTED)` cancels collection here and restarts on `onStart()`).
 - **`onRestart()`:** Invoked when returning to a stopped Activity before `onStart()`.
 - **`onDestroy()`:** Final cleanup before destruction. Check `isFinishing` vs `isChangingConfigurations` to distinguish permanent exit from rotation.
 
@@ -119,7 +122,7 @@ graph TD
 ### Activity Launch Modes (`android:launchMode` or `Intent` Flags)
 - **`standard` (default):** Creates a new instance on top of the caller's task every time.
 - **`singleTop` (`FLAG_ACTIVITY_SINGLE_TOP`):** Reuses the existing instance **if it is already at the top** of the task, delivering the new `Intent` to `onNewIntent(intent)` instead of creating a duplicate.
-- **`singleTask` (`FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TOP`):** At most one instance in the task; if it already exists lower in the stack, activities above it are popped and `onNewIntent()` is called.
+- **`singleTask` (no direct Intent-flag equivalent; closest stack-clearing pattern is `FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TOP | FLAG_ACTIVITY_SINGLE_TOP`):** Ensures at most one instance exists for its `taskAffinity` (routing to a dedicated root task if launched from a different affinity); if it already exists in the target task, activities above it are popped and `onNewIntent()` is called (note: `FLAG_ACTIVITY_CLEAR_TOP` *without* `FLAG_ACTIVITY_SINGLE_TOP` destroys and recreates `standard` activities instead).
 - **`singleInstance`:** Activity sits alone in its own dedicated task; any activity it launches opens in a separate task.
 - **`singleInstancePerTask` (Android 12+):** Always runs as the root of its task, allowing multiple instances in separate tasks if `FLAG_ACTIVITY_MULTIPLE_TASK` is set.
 
@@ -144,7 +147,7 @@ graph TD
 | :--- | :--- | :--- |
 | **Android 8.0 (API 26)** | Background apps cannot run background services freely; `startService()` throws `IllegalStateException` in background | Use `WorkManager` for deferrable work; use `startForegroundService()` + call `startForeground()` within ~5s |
 | **Android 12 (API 31)** | Apps in the background generally **cannot start Foreground Services** (`ForegroundServiceStartNotAllowedException`) except specific exemptions (e.g., high-priority FCM, alarm, boot) | Start FGS while app is in foreground or use `WorkManager` expedited work |
-| **Android 13 (API 33)** | Notification requires runtime `POST_NOTIFICATIONS` permission | Request `POST_NOTIFICATIONS` so FGS notification is visible (FGS still runs if denied, though hidden in Settings task manager) |
+| **Android 13 (API 33)** | Notification requires runtime `POST_NOTIFICATIONS` permission | Request `POST_NOTIFICATIONS` so FGS notification is visible (FGS still runs if denied, with its notification hidden from the notification drawer while remaining visible in the FGS Task Manager) |
 | **Android 14 (API 34)** | Mandatory `android:foregroundServiceType` (e.g., `location`, `mediaPlayback`, `dataSync`, `camera`) + matching `FOREGROUND_SERVICE_*` manifest permission + active runtime permissions before `startForeground()` | Declare `ServiceCompat.startForeground(..., type)` and verify runtime prerequisites |
 | **Android 15 (API 35)** | `dataSync` and `mediaProcessing` FGS types capped at **6 hours per 24h** | Override `Service.onTimeout(startId, fgsType)` and immediately call `stopSelf()` to avoid `ForegroundServiceDidNotStopInTimeException` |
 
@@ -154,10 +157,10 @@ graph TD
 
 ### Static vs Dynamic Broadcast Receivers
 - **Static (Manifest-declared):** Android 8.0 (API 26) banned most implicit broadcasts from waking manifest-declared receivers (battery optimization). Only exempted system broadcasts (e.g., `BOOT_COMPLETED`, `LOCALE_CHANGED`) or explicit intents work statically.
-- **Dynamic (`Context.registerReceiver`):** Tied to the registering `Context` lifecycle (register in `onStart()`, unregister in `onStop()` or `onDestroy()`).
-  - **Android 13 (API 33) / Android 14 (API 34+):** Must pass `ContextCompat.RECEIVER_EXPORTED` or `ContextCompat.RECEIVER_NOT_EXPORTED` when registering non-system broadcasts (`SecurityException` on `targetSdk >= 34` if omitted).
+- **Dynamic (`ContextCompat.registerReceiver`):** Tied to the registering `Context` lifecycle (register in `onStart()`, unregister in `onStop()` or `onDestroy()`).
+  - **Android 13 (API 33) / Android 14 (API 34+):** Always call `ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)` (or `RECEIVER_EXPORTED` when listening for external/system broadcasts). Using `ContextCompat` avoids `NoSuchMethodError` on API < 26 while preventing `SecurityException` on `targetSdk >= 34`.
 - **Legacy Note:** `LocalBroadcastManager` is **deprecated**—use Kotlin `SharedFlow`/`StateFlow` or repository streams for intra-app communication.
-- **`goAsync()`:** `onReceive()` runs on the main thread (~10s ANR window); call `goAsync()` and finish via `PendingResult.finish()` (or better, enqueue `WorkManager`) for non-trivial work.
+- **`goAsync()`:** `onReceive()` runs on the main thread (~10s ANR window); `goAsync()` moves execution off the main thread before `PendingResult.finish()`, **but still shares the short (~10s) broadcast timeout window**—enqueue `WorkManager` for anything longer or deferrable.
 
 ### Runtime Permissions
 Dangerous permissions (Location, Camera, Microphone, Contacts, `POST_NOTIFICATIONS` on API 33+, granular media `READ_MEDIA_IMAGES`/`VIDEO` on API 33+, Selected Photos Access `READ_MEDIA_VISUAL_USER_SELECTED` on API 34+) are requested at runtime using `ActivityResultContracts.RequestPermission` / `RequestMultiplePermissions`:
@@ -214,6 +217,6 @@ Android components across process boundaries communicate over the **Binder kerne
    - *Rotation:* `ViewModel` survives in `ViewModelStore`; UI rebinds immediately.
    - *Process Death:* `ViewModel` is destroyed! Because the checkout draft/cart ID was saved in `SavedStateHandle` (and items persisted in Room), when the user returns from Recents, Android recreates the Activity, restores `SavedStateHandle`, and `CheckoutViewModel` reloads the cart cleanly without losing user input.
 2. **App triggers a location-tracking Foreground Service from a background WorkManager job on Android 14:**
-   - Fails with `ForegroundServiceStartNotAllowedException` (Android 12+ background restriction) or `SecurityException` (if `ACCESS_FINE_LOCATION`/`COARSE` wasn't granted yet or `android:foregroundServiceType="location"` + `FOREGROUND_SERVICE_LOCATION` are missing). Start tracking while the app is foregrounded, verify permissions first, or use `WorkManager`'s user-initiated data transfer / expedited jobs where appropriate.
+   - Fails with `ForegroundServiceStartNotAllowedException` (Android 12+ background restriction) or `SecurityException` (if `ACCESS_FINE_LOCATION`/`COARSE` wasn't granted yet or `android:foregroundServiceType="location"` + `FOREGROUND_SERVICE_LOCATION` are missing). Start tracking while the app is foregrounded, verify permissions first, or use `WorkManager` expedited/foreground jobs (or `JobScheduler` `setUserInitiated(true)` on API 34+) where appropriate.
 3. **User denies `POST_NOTIFICATIONS` on Android 13+ or taps a notification while `MainActivity` is already open (`singleTop`):**
    - Handle `onNewIntent(intent)` by calling `setIntent(intent)` and routing the new deep link into your navigation state/controller so warm-start notification taps actually navigate.

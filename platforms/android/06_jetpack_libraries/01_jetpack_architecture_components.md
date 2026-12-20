@@ -69,7 +69,7 @@ class LocationLifecycleObserver(
 
 `WorkManager` schedules **deferrable, guaranteed** background work persisted in an internal SQLite database so it survives app exits and device reboots (backed by `JobScheduler` on API 23+).
 
-- **Use `WorkManager` for:** Offline-first outbox uploads, log/analytics syncing, periodic sync (`PeriodicWorkRequest`, **minimum 15-minute interval**), or user-initiated large transfers (`setExpedited()` / `setUserInitiated()`).
+- **Use `WorkManager` for:** Offline-first outbox uploads, log/analytics syncing, periodic sync (`PeriodicWorkRequest`, **minimum 15-minute interval**), or expedited/long-running worker tasks (`setExpedited()` / `setForeground()`, whereas Android 14+ long-running User-Initiated Data Transfer jobs use `JobScheduler`'s `JobInfo.Builder.setUserInitiated(true)`).
 - **Do NOT use `WorkManager` for:** In-app immediate UI operations (use `viewModelScope` Coroutines) or exact wall-clock alarms (use `AlarmManager`).
 
 ```kotlin

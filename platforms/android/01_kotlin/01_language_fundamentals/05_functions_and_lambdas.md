@@ -22,13 +22,13 @@ fun <T> List<T>.secondOrNull(): T? {
 
 listOf(1, 2, 3).secondOrNull() // 2
 
-// Extension on nullable type
-fun String?.orEmpty(): String {
+// Extension on nullable type (distinct name from stdlib String?.orEmpty())
+fun String?.orEmptySafe(): String {
     return this ?: ""
 }
 
 val name: String? = null
-println(name.orEmpty()) // ""
+println(name.orEmptySafe()) // ""
 
 // Extensions cannot access private members
 class MyClass {
@@ -110,12 +110,12 @@ val operation = { x: Int, y: Int, z: Int ->
 val greet = { println("Hello!") }
 greet()
 
-// Trailing lambda (if last parameter)
-fun repeat(times: Int, action: () -> Unit) {
+// Trailing lambda (distinct name from stdlib kotlin.repeat)
+fun repeatAction(times: Int, action: () -> Unit) {
     for (i in 1..times) action()
 }
 
-repeat(3) {
+repeatAction(3) {
     println("Hello")
 }
 
@@ -134,14 +134,14 @@ process(
     onComplete = { println("Done") }
 )
 
-// Lambda with receiver
-fun buildString(action: StringBuilder.() -> Unit): String {
+// Lambda with receiver (distinct name from stdlib kotlin.text.buildString)
+fun buildText(action: StringBuilder.() -> Unit): String {
     val sb = StringBuilder()
     sb.action()
     return sb.toString()
 }
 
-val str = buildString {
+val str = buildText {
     append("Hello")
     append(" ")
     append("World")

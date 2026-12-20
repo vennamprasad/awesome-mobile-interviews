@@ -12,14 +12,35 @@ fun HeaderDependentLayout(
     content: @Composable (headerHeight: Dp) -> Unit
 ) {
     SubcomposeLayout { constraints ->
-        val headerPlaceables = subcompose("header", header).map { it.measure(constraints) }
+        val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+        val headerPlaceables = subcompose("header", header).map { it.measure(looseConstraints) }
         val headerHeight = headerPlaceables.maxOfOrNull { it.height } ?: 0
 
+        val remainingMaxHeight = if (constraints.hasBoundedHeight) {
+            (constraints.maxHeight - headerHeight).coerceAtLeast(0)
+        } else {
+            Constraints.Infinity
+        }
+        val contentConstraints = looseConstraints.copy(maxHeight = remainingMaxHeight)
         val contentPlaceables = subcompose("content") {
             content(headerHeight.toDp())
-        }.map { it.measure(constraints) }
+        }.map { it.measure(contentConstraints) }
 
-        layout(constraints.maxWidth, constraints.maxHeight) {
+        val contentWidth = contentPlaceables.maxOfOrNull { it.width } ?: 0
+        val headerWidth = headerPlaceables.maxOfOrNull { it.width } ?: 0
+        val layoutWidth = if (constraints.hasBoundedWidth) {
+            constraints.maxWidth
+        } else {
+            maxOf(headerWidth, contentWidth).coerceIn(constraints.minWidth, constraints.maxWidth)
+        }
+        val contentHeight = contentPlaceables.sumOf { it.height }
+        val layoutHeight = if (constraints.hasBoundedHeight) {
+            constraints.maxHeight
+        } else {
+            (headerHeight + contentHeight).coerceIn(constraints.minHeight, constraints.maxHeight)
+        }
+
+        layout(layoutWidth, layoutHeight) {
             var y = 0
             headerPlaceables.forEach {
                 it.placeRelative(0, y)
@@ -99,26 +120,25 @@ private class DashedBorderNode(
 Use Material 3's **`SwipeToDismissBox`** and **`rememberSwipeToDismissBoxState()`** (replacing deprecated Material 2 `SwipeToDismiss`):
 
 ```kotlin
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SwipeToDeleteItem(
     item: Item,
     onDelete: (Item) -> Unit
 ) {
+    val currentItem by rememberUpdatedState(item)
     val currentOnDelete by rememberUpdatedState(onDelete)
-    val dismissState = rememberSwipeToDismissBoxState(
-        confirmValueChange = { value ->
-            if (value == SwipeToDismissBoxValue.EndToStart) {
-                currentOnDelete(item)
-                true
-            } else {
-                false
-            }
-        }
-    )
+    // Material 3 1.4.0+ deprecated `confirmValueChange` in favor of `SwipeToDismissBox(..., onDismiss = ...)`
+    val dismissState = rememberSwipeToDismissBoxState()
 
     SwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = false,
+        onDismiss = { direction ->
+            if (direction == SwipeToDismissBoxValue.EndToStart) {
+                currentOnDelete(currentItem)
+            }
+        },
         backgroundContent = {
             Box(
                 modifier = Modifier
@@ -159,22 +179,26 @@ fun ReorderableSimpleRow(
     content: @Composable () -> Unit
 ) {
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    val currentIndex by rememberUpdatedState(index)
+    val currentItemCount by rememberUpdatedState(itemCount)
+    val currentOnSwap by rememberUpdatedState(onSwap)
 
     Box(
         modifier = Modifier
             .offset { IntOffset(0, dragOffsetY.roundToInt()) }
-            .pointerInput(index, itemCount) {
+            // Key on Unit (inside a keyed list item) so swapping indices doesn't cancel the gesture
+            .pointerInput(Unit) {
                 detectDragGesturesAfterLongPress(
                     onDragEnd = { dragOffsetY = 0f },
                     onDragCancel = { dragOffsetY = 0f },
                     onDrag = { change, dragAmount ->
                         change.consume()
                         dragOffsetY += dragAmount.y
-                        val targetIndex = (index + (dragOffsetY / itemHeightPx).roundToInt())
-                            .coerceIn(0, itemCount - 1)
-                        if (targetIndex != index) {
-                            onSwap(index, targetIndex)
-                            dragOffsetY = 0f
+                        val targetIndex = (currentIndex + (dragOffsetY / itemHeightPx).roundToInt())
+                            .coerceIn(0, currentItemCount - 1)
+                        if (targetIndex != currentIndex) {
+                            dragOffsetY -= (targetIndex - currentIndex) * itemHeightPx
+                            currentOnSwap(currentIndex, targetIndex)
                         }
                     }
                 )

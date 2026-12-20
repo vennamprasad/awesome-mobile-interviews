@@ -65,7 +65,7 @@ A naive WebSocket client reconnects in an infinite loop when the internet drops.
 3. **Heartbeat / Ping-Pong (Half-Open TCP Detection)**:
    - When a mobile device enters an elevator, the cellular radio often drops without sending a TCP `FIN` or `RST` packet.
    - The phone thinks the socket is still open, but packets are routed into a black hole.
-   - **Solution**: The mobile client sends a ping frame every **30 seconds**. If the server doesn't respond with a pong frame within **5 seconds**, the client forcibly terminates the socket (`socket.cancel()`) and initiates reconnection.
+   - **Solution**: Configure OkHttp's `pingInterval(30, TimeUnit.SECONDS)` (OkHttp sends a ping every 30s and expects a pong within that configured interval before failing the socket with `onFailure`; stricter per-ping timeouts like 5 seconds require custom application-level ping/pong tracking).
 
 ---
 
@@ -86,6 +86,7 @@ class ResilientWebSocketClient(
     private val request: Request,
     private val reconnectScope: CoroutineScope
 ) {
+    private val socketLock = Any()
     private var webSocket: WebSocket? = null
     private var reconnectJob: Job? = null
     @Volatile
@@ -93,17 +94,25 @@ class ResilientWebSocketClient(
     private val _events = MutableSharedFlow<SocketEvent>(replay = 0, extraBufferCapacity = 64)
     val events: SharedFlow<SocketEvent> = _events.asSharedFlow()
 
-    private var reconnectAttempt = 0
+    private val reconnectAttempt = AtomicInteger(0)
     private val maxDelayMs = 30_000L
     private val baseDelayMs = 1_000L
 
     fun connect() {
-        isManuallyDisconnected = false
-        if (webSocket != null) return
         val listener = object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                this@ResilientWebSocketClient.webSocket = webSocket
-                reconnectAttempt = 0
+                val shouldClose = synchronized(socketLock) {
+                    if (isManuallyDisconnected || this@ResilientWebSocketClient.webSocket !== webSocket) {
+                        true
+                    } else {
+                        reconnectAttempt.set(0)
+                        false
+                    }
+                }
+                if (shouldClose) {
+                    webSocket.close(1000, "Stale or disconnected client")
+                    return
+                }
                 _events.tryEmit(SocketEvent.Connected)
             }
 
@@ -113,28 +122,50 @@ class ResilientWebSocketClient(
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
                 webSocket.close(1000, null)
-                this@ResilientWebSocketClient.webSocket = null
+                val shouldReconnect = synchronized(socketLock) {
+                    if (this@ResilientWebSocketClient.webSocket === webSocket) {
+                        this@ResilientWebSocketClient.webSocket = null
+                        !isManuallyDisconnected
+                    } else {
+                        false
+                    }
+                }
                 _events.tryEmit(SocketEvent.Disconnected)
+                if (shouldReconnect) scheduleReconnect()
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                this@ResilientWebSocketClient.webSocket = null
+                val shouldReconnect = synchronized(socketLock) {
+                    if (this@ResilientWebSocketClient.webSocket === webSocket) {
+                        this@ResilientWebSocketClient.webSocket = null
+                        !isManuallyDisconnected
+                    } else {
+                        false
+                    }
+                }
                 _events.tryEmit(SocketEvent.ConnectionError(t))
-                scheduleReconnect()
+                if (shouldReconnect) scheduleReconnect()
             }
         }
 
-        webSocket = client.newWebSocket(request, listener)
+        synchronized(socketLock) {
+            isManuallyDisconnected = false
+            if (webSocket != null) return
+            webSocket = client.newWebSocket(request, listener)
+        }
     }
 
     private fun scheduleReconnect() {
         if (isManuallyDisconnected) return
-        val delay = calculateExponentialBackoffWithJitter(reconnectAttempt)
-        reconnectAttempt++
-        reconnectJob?.cancel()
-        reconnectJob = reconnectScope.launch {
-            delay(delay)
-            if (!isManuallyDisconnected) connect()
+        val attempt = reconnectAttempt.getAndIncrement()
+        val delayMs = calculateExponentialBackoffWithJitter(attempt)
+        synchronized(socketLock) {
+            if (isManuallyDisconnected) return
+            reconnectJob?.cancel()
+            reconnectJob = reconnectScope.launch {
+                delay(delayMs)
+                if (!isManuallyDisconnected) connect()
+            }
         }
     }
 
@@ -144,15 +175,17 @@ class ResilientWebSocketClient(
     }
 
     fun sendMessage(text: String): Boolean {
-        return webSocket?.send(text) ?: false
+        return synchronized(socketLock) { webSocket }?.send(text) ?: false
     }
 
     fun disconnect() {
-        isManuallyDisconnected = true
-        reconnectJob?.cancel()
-        reconnectJob = null
-        webSocket?.close(1000, "Normal closure")
-        webSocket = null
+        val activeSocket = synchronized(socketLock) {
+            isManuallyDisconnected = true
+            reconnectJob?.cancel()
+            reconnectJob = null
+            webSocket.also { webSocket = null }
+        }
+        activeSocket?.close(1000, "Normal closure")
     }
 }
 ```

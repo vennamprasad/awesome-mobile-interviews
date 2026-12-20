@@ -199,7 +199,7 @@ sequenceDiagram
     User->>AndroidApp: Types "San F"
     AndroidApp->>PlacesAPI: findAutocompletePredictions("San F", sessionToken)
     User->>AndroidApp: Selects "San Francisco, CA" (placeId: ChIJIQ..)
-    AndroidApp->>PlacesAPI: fetchPlace(placeId, fields=[LAT_LNG, NAME], sessionToken)
+    AndroidApp->>PlacesAPI: fetchPlace(placeId, fields=[LOCATION, DISPLAY_NAME], sessionToken)
     Note over BillingEngine: Entire session billed as ONE single "Autocomplete (included with Places Details)" request!
 ```
 

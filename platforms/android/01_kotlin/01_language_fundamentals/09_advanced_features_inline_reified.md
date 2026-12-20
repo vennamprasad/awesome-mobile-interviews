@@ -175,14 +175,14 @@ fun handle(state: DataState) = when (state) {
 DSLs use Kotlin features to create readable, domain-specific code.
 
 ```kotlin
-// Lambda with receiver
-fun buildString(action: StringBuilder.() -> Unit): String {
+// Lambda with receiver (distinct name from stdlib buildString)
+fun buildText(action: StringBuilder.() -> Unit): String {
     val sb = StringBuilder()
     sb.action()
     return sb.toString()
 }
 
-val result = buildString {
+val result = buildText {
     append("Hello")
     append(" ")
     append("World")
@@ -280,11 +280,12 @@ tailrec fun factorialTail(n: Int, acc: Long = 1L): Long {
 }
 
 // Compiled to loop:
-fun factorialOptimized(n: Int, acc: Long = 1): Long {
+fun factorialOptimized(n: Int, acc: Long = 1L): Long {
+    require(n >= 0) { "n must be non-negative" }
     var n2 = n
     var acc2 = acc
     while (true) {
-        if (n2 == 1) return acc2
+        if (n2 <= 1) return acc2
         else {
             acc2 = n2 * acc2
             n2 = n2 - 1

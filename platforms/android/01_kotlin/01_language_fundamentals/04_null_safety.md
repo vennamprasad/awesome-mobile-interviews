@@ -134,9 +134,9 @@ val length = name!!.length
 // 3. During migration from Java
 
 // Better alternatives:
-val length = name?.length ?: 0 // Elvis
-val length = requireNotNull(name).length // With message
-val length = checkNotNull(name).length // Similar to requireNotNull
+val safeLength = name?.length ?: 0 // Elvis fallback
+val requiredLength = requireNotNull(name) { "Name must not be null" }.length // Throws IllegalArgumentException
+val checkedLength = checkNotNull(name) { "State missing name" }.length // Throws IllegalStateException
 ```
 
 **Let Function:**

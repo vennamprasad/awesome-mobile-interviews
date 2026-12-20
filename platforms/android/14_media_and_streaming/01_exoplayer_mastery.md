@@ -79,7 +79,7 @@ player.addListener(object : Player.Listener {
 
 ### Q10. What is `playWhenReady`?
 **Answer:**
-A dictionary boolean. `true` means "User wants to play". Playback only starts if state is `READY` AND `playWhenReady` is `true`.
+A boolean flag. `true` means "User wants to play". Playback only starts if state is `READY` AND `playWhenReady` is `true`.
 
 ---
 
@@ -107,7 +107,7 @@ Abstracts reading data from a URI.
 **Answer:**
 Defines the *structure* of media (note: modern **AndroidX Media3** uses `androidx.media3.exoplayer.*` and `androidx.media3.common.MediaItem`):
 *   `ProgressiveMediaSource`: Generic files (MP4, MP3).
-*   `HlsMediaSource`: HLS streams (`.mmu8` / `.m3u8`).
+*   `HlsMediaSource`: HLS streams (`.m3u8`).
 *   `DashMediaSource`: DASH streams (`.mpd`).
 *   **Playlists (Replacing deprecated `ConcatenatingMediaSource`):** Use `player.setMediaItems(...)` / `player.addMediaItem(...)` directly on `ExoPlayer` instead of legacy `ConcatenatingMediaSource`.
 
@@ -249,7 +249,7 @@ If error persists, fallback to SD content.
 
 ### Q37. What is Key Rotation?
 **Answer:**
-Changing decryption keys periodically *during* the stream (e.g., live sports). ExoPlayer listens for `onKeysExpired` events and fetches new keys automatically.
+Changing decryption keys periodically *during* the stream (e.g., live sports). `DefaultDrmSession` reacts internally to `ExoMediaDrm.EVENT_KEY_EXPIRED` / key-status callbacks and fetches new keys via `MediaDrmCallback` (surfacing lifecycle/error events to `DrmSessionEventListener`).
 
 ### Q38. How to prevent proxy sniffing of Video content?
 **Answer:**
@@ -281,7 +281,7 @@ Use Media3's **`androidx.media3:media3-exoplayer-ima`** (`ImaAdsLoader`) paired 
 
 ### Q43. What is `Tunneling` mode?
 **Answer:**
-Syncs audio and video directly in the hardware layer (Audio DSP and Video Decoder), bypassing the Android Framework / Dalvik VM.
+Syncs audio and video directly in the hardware layer (Audio DSP and Video Decoder), bypassing the Android Framework / ART rendering path.
 **Pros**: Saves battery, better AV sync on TVs.
 **Cons**: Complex to support on all devices.
 

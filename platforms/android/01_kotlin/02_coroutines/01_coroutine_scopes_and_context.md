@@ -68,7 +68,7 @@ fun main() = runBlocking {
 | **`Dispatchers.Main.immediate`** | Executes immediately if already on Main thread | Default for `viewModelScope` and `lifecycleScope` (avoids extra frame dispatch) |
 | **`Dispatchers.IO`** | Elastic pool (min 64 threads or core count) | Blocking disk/file I/O, Room/SQLite, legacy blocking network APIs |
 | **`Dispatchers.Default`** | CPU-core-sized pool (min 2 threads) | CPU-bound work (JSON parsing, sorting, bitmap math, diffing) |
-| **`Dispatchers.Unconfined`** | Starts in caller thread, resumes in whatever thread suspended | Specialized framework/testing use only; avoid in production business logic |
+| **`Dispatchers.Unconfined`** | Starts in caller thread, resumes in whichever thread the suspending function resumes it on | Specialized framework/testing use only; avoid in production business logic |
 
 ---
 
@@ -96,7 +96,7 @@ suspend fun demoCancellation() = coroutineScope {
 
 ### `withTimeout` / `withTimeoutOrNull`
 - `withTimeout(ms)` cancels the block and throws `TimeoutCancellationException` (a subclass of `CancellationException`) if exceeded.
-- `withTimeoutOrNull(ms)` returns `null` instead of throwing, which is often safer when timeouts shouldn't cancel an enclosing scope.
+- `withTimeoutOrNull(ms)` returns `null` instead of throwing, which is often safer when timeouts shouldn't abort the calling coroutine with an exception (`TimeoutCancellationException` cancels the failing `withTimeout`/calling coroutine, not an enclosing parent `CoroutineScope`).
 
 ```kotlin
 val result = withTimeoutOrNull(1_300L) {

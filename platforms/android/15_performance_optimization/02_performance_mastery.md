@@ -32,17 +32,16 @@ Rapidly allocating and deallocating objects in a short loop (e.g., inside `onDra
 
 ### Q3. How does `LeakCanary` work internally?
 **Answer:**
-1.  Hooks into `Activity.onDestroy()`.
-2.  Waits 5 seconds, then forces a GC.
-3.  Checks if the Activity implementation is still held in memory (using `WeakReference`).
-4.  If yes, it dumps the Java Heap (hprof), analyzes it with "Shark", and finds the GC Root holding the reference.
+1.  `AppWatcher` hooks into `Activity.onDestroy()`, `Fragment.onDestroy()` / `onDestroyView()`, `ViewModel.onCleared()`, and `View.onDetachedFromWindow()` via `WeakReference`.
+2.  Waits 5 seconds, then runs GC if needed and checks whether the reference cleared.
+3.  If not cleared, marks it as **retained**; once retained count reaches the threshold (**5** in foreground, **1** in background), it dumps the heap (`.hprof`), analyzes it with **Shark**, and surfaces the shortest GC root retention path.
 
 ### Q4. WeakReference vs SoftReference vs PhantomReference?
 **Answer:**
 1.  **Strong**: Normal assignment (`val x = Obj()`). Never collected.
 2.  **Soft:** Reclaimed under memory pressure—**avoid for Android caching** (ART reclaims `SoftReference`s aggressively; use `android.util.LruCache` instead).
 3.  **Weak**: Collected eagerly on the next GC event. (Good for avoiding leaks in Listeners/Handlers).
-4.  **Phantom**: Enqueued when object is finalized. Used for scheduling cleanup actions.
+4.  **Phantom**: Enqueued after an object becomes phantom-reachable (post-finalization; `get()` always returns `null`). Used with reference queues / `Cleaner` for safe native cleanup instead of deprecated `finalize()`.
 
 ### Q5. What is a "Bitmap Pool"?
 **Answer:**
@@ -113,7 +112,7 @@ Android targets 60–120 FPS (16.6ms per frame at 60Hz, 8.3ms at 120Hz). If Main
 
 ### Q15. What is a Baseline Profile?
 **Answer:**
-A list of hot classes and methods (generated via Macrobenchmark `BaselineProfileRule` into `src/main/baseline-prof.txt` and compiled by the `androidx.baselineprofile` Gradle plugin) shipped inside the AAB/APK. ART uses it to AOT-compile critical startup and Compose paths **at install time**, cutting cold-start and first-frame JIT jank.
+A list of hot classes and methods (generated via Macrobenchmark `BaselineProfileRule` into `baseline-prof.txt` via the `androidx.baselineprofile` Gradle plugin, then compiled by AGP into a binary ART profile inside the AAB/APK). ART uses it to AOT-compile critical startup and Compose paths **at install time**, cutting cold-start and first-frame JIT jank.
 
 ### Q16. How to detect Slow Startup?
 **Answer:**
@@ -154,7 +153,7 @@ Compression algorithms for HTTP responses:
 
 ### Q22. What is `StrictMode`?
 **Answer:**
-A debug-only runtime policy that detects accidental **Disk/Network** operations on the Main Thread and unclosed `Closeable` / Activity leaks:
+A debug-only runtime policy (`ThreadPolicy` for **Disk/Network** on the Main Thread and `VmPolicy` for unclosed `Closeable` / `Activity` leaks):
 ```kotlin
 StrictMode.setThreadPolicy(
     StrictMode.ThreadPolicy.Builder()

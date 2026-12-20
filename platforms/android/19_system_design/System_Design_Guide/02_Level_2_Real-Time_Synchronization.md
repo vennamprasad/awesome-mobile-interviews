@@ -75,6 +75,7 @@ A naive WebSocket client reconnects in an infinite loop when the internet drops.
 sealed class SocketEvent {
     object Connected : SocketEvent()
     data class MessageReceived(val payload: String) : SocketEvent()
+    data class BinaryReceived(val payload: ByteString) : SocketEvent()
     data class ConnectionError(val throwable: Throwable) : SocketEvent()
     object Disconnected : SocketEvent()
 }
@@ -91,7 +92,11 @@ class ResilientWebSocketClient(
     private var reconnectJob: Job? = null
     @Volatile
     private var isManuallyDisconnected = false
-    private val _events = MutableSharedFlow<SocketEvent>(replay = 0, extraBufferCapacity = 64)
+    private val _events = MutableSharedFlow<SocketEvent>(
+        replay = 0,
+        extraBufferCapacity = 64,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
     val events: SharedFlow<SocketEvent> = _events.asSharedFlow()
 
     private val reconnectAttempt = AtomicInteger(0)
@@ -99,6 +104,14 @@ class ResilientWebSocketClient(
     private val baseDelayMs = 1_000L
 
     fun connect() {
+        synchronized(socketLock) {
+            isManuallyDisconnected = false
+            openSocketLocked()
+        }
+    }
+
+    private fun openSocketLocked() {
+        if (isManuallyDisconnected || webSocket != null) return
         val listener = object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 val shouldClose = synchronized(socketLock) {
@@ -118,6 +131,10 @@ class ResilientWebSocketClient(
 
             override fun onMessage(webSocket: WebSocket, text: String) {
                 _events.tryEmit(SocketEvent.MessageReceived(text))
+            }
+
+            override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                _events.tryEmit(SocketEvent.BinaryReceived(bytes))
             }
 
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -147,12 +164,7 @@ class ResilientWebSocketClient(
                 if (shouldReconnect) scheduleReconnect()
             }
         }
-
-        synchronized(socketLock) {
-            isManuallyDisconnected = false
-            if (webSocket != null) return
-            webSocket = client.newWebSocket(request, listener)
-        }
+        webSocket = client.newWebSocket(request, listener)
     }
 
     private fun scheduleReconnect() {
@@ -164,7 +176,7 @@ class ResilientWebSocketClient(
             reconnectJob?.cancel()
             reconnectJob = reconnectScope.launch {
                 delay(delayMs)
-                if (!isManuallyDisconnected) connect()
+                synchronized(socketLock) { openSocketLocked() }
             }
         }
     }
@@ -235,5 +247,5 @@ To detect and recover missing messages when reconnecting:
 ### Q2: "How do you prevent UI stutter or memory bloat when a chat room receives hundreds of messages per second?"
 * **Answer**:
   1. **Batching Database Inserts**: Buffer incoming WebSocket frames in memory for 100ms and write them to SQLite in a single transaction (`db.withTransaction { insertAll(batch) }`), avoiding continuous disk I/O thrashing.
-  2. **DiffUtil & LazyColumn Recycling**: Use stable keys (`items(messages, key = { it.id })`) in Jetpack Compose to avoid recomposing the entire chat history.
+  2. **Diffing & List Slot Reuse**: Use `DiffUtil` (`ListAdapter`) in `RecyclerView` or stable keys (`items(messages, key = { it.id })`) in Jetpack Compose `LazyColumn` so only changed/new items bind or recompose instead of re-rendering the entire chat history.
   3. **Windowed Memory Cache**: Keep only the most recent 50 messages in the active Compose state. Paginate older messages from SQLite on demand as the user scrolls up.

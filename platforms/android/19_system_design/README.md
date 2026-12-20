@@ -17,8 +17,8 @@ Explore our multi-level architectural blueprint located in **[System Design Guid
 | **[00. Introduction](./System_Design_Guide/00_Intro.md)** | Interview framework and expectations. | The 45-minute mobile system design template: Requirements clarification, High-level diagram, Deep dives, Edge cases & trade-offs. |
 | **[01. Level 1: Offline-First Architecture](./System_Design_Guide/01_Level_1_Offline-First_Architecture.md)** | Data persistence & synchronization. | Single Source of Truth (SSOT), Room + Retrofit coordination, conflict resolution (last-write-wins vs vector clocks), background sync queues with WorkManager. |
 | **[02. Level 2: Real-Time Synchronization](./System_Design_Guide/02_Level_2_Real-Time_Synchronization.md)** | WebSockets & live updates. | WebSocket connection management, heartbeat/ping-pong, backoff reconnection, live chat apps, and state synchronization. |
-| **[03. Level 3: Image Loading Library](./System_Design_Guide/03_Level_3_Image_Loading_Library.md)** | Designing Coil / Glide from scratch. | L1 Memory Cache (LRU), L2 Disk Cache, bitmap pooling, downsampling, cancellation of scrolled-off requests, and thread pool orchestration. |
-| **[04. Level 4: Large-Scale Production Scenarios](./System_Design_Guide/04_Level_4_Large_Scale_Scenarios.md)** | Feed pagination, video streaming, analytics. | Infinite scroll feeds, prefetching, video playback caching, metric batching, and crash resilient pipelines. |
+| **[03. Level 3: Image Loading Library](./System_Design_Guide/03_Level_3_Image_Loading_Library.md)** | Designing Coil / Glide from scratch. | L1 Memory Cache (LRU), L2 BitmapPool (buffer reuse), L3 Disk Cache, downsampling, cancellation of scrolled-off requests, and thread pool orchestration. |
+| **[04. Level 4: Large-Scale Production Scenarios](./System_Design_Guide/04_Level_4_Large_Scale_Scenarios.md)** | Video streaming & high-frequency feeds. | Short-form video pre-warming (Dual-Player pool, HLS/DASH chunks), resumable multipart uploads, and high-frequency ticker conflation with Flow sampling & Protobuf/FlatBuffers. |
 
 ---
 

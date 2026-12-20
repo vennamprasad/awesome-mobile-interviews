@@ -29,7 +29,7 @@ flowchart TD
     UI["Target UI dispatcher"]
     Request --> Coalesce
     Coalesce --> Memory
-    Memory -->|Hit| Decode
+    Memory -->|Hit| UI
     Memory -->|Miss| Disk
     Disk -->|Hit| Decode
     Disk -->|Miss| Network
@@ -180,5 +180,5 @@ When a user rapidly flings through a list of 100 items:
   - Avoid using a single global thread pool for every decoding, disk, and network task.
   - **Segregate Dispatchers by I/O and CPU profiles**:
     1. **Network Dispatcher**: Dedicated thread pool of 4 to 8 threads (I/O bound).
-    2. **Disk Cache Dispatcher**: Dedicated thread pool of 2 threads (Disk bound; prevents disk head contention and flash bus saturation).
+    2. **Disk Cache Dispatcher**: Dedicated thread pool of 2 threads (Disk bound; prevents disk I/O contention and flash storage queue saturation).
     3. **Decoding Dispatcher**: Dedicated thread pool sized to `Runtime.getRuntime().availableProcessors()` (CPU bound).

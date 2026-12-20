@@ -40,7 +40,7 @@ flowchart LR
     Manifest --> C3
 ```
 
-- **Chunked Segments**: Videos are segmented into **2-second `.ts` or fragmented `.mp4` (`fMP4`) chunks**.
+- **Chunked Segments**: Videos are segmented into short chunks (typically **2–6 seconds**; ~2 seconds for low-latency short-form feeds) using **MPEG-TS (`.ts`) for HLS** or **fragmented `.mp4` (`fMP4` / `.m4s`) for DASH and CMAF HLS**.
 - **Adaptive Bitrate Streaming (ABR)**: The client dynamically switches between 480p, 720p, and 1080p based on measured network bandwidth and dropped frame rate.
 
 ---
@@ -172,16 +172,17 @@ data class TickerUpdate(val symbol: String, val price: Double, val timestamp: Lo
 
 class MarketDataEngine(private val socketClient: ResilientWebSocketClient) {
 
-    // 1. High-frequency raw binary stream
+    // 1. High-frequency raw binary stream (via OkHttp WebSocketListener ByteString callback)
     private val rawTickFlow: Flow<TickerUpdate> = socketClient.events
-        .filterIsInstance<SocketEvent.MessageReceived>()
-        .map { parseProtobufTicker(it.payload) } // Format-specific parsing step
+        .filterIsInstance<SocketEvent.BinaryReceived>()
+        .map { parseProtobufTicker(it.payload) } // Decode binary ByteString payload
 
     // 2. Mutate state in place and only copy a snapshot after sampling at ~60 Hz
     private val latestPrices = ConcurrentHashMap<String, TickerUpdate>()
 
     // sample(16.milliseconds) limits emissions to at most one per 16 ms window,
     // avoiding ConcurrentHashMap.toMap() allocations on every incoming tick
+    @OptIn(FlowPreview::class)
     val uiStateFlow: Flow<Map<String, TickerUpdate>> = rawTickFlow
         .onEach { update -> latestPrices[update.symbol] = update }
         .sample(16.milliseconds)

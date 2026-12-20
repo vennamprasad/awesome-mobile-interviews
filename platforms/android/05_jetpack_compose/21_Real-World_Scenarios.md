@@ -3,28 +3,25 @@
 ### 67. How to implement infinite scrolling/pagination in Compose?
 
 **Answer:**
-Use `snapshotFlow` with `distinctUntilChanged()` inside `LaunchedEffect(listState)` (or **Paging 3** `collectAsLazyPagingItems()` for large database-backed feeds), and update state atomically in `ViewModel` via `MutableStateFlow.update`:
+Observe the data count at the scroll threshold. The example assumes a main-safe suspending repository returning non-overlapping pages of items with unique Long IDs, an empty final page and `IOException` for recoverable network failures. Supply the ViewModel from the host with its repository dependency. The screen uses `androidx.compose.foundation.lazy.items` and the ViewModel uses `kotlinx.coroutines.ensureActive`.
 
 ```kotlin
 @Composable
-fun PaginatedList(viewModel: PaginatedViewModel = hiltViewModel()) {
+fun PaginatedList(viewModel: PaginatedViewModel) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
-    val currentIsLoading by rememberUpdatedState(isLoading)
+    val failed by viewModel.failed.collectAsStateWithLifecycle()
+    val dataCount by rememberUpdatedState(items.size)
 
-    LaunchedEffect(listState) {
+    LaunchedEffect(listState, viewModel) {
         snapshotFlow {
-            val layoutInfo = listState.layoutInfo
-            val totalItems = layoutInfo.totalItemsCount
-            val lastVisibleIndex = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
-            !currentIsLoading && totalItems > 0 && lastVisibleIndex >= 0 && lastVisibleIndex >= totalItems - 3
+            val count = dataCount
+            val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+            if (count > 0 && last >= 0 && last >= count - 3) count else null
+        }.filterNotNull().collect { count ->
+            viewModel.loadMore(count)
         }
-            .distinctUntilChanged()
-            .filter { it }
-            .collect {
-                viewModel.loadMore()
-            }
     }
 
     LazyColumn(state = listState) {
@@ -32,7 +29,11 @@ fun PaginatedList(viewModel: PaginatedViewModel = hiltViewModel()) {
             ItemCard(item)
         }
 
-        if (isLoading) {
+        if (failed) {
+            item(key = "retry_footer") {
+                Button(onClick = viewModel::retry) { Text("Retry") }
+            }
+        } else if (isLoading) {
             item(key = "loading_footer") {
                 Box(
                     modifier = Modifier
@@ -56,6 +57,9 @@ class PaginatedViewModel(
     private val _isLoading = MutableStateFlow(false)
     val isLoading = _isLoading.asStateFlow()
 
+    private val _failed = MutableStateFlow(false)
+    val failed = _failed.asStateFlow()
+
     private var currentPage = 0
     private var hasMore = true
 
@@ -63,13 +67,21 @@ class PaginatedViewModel(
         loadMore()
     }
 
-    fun loadMore() {
-        if (_isLoading.value || !hasMore) return
+    @androidx.annotation.MainThread
+    fun retry() {
+        if (!_failed.value) return
+        _failed.value = false
+        loadMore()
+    }
 
+    @androidx.annotation.MainThread
+    fun loadMore(expectedCount: Int = _items.value.size) {
+        if (expectedCount != _items.value.size || _failed.value || _isLoading.value || !hasMore) return
+        _isLoading.value = true
         viewModelScope.launch {
-            _isLoading.value = true
             try {
                 val newItems = repository.getItems(page = currentPage, pageSize = 20)
+                coroutineContext.ensureActive()
                 if (newItems.isEmpty()) {
                     hasMore = false
                 } else {
@@ -78,8 +90,9 @@ class PaginatedViewModel(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                // Surface pagination error state (e.g., error banner / retry footer)
+            } catch (e: java.io.IOException) {
+                coroutineContext.ensureActive()
+                _failed.value = true
             } finally {
                 _isLoading.value = false
             }
@@ -93,26 +106,27 @@ class PaginatedViewModel(
 ### 68. How to implement debounced search in Compose?
 
 **Answer:**
-Keep the `LaunchedEffect` key constant (`Unit`) when using `snapshotFlow`—never pass `query` as the key to `LaunchedEffect(query)`, or it will cancel and restart the entire `snapshotFlow` pipeline on every keystroke! Better yet, hoist the query into `ViewModel` (`StateFlow`) and use `debounce` + `flatMapLatest` (see [Real-Time Search with Debouncing](../01_kotlin/03_flows_and_channels/04_real_time_search_debouncing.md)).
+Keep the collection alive across query edits and restart it when the ViewModel changes. This excerpt assumes a suspending, cancellation-cooperative `search` that finishes its work before returning and a `clearResults` operation that resets results and loading state. Launching independent jobs in `viewModelScope` would require separate cancellation there. See [Real-Time Search with Debouncing](../01_kotlin/03_flows_and_channels/04_real_time_search_debouncing.md).
 
 ```kotlin
-@OptIn(FlowPreview::class)
+// Import kotlinx.coroutines.delay and kotlinx.coroutines.flow.collectLatest.
 @Composable
 fun SearchScreen(viewModel: SearchViewModel = hiltViewModel()) {
     var query by rememberSaveable { mutableStateOf("") }
     val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
     val isSearching by viewModel.isSearching.collectAsStateWithLifecycle()
 
-    LaunchedEffect(Unit) {
+    var completedQuery by remember(viewModel) { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(viewModel) {
         snapshotFlow { query.trim() }
-            .distinctUntilChanged()
-            .debounce { q -> if (q.length < 3) 0L else 300L }
             .collectLatest { searchQuery ->
-                if (searchQuery.length < 3) {
-                    viewModel.clearResults()
-                } else {
-                    viewModel.search(searchQuery)
-                }
+                completedQuery = null
+                viewModel.clearResults()
+                if (searchQuery.length < 3) return@collectLatest
+                delay(300)
+                viewModel.search(searchQuery)
+                completedQuery = searchQuery
             }
     }
 
@@ -124,8 +138,8 @@ fun SearchScreen(viewModel: SearchViewModel = hiltViewModel()) {
         )
 
         when {
-            isSearching -> LoadingIndicator()
             query.trim().length < 3 -> Text("Type at least 3 characters")
+            isSearching || completedQuery != query.trim() -> LoadingIndicator()
             searchResults.isEmpty() -> Text("No results")
             else -> SearchResults(searchResults)
         }

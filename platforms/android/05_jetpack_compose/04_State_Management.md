@@ -9,14 +9,14 @@ State hoisting is a pattern where you move state to a composable's caller to mak
 - Easier testing
 
 ```kotlin
-// ❌ Stateful (not reusable)
+// Stateful and reusable when the caller does not need to control the query.
 @Composable
 fun SearchBar() {
     var query by remember { mutableStateOf("") }
     TextField(value = query, onValueChange = { query = it })
 }
 
-// ✅ Stateless (reusable)
+// Stateless. The caller supplies the current query and handles edits.
 @Composable
 fun SearchBar(
     query: String,
@@ -42,7 +42,7 @@ fun CheckboxWithLabel(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.toggleable(
+        modifier = modifier.heightIn(min = 48.dp).toggleable(
             value = checked,
             onValueChange = onCheckedChange,
             role = Role.Checkbox
@@ -60,20 +60,24 @@ fun CheckboxWithLabel(
 ### 8. What is `derivedStateOf` and when should you use it?
 
 **Answer:**
-`derivedStateOf` converts one or more Compose `State` objects into another `State` and **only triggers recomposition when the derived result changes**, even if the underlying inputs change on every frame.
+`derivedStateOf` tracks snapshot reads and exposes a computed `State`. It can avoid invalidating a reader when the computed value stays equal. Other inputs to that reader can still trigger recomposition.
 
 **Use when:**
 - Your inputs change **more frequently** than the output you actually care about (e.g., scroll offset changing 60–120 times/sec -> boolean `showScrollToTopButton`, or form fields -> `isSubmitEnabled`).
 - **Avoid** using `derivedStateOf` when input and output change at the same rate (e.g., `fullName = "$firstName $lastName"`), as it adds snapshot observer overhead for zero gain.
 - If the calculation also reads a non-`State` function parameter (`threshold`), pass it as a key to `remember(threshold) { derivedStateOf { ... } }`.
 
+This excerpt assumes Compose Foundation’s `androidx.compose.foundation.lazy.items` list overload and `kotlinx.coroutines.launch`. Each message needs a unique, stable ID.
+
 ```kotlin
+data class Message(val id: Long, val body: String)
+
 @Composable
 fun MessageList(messages: List<Message>) {
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
 
-    // Only recomposes when result changes (not on every scroll)
+    // Crossing the first-item boundary changes this Boolean.
     val showButton by remember {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0
@@ -92,7 +96,7 @@ fun MessageList(messages: List<Message>) {
                 onClick = { coroutineScope.launch { listState.animateScrollToItem(0) } },
                 modifier = Modifier.align(Alignment.BottomEnd)
             ) {
-                Icon(Icons.Default.ArrowUpward, "Scroll to top")
+                Text("Top")
             }
         }
     }
@@ -104,10 +108,19 @@ fun MessageList(messages: List<Message>) {
 ### 9. What is `snapshotFlow` and how is it used?
 
 **Answer:**
-`snapshotFlow` bridges Compose's Snapshot state system into a cold Kotlin `Flow`, emitting whenever any `State` read inside its block changes (and automatically deduplicating structurally equal emissions like `distinctUntilChanged`).
+`snapshotFlow` creates a cold Flow. On collection it evaluates a read-only block and emits its result. Changes to snapshot state read in the block can trigger another evaluation. Only unequal results are emitted, and intermediate states may be skipped. Keep the block free of side effects.
+
+The provider below must read Compose state. Each new normalized query cancels the previous collection action. The suspending search must cooperate with cancellation and own its work until completion. Short queries cancel pending work without submitting a search.
 
 ```kotlin
-@OptIn(FlowPreview::class)
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+
 @Composable
 fun SearchEffect(
     queryProvider: () -> String,
@@ -117,17 +130,15 @@ fun SearchEffect(
     val currentOnSearch by rememberUpdatedState(onSearch)
 
     LaunchedEffect(Unit) {
-        snapshotFlow { currentQueryProvider() }
-            .map { it.trim() }
-            .debounce(300)
+        snapshotFlow { currentQueryProvider().trim() }
             .collectLatest { searchQuery ->
-                if (searchQuery.length >= 3) {
-                    currentOnSearch(searchQuery)
-                }
+                if (searchQuery.length < 3) return@collectLatest
+                delay(300)
+                currentOnSearch(searchQuery)
             }
     }
 }
 ```
 
-> **Note:** For production text search in ViewModels, prefer `MutableStateFlow` + `flatMapLatest` (see [Real-Time Search with Debouncing](../01_kotlin/03_flows_and_channels/04_real_time_search_debouncing.md)) and `BasicTextField` `TextFieldState` for Compose text input state.
+> For a ViewModel alternative see [Real-Time Search with Debouncing](../01_kotlin/03_flows_and_channels/04_real_time_search_debouncing.md). For state-based text input in Compose, use `TextFieldState` with `BasicTextField`.
 > See also [05. Side Effects](./05_Side_Effects.md) and [16. Advanced State Management](./16_Advanced_State_Management.md).

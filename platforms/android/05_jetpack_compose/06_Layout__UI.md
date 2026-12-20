@@ -4,7 +4,7 @@
 
 **Answer:**
 Modifiers are used to decorate or configure composables. They are:
-- **Immutable** - each modification creates a new Modifier
+- **Immutable** — chaining leaves the existing modifier unchanged.
 - **Chainable** - order matters
 - **Reusable** - can be stored and reused
 
@@ -23,7 +23,7 @@ fun ModifierExample() {
 ```
 
 **Common Modifiers:**
-- Layout: `size`, `padding`, `fillMaxWidth`, `weight`, `imePadding`, `systemBarsPadding`
+- Layout modifiers include `size`, `padding`, `fillMaxWidth`, `imePadding` and `systemBarsPadding`. Use `weight` on direct children in `RowScope` or `ColumnScope`.
 - Drawing: `background`, `border`, `clip`, `shadow`, `graphicsLayer`
 - Interaction: `clickable`, `draggable`, `scrollable`
 - **Order matters:** `Modifier.padding(16.dp).background(Color.Blue)` puts transparent margin *outside* the blue background; `Modifier.background(Color.Blue).padding(16.dp)` paints blue *behind* the padding.
@@ -65,7 +65,7 @@ Column(
 **Box** - Stack/Overlay layout
 ```kotlin
 Box(modifier = Modifier.size(200.dp)) {
-    Image(...)
+    Box(Modifier.matchParentSize().background(Color.LightGray))
     Text(
         "Overlay Text",
         modifier = Modifier.align(Alignment.BottomCenter)
@@ -78,17 +78,17 @@ Box(modifier = Modifier.size(200.dp)) {
 ### 17. What are Lazy Composables? How do they work?
 
 **Answer:**
-Lazy composables (`LazyColumn`, `LazyRow`, `LazyVerticalGrid`) render only visible items, similar to RecyclerView.
+Lazy composables such as `LazyColumn` and `LazyRow` compose and lay out content on demand and can prefetch items outside the viewport.
 
 ```kotlin
 @Composable
-fun MessageList(messages: List<Message>) {
+fun LazyMessageList(messages: List<Message>) {
     LazyColumn {
         items(
             items = messages,
             key = { it.id } // Important for optimization
         ) { message ->
-            MessageItem(message)
+            Text(message.body)
         }
     }
 }
@@ -96,7 +96,7 @@ fun MessageList(messages: List<Message>) {
 
 **Benefits:**
 - Efficient memory usage
-- Smooth scrolling
+- Work can scale with the viewport instead of the entire dataset
 - Built-in scroll state
 - No adapter needed
 
@@ -109,17 +109,17 @@ Keys help Compose identify items across recompositions, enabling:
 - Proper animations
 - State preservation
 - Performance optimization
-- *(Caveat: Every `key` in a `LazyColumn`/`LazyRow` must be **unique** within that list—duplicate keys throw `IllegalArgumentException` at runtime—and `Bundle`-compatible if scroll/item state needs to survive process death.)*
+- Use stable, unique keys within each lazy list. On Android choose Bundle-compatible keys such as a Long ID to support item state restoration.
 
 ```kotlin
-// ❌ Without key - poor performance & state loss on insert/reorder
+// Position-based identity can move remembered state to the wrong user after reorder.
 LazyColumn {
     items(users) { user ->
         UserCard(user)
     }
 }
 
-// ✅ With stable key and contentType - preserves state & reuses compositions
+// Stable IDs track users. contentType groups compatible item compositions.
 LazyColumn {
     items(
         items = users,
@@ -136,7 +136,7 @@ LazyColumn {
 ### 19. How to create custom layouts in Compose?
 
 **Answer:**
-Use the `Layout` composable to create custom layouts with full control over measurement and placement.
+This `Layout` stacks a small number of children vertically. Give each child at most the remaining height so placement stays inside a bounded parent. Later children can receive zero height. Use a scrolling list if every item must remain accessible.
 
 ```kotlin
 @Composable
@@ -148,13 +148,21 @@ fun CustomLayout(
         modifier = modifier,
         content = content
     ) { measurables, constraints ->
-        // Relax min constraints so each child isn't forced to fill parent minWidth/minHeight
-        val childConstraints = constraints.copy(minWidth = 0, minHeight = 0)
-        val placeables = measurables.map { it.measure(childConstraints) }
-
-        // Calculate layout size safely (handles empty content & bounded constraints)
-        val width = (placeables.maxOfOrNull { it.width } ?: 0).coerceIn(constraints.minWidth, constraints.maxWidth)
-        val height = placeables.sumOf { it.height }.coerceIn(constraints.minHeight, constraints.maxHeight)
+        var heightUsed = 0
+        val placeables = measurables.map { child ->
+            val maxHeight = if (constraints.hasBoundedHeight) {
+                constraints.maxHeight - heightUsed
+            } else {
+                constraints.maxHeight
+            }
+            val measured = child.measure(
+                constraints.copy(minWidth = 0, minHeight = 0, maxHeight = maxHeight)
+            )
+            heightUsed += measured.height
+            measured
+        }
+        val width = maxOf(constraints.minWidth, placeables.maxOfOrNull { it.width } ?: 0)
+        val height = maxOf(constraints.minHeight, heightUsed)
 
         // Place children
         layout(width, height) {

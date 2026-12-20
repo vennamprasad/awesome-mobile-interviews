@@ -2935,19 +2935,19 @@
   },
   {
     "title": "✅ Overview",
-    "summary": "✅ Overview Jetpack Compose is Android's modern declarative UI toolkit. Instead of inflating XML view hierarchies and mutating widgets manually, you describe what the UI should look like for a given state—and Compose updates only what changed. Why Compose? - Declarative: Describe UI as a function of state (`UI = f(state)`); eliminates manual view state synchronization bugs. - Interoperable: Integrates incrementally with XML Views via `ComposeView` and `AndroidView`. - Kotlin-First: Leverages Coro",
+    "summary": "✅ Overview Jetpack Compose is Android’s declarative UI toolkit. Kotlin functions describe the UI for a given state. Compose can re-run these functions and skip eligible calls whose inputs are unchanged. Why Compose? - Declarative UI expresses the screen as a function of observable state. Keep a single source of truth and expose changes through observable holders. - Interoperable: Integrates incrementally with XML Views via `ComposeView` and `AndroidView`. - Kotlin-First: Leverages Coroutines, Ko",
     "path": "platforms/android/05_jetpack_compose/02_Overview.md",
     "category": "platforms"
   },
   {
     "title": "🧩 Interview Questions (Q&A)",
-    "summary": "🧩 Interview Questions (Q&A) 1. What is Jetpack Compose? Answer: Jetpack Compose is Android's modern declarative UI toolkit that simplifies and accelerates UI development. Instead of imperative XML layouts (finding views, setting properties), you describe your UI using Kotlin functions that transform data into UI hierarchy. Key Benefits: - Less Code: No XML, no boilerplates (Adapters, ViewHolders). - Intuitive: Single language (Kotlin) for Logic and UI. - Accelerated Development: Live Preview and",
+    "summary": "🧩 Interview Questions (Q&A) 1. What is Jetpack Compose? Answer: Jetpack Compose is Android’s declarative UI toolkit. Both XML layouts and Compose can describe a UI hierarchy. With Compose, Kotlin functions describe how that hierarchy depends on state. Key Benefits: - Less Code: No XML, no boilerplates (Adapters, ViewHolders). - Intuitive: Single language (Kotlin) for Logic and UI. - Accelerated Development: Live Preview and Interactive Mode in Android Studio. - Powerful: Built-in support for Mat",
     "path": "platforms/android/05_jetpack_compose/03_Interview_Questions_QA.md",
     "category": "platforms"
   },
   {
     "title": "State Management",
-    "summary": "State Management 6. What is State Hoisting? Answer: State hoisting is a pattern where you move state to a composable's caller to make the composable stateless. This enables: - Single source of truth - Reusability - Easier testing --- 7. How to create a stateless composable? Answer: Accept state via parameters and emit events via callbacks instead of holding internal state. --- 8. What is `derivedStateOf` and when should you use it? Answer: `derivedStateOf` converts one or more Compose `State` ob",
+    "summary": "State Management 6. What is State Hoisting? Answer: State hoisting is a pattern where you move state to a composable's caller to make the composable stateless. This enables: - Single source of truth - Reusability - Easier testing --- 7. How to create a stateless composable? Answer: Accept state via parameters and emit events via callbacks instead of holding internal state. --- 8. What is `derivedStateOf` and when should you use it? Answer: `derivedStateOf` tracks snapshot reads and exposes a com",
     "path": "platforms/android/05_jetpack_compose/04_State_Management.md",
     "category": "platforms"
   },
@@ -2959,7 +2959,7 @@
   },
   {
     "title": "Layout & UI",
-    "summary": "Layout & UI 15. What are Modifiers in Compose? Answer: Modifiers are used to decorate or configure composables. They are: - Immutable - each modification creates a new Modifier - Chainable - order matters - Reusable - can be stored and reused Common Modifiers: - Layout: `size`, `padding`, `fillMaxWidth`, `weight`, `imePadding`, `systemBarsPadding` - Drawing: `background`, `border`, `clip`, `shadow`, `graphicsLayer` - Interaction: `clickable`, `draggable`, `scrollable` - Order matters: `Modifier.",
+    "summary": "Layout & UI 15. What are Modifiers in Compose? Answer: Modifiers are used to decorate or configure composables. They are: - Immutable — chaining leaves the existing modifier unchanged. - Chainable - order matters - Reusable - can be stored and reused Common Modifiers: - Layout modifiers include `size`, `padding`, `fillMaxWidth`, `imePadding` and `systemBarsPadding`. Use `weight` on direct children in `RowScope` or `ColumnScope`. - Drawing: `background`, `border`, `clip`, `shadow`, `graphicsLayer",
     "path": "platforms/android/05_jetpack_compose/06_Layout__UI.md",
     "category": "platforms"
   },
@@ -3049,7 +3049,7 @@
   },
   {
     "title": "Real-World Scenarios",
-    "summary": "Real-World Scenarios 67. How to implement infinite scrolling/pagination in Compose? Answer: Use `snapshotFlow` with `distinctUntilChanged()` inside `LaunchedEffect(listState)` (or Paging 3 `collectAsLazyPagingItems()` for large database-backed feeds), and update state atomically in `ViewModel` via `MutableStateFlow.update`: --- 68. How to implement debounced search in Compose? Answer: Keep the `LaunchedEffect` key constant (`Unit`) when using `snapshotFlow`—never pass `query` as the key to `Laun",
+    "summary": "Real-World Scenarios 67. How to implement infinite scrolling/pagination in Compose? Answer: Observe the data count at the scroll threshold. The example assumes a main-safe suspending repository returning non-overlapping pages of items with unique Long IDs, an empty final page and `IOException` for recoverable network failures. Supply the ViewModel from the host with its repository dependency. The screen uses `androidx.compose.foundation.lazy.items` and the ViewModel uses `kotlinx.coroutines.ensu",
     "path": "platforms/android/05_jetpack_compose/21_Real-World_Scenarios.md",
     "category": "platforms"
   },

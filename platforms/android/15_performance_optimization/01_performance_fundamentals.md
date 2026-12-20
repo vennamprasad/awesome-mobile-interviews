@@ -72,7 +72,7 @@
 
 ## 10. How do you handle large images efficiently in Android?
 **Answer:**  
-- Use **Coil** or **Glide** *(modern replacements for legacy Picasso)* for lifecycle-aware image loading, memory/disk caching, and bitmap pooling (`inBitmap`)
+- Use **Coil** or **Glide** *(modern replacements for deprecated Picasso)* for lifecycle-aware image loading, memory/disk caching, and bitmap pooling (`inBitmap`)
 - Downsample images to target view dimensions (`inSampleSize` / `Size`) rather than decoding full-resolution camera images
 - Avoid retaining unused `Bitmap` references in memory (modern ART automatically collects unreachable bitmaps without manual `Bitmap.recycle()` calls)
 

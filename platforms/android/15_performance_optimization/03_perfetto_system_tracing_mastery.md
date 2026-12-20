@@ -132,8 +132,9 @@ Enable automatic tracking of Composable recomposition timelines in Perfetto:
 ```kotlin
 // build.gradle.kts
 implementation("androidx.compose.runtime:runtime-tracing:1.7.0")
+// Pair with androidx.tracing:tracing-perfetto when capturing via Macrobenchmark
 ```
-When recorded with Macrobenchmark, Composable functions appear directly on the timeline with recomposition counts and skip statistics!
+When recorded with Macrobenchmark or Android Studio Profiler, Composable functions appear directly on the timeline alongside state read/write flow arrows showing why recomposition ran *(use Layout Inspector or Compose compiler metrics for skip counts)*.
 
 ### D. Native C++ NDK Code
 ```cpp
@@ -266,7 +267,7 @@ LIMIT 1;
 ## 8. High-Frequency Staff Interview Questions
 
 ### Q1: What is the difference between Systrace and Perfetto?
-> **Answer:** Systrace is a legacy Python tool that read from `/sys/kernel/debug/tracing` and output large HTML files. Perfetto is a modern C++ platform using shared-memory ring buffers, Protocol Buffers (`.pftrace`), and an integrated SQLite analysis engine (`trace_processor`). Perfetto has vastly lower overhead (< 1% CPU vs 5-15%), records longer sessions, and supports native heap memory profiling (`heapprofd`).
+> **Answer:** Systrace was a legacy Python tool that read from `/sys/kernel/debug/tracing` and output large HTML files. Perfetto is the modern C++ tracing platform using shared-memory ring buffers, Protocol Buffers (`.pftrace`), and an embedded SQLite analysis engine (`trace_processor`). Perfetto substantially reduces tracing overhead (depending on enabled tracks and device load), records longer sessions, and supports native heap memory profiling (`heapprofd`).
 
 ### Q2: Why might a frame drop even if `Choreographer#doFrame` took only 4ms?
 > **Answer:** Frame rendering is a two-stage pipeline. The UI thread prepares display lists during `doFrame` (Stage 1), but the **`RenderThread`** must submit those commands to the GPU driver via OpenGL/Vulkan (Stage 2). If the RenderThread blocks on shader compilation, GPU buffer swapping (`eglSwapBuffers`), or texture uploads, the frame will miss the VSYNC deadline and drop, regardless of how fast the UI thread was.
@@ -275,4 +276,4 @@ LIMIT 1;
 > **Answer:** In the CPU slice track, inspect the thread state. If a thread is in state `S` (Sleeping) or `D` (Disk/I/O Sleep) during an active frame, click the slice to see the **Wakeup from** event. Perfetto highlights the exact thread that was holding the lock and which line awoke your blocked thread.
 
 ### Q4: How does Perfetto integrate with Jetpack Compose?
-> **Answer:** With `androidx.compose.runtime:runtime-tracing`, the Compose compiler injects tracing markers around `@Composable` functions. When profiled in Perfetto, developers can see individual Composable evaluations on the timeline, identifying unwanted recomposition cascades, missed memoization (`remember`), and unstable parameter re-evaluations.
+> **Answer:** With `androidx.compose.runtime:runtime-tracing`, the Compose compiler injects tracing markers around `@Composable` functions. When profiled in Perfetto, developers can inspect individual Composable execution timelines and state-change triggers to spot unwanted recomposition cascades.

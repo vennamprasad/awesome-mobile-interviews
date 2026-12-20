@@ -19,7 +19,7 @@
 
 ## ✅ Overview
 
-**Dagger 2** is a static, compile-time dependency injection framework for Java and Kotlin. It generates factory and component wiring code during compilation (**KSP** is supported in modern Dagger 2.48+ to replace slower `kapt` annotation processing).
+**Dagger 2** is a static, compile-time dependency injection framework for Java and Kotlin. It generates factory and component wiring code during compilation (**KSP** support arrived initially in alpha in Dagger 2.48 and matured to stable in modern Dagger 2.x to replace slower `kapt` annotation processing).
 
 **Key Benefits:**
 - **Compile-time graph validation:** Missing bindings or cycles fail the build rather than crashing at runtime.

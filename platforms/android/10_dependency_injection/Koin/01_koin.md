@@ -87,17 +87,23 @@ val featureModule = module {
     factory { (id: String) -> UserPresenter(id) }
 }
 
+// Inside an Activity, Fragment, or KoinComponent:
 val presenter: UserPresenter by inject { parametersOf("user_123") }
 ```
 
 ### 6. Scopes in Koin
-Ties dependency lifetimes to a specific Activity, Fragment, or custom session scope (remember to close custom scopes when finished):
+Ties dependency lifetimes to a specific Activity, Fragment, or custom session scope (implement **`AndroidScopeComponent`** with `override val scope: Scope by activityScope()`—or extend `ScopeActivity()`—so `by inject()` resolves from `MyActivity`'s scope and closes on destroy; close custom non-lifecycle scopes manually):
 
 ```kotlin
 val sessionModule = module {
     scope<MyActivity> {
         scoped { SessionManager() }
     }
+}
+
+class MyActivity : AppCompatActivity(), AndroidScopeComponent {
+    override val scope: Scope by activityScope()
+    private val sessionManager: SessionManager by inject()
 }
 ```
 

@@ -302,12 +302,13 @@ Google Maps supports runtime JSON styling to match app themes (e.g. night mode):
 ]
 ```
 
-Applied in Compose via JSON `MapStyleOptions`, or preferably via **Cloud-based Map Styling (`mapId`)** configured in `GoogleMapOptionsFactory` / Google Cloud Console (which enables live style updates without shipping an app update):
+Applied in Compose via JSON `MapStyleOptions`, or preferably via **Cloud-based Map Styling (`mapId`)** passed via `googleMapOptionsFactory = { GoogleMapOptions().mapId("YOUR_MAP_ID") }` on `GoogleMap` (configured in Google Cloud Console, enabling live style updates without an app release):
 ```kotlin
 MapProperties(
     mapStyleOptions = MapStyleOptions(uberNightModeJsonString)
 )
 ```
+> **API Key Security:** Store your `com.google.android.geo.API_KEY` outside source control (e.g., via Secrets Gradle Plugin / `secrets.properties`) and restrict it in Google Cloud Console to your app's **package name + SHA-1 certificate fingerprint** and the Maps SDK for Android only.
 
 ---
 

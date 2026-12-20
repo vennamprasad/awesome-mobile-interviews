@@ -41,17 +41,17 @@ Instead of using raw `LocationManager` (which ties you directly to individual GP
 
 ### How Fusion Works Behind the Scenes
 1. **Multi-Source Arbitration:** FusedLocation merges GPS (satellites), Wi-Fi SSID scans, Cellular tower trilateration, and device inertial sensors (magnetometer, accelerometer, step detector).
-2. **Wi-Fi & Cell Assisted Positioning:** GPS has a high Time-To-First-Fix (TTFF) when cold (up to 30-60 seconds) and drains 100-300 mA of current. FusedLocation uses Wi-Fi and Cell caches to yield an instant initial fix (~10-20m accuracy) within milliseconds while GPS locks on satellites.
+2. **Wi-Fi & Cell Assisted Positioning:** GPS has a longer Time-To-First-Fix (TTFF) when cold (tens of seconds) and draws significantly more power than Wi-Fi/Cell radios. FusedLocation uses Wi-Fi and Cell caches to yield an initial fix quickly while GPS locks on satellites.
 3. **Sensor-Assisted Dead Reckoning:** When driving through tunnels or dense urban canyons where satellite signals reflect off skyscrapers (multipath interference), device accelerometers estimate distance and direction until signal reception stabilizes.
 
 ### Priority Levels & Battery Tradeoffs
 
-| Priority Constant | Sensors Used | Accuracy | Target Current Draw | Ideal Use Case |
+| Priority Constant | Sensors Used | Typical Accuracy | Relative Power Draw | Ideal Use Case |
 | :--- | :--- | :--- | :--- | :--- |
-| `PRIORITY_HIGH_ACCURACY` | GPS + Wi-Fi + Cell + Sensors | ~1 - 10 meters | ~150 - 250 mA | Turn-by-turn navigation, Active ride-hailing tracking |
-| `PRIORITY_BALANCED_POWER_ACCURACY` | Wi-Fi + Cell Towers | ~40 - 100 meters | ~20 - 40 mA | City-level location, Weather, Store finders |
-| `PRIORITY_LOW_POWER` | Cell Towers only | ~500 - 2000 meters | < 10 mA | Coarse city/neighborhood check-ins |
-| `PRIORITY_PASSIVE` | No active requests (piggybacks on other apps) | Variable | ~0 mA | Background passive geo-tagging, Analytics |
+| `PRIORITY_HIGH_ACCURACY` | GPS + Wi-Fi + Cell + Sensors | ~few – 10 meters | High | Turn-by-turn navigation, Active ride-hailing tracking |
+| `PRIORITY_BALANCED_POWER_ACCURACY` | Wi-Fi + Cell Towers | ~40 – 100 meters | Moderate | City-level location, Weather, Store finders |
+| `PRIORITY_LOW_POWER` | Cell Towers only | ~500 – 2000 meters | Low | Coarse city/neighborhood check-ins |
+| `PRIORITY_PASSIVE` | No active requests (piggybacks on other apps) | Variable | Negligible | Background passive geo-tagging, Analytics |
 
 ---
 
@@ -69,8 +69,8 @@ graph LR
 ### Key Permission Nuances
 1. **Approximate vs. Precise (Android 12+ / API 31):**
    - The system presents a dialog with "Precise" and "Approximate".
-   - You **must** request both `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` simultaneously. If you request only `FINE`, the system ignores it or throws an error.
-   - If the user selects "Approximate", the app receives scrambled coordinates (shifted by a random offset of ~2–5 km).
+   - You **must** request both `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION` together on Android 12+. If an app targeting Android 12+ requests only `FINE`, the system ignores the request without displaying the dialog (logging an error).
+   - If the user selects "Approximate", the app receives obfuscated coordinates constrained to an accuracy area of roughly 3 square kilometers (~1.6–2 km).
 2. **Background Location (Android 10+ / API 29):**
    - Cannot be requested alongside foreground permissions in a single prompt. Doing so causes an automatic permission denial.
    - Flow: Request Foreground -> User Grants -> Explain rationale -> Request `ACCESS_BACKGROUND_LOCATION` (redirects to OS Settings screen in Android 11+).
@@ -258,28 +258,26 @@ class LocationForegroundService : Service() {
     }
 
     private fun startTracking() {
-        // Note: On Android 14+ (API 34+), verify ACCESS_FINE_LOCATION or ACCESS_COARSE_LOCATION
-        // is granted before calling startForeground(..., FOREGROUND_SERVICE_TYPE_LOCATION),
-        // otherwise the system throws SecurityException. Ensure POST_NOTIFICATIONS is requested on API 33+.
+        // Android 12+ (API 31+) throws ForegroundServiceStartNotAllowedException if started from background without an exemption;
+        // Android 11+ while-in-use restrictions also block starting a location FGS from the background unless exempt/granted background access.
+        // On Android 14+ (API 34+), ACCESS_FINE_LOCATION or ACCESS_COARSE_LOCATION must be granted before calling
+        // startForeground(..., FOREGROUND_SERVICE_TYPE_LOCATION), otherwise the system throws SecurityException. Ensure POST_NOTIFICATIONS on API 33+.
         val notification = buildNotification("Tracking your active route...")
-        
-        // Android 14 (API 34) requires explicit foregroundServiceType flag
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ServiceCompat.startForeground(
-                this,
-                NOTIFICATION_ID,
-                notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
-            )
+
+        // ServiceCompat handles pre-Android 10 (API 29 / Q) backward compatibility automatically
+        val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
         } else {
-            startForeground(NOTIFICATION_ID, notification)
+            0
         }
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, fgsType)
 
         // Cancel any previous collector so repeated ACTION_START intents don't leak duplicate streams
         trackingJob?.cancel()
         trackingJob = locationTracker.getLocationUpdates(3000L)
             .catch { e -> e.printStackTrace() }
             .onEach { location ->
+                // Note: In production, throttle notification updates to avoid Binder/SystemUI IPC rate-limiting
                 updateNotification("Lat: ${location.latitude.format(4)}, Lng: ${location.longitude.format(4)}")
                 // Broadcast or push to backend / Firebase here
             }
@@ -287,6 +285,8 @@ class LocationForegroundService : Service() {
     }
 
     private fun stopTracking() {
+        trackingJob?.cancel()
+        trackingJob = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -343,7 +343,7 @@ graph TD
 
 ### Essential Optimization Strategies:
 1. **Displacement Filter (`setMinUpdateDistanceMeters`):** Avoid waking the CPU when the user is waiting at a traffic light or stationary indoors.
-2. **Batched Delivery (`setMaxUpdateDelayMillis`):** Instead of processing every point every 2 seconds, allow the hardware chip to store 5 points and deliver them all at once every 10 seconds. The radio sleeps in between, saving up to **60% RF transmission power**.
+2. **Batched Delivery (`setMaxUpdateDelayMillis`):** Instead of waking the CPU and radio for every fix, allow FusedLocation to batch multiple locations and deliver them together (e.g., every 10 seconds), letting the radio sleep longer between transmissions.
 3. **Activity Recognition API Integration:** Use `ActivityRecognitionClient` to detect if the user is `STILL`, `WALKING`, or `IN_VEHICLE`. Throttle polling frequency dynamically based on user speed.
 
 ---
@@ -365,7 +365,7 @@ In Android 8.0 (API 26) and higher, **Background Execution Limits** restrict bac
 
 ### Q2. How does Android 12's Approximate Location impact apps that require precise routing?
 **Answer:**  
-If a user selects "Approximate", the system truncates coordinate accuracy to within ~1.6 km (1 mile) and recalculates the point at intervals. If your app is a turn-by-turn navigation service, you should:
+If a user selects "Approximate", the system limits location accuracy to roughly **3 square kilometers** (~1.6–2 km / ~1 mile scale). If your app is a turn-by-turn navigation service, you should:
 1. Check `ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION)`.
 2. If only `COARSE` is granted, display an in-app explanatory UI dialog explaining *why* navigation requires exact GPS.
 3. Call `requestPermissions` again for `FINE_LOCATION` to allow the user to upgrade their choice.

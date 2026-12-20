@@ -72,6 +72,8 @@ class GeofenceManager @Inject constructor(
         )
     }
 
+    // Note: Geofencing requires ACCESS_FINE_LOCATION (COARSE alone fails with GEOFENCE_INSUFFICIENT_LOCATION_PERMISSION on Android 12+)
+    // and ACCESS_BACKGROUND_LOCATION on Android 10+ (API 29+). Geofences are also cleared on device reboot and must be re-registered via BOOT_COMPLETED.
     @SuppressLint("MissingPermission")
     fun addStoreGeofence(
         storeId: String,
@@ -100,13 +102,17 @@ class GeofenceManager @Inject constructor(
             .build()
 
         // 3. Register with Google Play Services
-        geofencingClient.addGeofences(request, geofencePendingIntent)
-            .addOnSuccessListener {
-                // Successfully monitored
-            }
-            .addOnFailureListener { exception ->
-                // Handle permission or Play Services error (e.g. GeofenceStatusCodes.GEOFENCE_TOO_MANY_GEOFENCES)
-            }
+        try {
+            geofencingClient.addGeofences(request, geofencePendingIntent)
+                .addOnSuccessListener {
+                    // Successfully monitored
+                }
+                .addOnFailureListener { exception ->
+                    // Check (exception as? ApiException)?.statusCode (e.g. GEOFENCE_TOO_MANY_GEOFENCES, GEOFENCE_INSUFFICIENT_LOCATION_PERMISSION)
+                }
+        } catch (securityException: SecurityException) {
+            // Handle revoked ACCESS_FINE_LOCATION / ACCESS_BACKGROUND_LOCATION
+        }
     }
 
     fun removeGeofences(storeIds: List<String>) {
@@ -172,14 +178,14 @@ class GeofenceBroadcastReceiver : BroadcastReceiver() {
 
 ### Key Production Rules:
 1. **Minimum Radius:** Never set a radius smaller than **100 meters**. Narrower perimeters force continuous high-drain GPS polling because Wi-Fi/Cell trilateration has an accuracy tolerance of 40–80m.
-2. **Notification Responsiveness (`setNotificationResponsiveness`):** Setting responsiveness to `0` forces the phone to immediately wake the AP (Application Processor). Setting it to `60000` (60 seconds) allows the hardware sensor hub to batch wakeups, saving up to **80% power**.
+2. **Notification Responsiveness (`setNotificationResponsiveness`):** Setting responsiveness to `0` forces frequent location checks and AP (Application Processor) wakeups. Setting a higher window (e.g., `60_000`–`300_000` ms) allows Location Services to batch checks and significantly reduce battery drain.
 3. **Use Dwell instead of Enter:** Entering a store perimeter while driving on a highway causes spam notifications. `setLoiteringDelay(120_000)` ensures notifications only fire if the user actually stops and spends time inside.
 
 ---
 
 ## 5. Google Places SDK: Architecture & Session Tokens
 
-Google Places API can become **extremely expensive** if integrated naively. Every keystroke could trigger an individual API billing event ($0.017 to $0.032 per request).
+Google Places API can become **expensive** if integrated naively because every keystroke can trigger an individual **Autocomplete Requests** SKU billing event (especially when sessions are abandoned without a Place Details call).
 
 ### Session Tokens: The Multi-Thousand Dollar Cost Saver
 A **Session Token** (`AutocompleteSessionToken`) groups the query keystrokes of an autocomplete search into a single logical session for billing purposes. 
@@ -199,8 +205,8 @@ sequenceDiagram
     User->>AndroidApp: Types "San F"
     AndroidApp->>PlacesAPI: findAutocompletePredictions("San F", sessionToken)
     User->>AndroidApp: Selects "San Francisco, CA" (placeId: ChIJIQ..)
-    AndroidApp->>PlacesAPI: fetchPlace(placeId, fields=[LOCATION, DISPLAY_NAME], sessionToken)
-    Note over BillingEngine: Entire session billed as ONE single "Autocomplete (included with Places Details)" request!
+    AndroidApp->>PlacesAPI: fetchPlace(placeId, fields=[ID, LOCATION], sessionToken)
+    Note over BillingEngine: Autocomplete keystrokes grouped under Autocomplete Session Usage; billed for the final Place Details (New) SKU!
 ```
 
 ---
@@ -222,8 +228,9 @@ import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
-// Initialize once in Application.onCreate():
-// Places.initializeWithNewPlacesApiEnabled(applicationContext, apiKey)
+// Initialize once in Application.onCreate() using a key injected from BuildConfig/Secrets Gradle Plugin
+// (and restrict the API key in Cloud Console by Android package name, SHA-1 fingerprint, and Places API only):
+// Places.initializeWithNewPlacesApiEnabled(applicationContext, BuildConfig.PLACES_API_KEY)
 
 @Singleton
 class PlacesRepository @Inject constructor(
@@ -267,10 +274,9 @@ class PlacesRepository @Inject constructor(
      * moves your request into higher-priced SKU tiers (Place Details Pro / Enterprise).
      */
     suspend fun getPlaceCoordinates(placeId: String): Place? {
-        // Places SDK (New) uses DISPLAY_NAME and LOCATION (replacing legacy NAME and LAT_LNG)
+        // Request only Essentials-tier fields when only coordinates are needed (adding DISPLAY_NAME upgrades to Pro SKU!)
         val placeFields = listOf(
             Place.Field.ID,
-            Place.Field.DISPLAY_NAME,
             Place.Field.LOCATION
         )
 

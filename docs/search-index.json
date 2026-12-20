@@ -2887,7 +2887,7 @@
   },
   {
     "title": "☕ Core Java Cheat Sheet for Android Developers",
-    "summary": "☕ Core Java Cheat Sheet for Android Developers Quick Reference : Essential syntax, concepts, and APIs for coding interviews. --- 🏗️ 1. Basics & Syntax Primitives Type Bytes Range Default :--- :---: :--- :---: `byte` 1 -128 to 127 0 `short` 2 -32,768 to 32,767 0 `int` 4 -2^31 to 2^31-1 0 `long` 8 -2^63 to 2^63-1 0L `float` 4 7 decimal digits 0.0f `double` 8 15 decimal digits 0.0d `char` 2 Unicode 0 to 65,535 '\\u0000' `boolean` 1 true / false false (Size depends on JVM implementation) Wrapper Clas",
+    "summary": "☕ Core Java Cheat Sheet for Android Developers Quick Reference : Essential syntax, concepts, and APIs for coding interviews. --- 🏗️ 1. Basics & Syntax Primitives Defaults apply to fields and array elements. Local variables must be definitely assigned before use. Type Value width (bytes) Range or precision Default :--- :---: :--- :---: `byte` 1 -128 to 127 0 `short` 2 -32,768 to 32,767 0 `int` 4 -2^31 to 2^31-1 0 `long` 8 -2^63 to 2^63-1 0L `float` 4 7 decimal digits 0.0f `double` 8 15 decimal di",
     "path": "platforms/android/02_java/Core/02_cheatsheet.md",
     "category": "platforms"
   },

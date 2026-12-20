@@ -3019,19 +3019,19 @@
   },
   {
     "title": "Advanced State Management & Snapshot System",
-    "summary": "Advanced State Management & Snapshot System For `produceState` and `rememberUpdatedState` deep dives with sequence diagrams, see 05. Side Effects. 49. How does Compose's Snapshot System (`Snapshot` isolation) work? Answer: Compose state (`mutableStateOf`, `mutableStateListOf`, `mutableStateMapOf`) is powered by Multiversion Concurrency Control (MVCC) Snapshots : - Each composition pass reads state within an isolated Snapshot , guaranteeing a consistent view of state during that frame even if a b",
+    "summary": "Advanced State Management & Snapshot System For `produceState` and `rememberUpdatedState` deep dives with sequence diagrams, see 05. Side Effects. 49. How does Compose's Snapshot System (`Snapshot` isolation) work? Answer: Compose state (`mutableStateOf`, `mutableStateListOf`, `mutableStateMapOf`) is powered by Multiversion Concurrency Control (MVCC) Snapshots : - An isolated snapshot supplies a consistent view of snapshot state, including local changes, for reads in that snapshot. Layout and dr",
     "path": "platforms/android/05_jetpack_compose/16_Advanced_State_Management.md",
     "category": "platforms"
   },
   {
     "title": "Advanced UI, Modifier.Node, M3 Gestures & Adaptive Layouts",
-    "summary": "Advanced UI, `Modifier.Node`, M3 Gestures & Adaptive Layouts 53. What is `SubcomposeLayout` and when should you use it? Answer: `SubcomposeLayout` defers subcomposition of dependent UI until after an initial measurement pass gives you exact pixel constraints (used internally by `Scaffold`, `LazyColumn`, and `BoxWithConstraints`). Trade-off: Subcomposition is more expensive than standard `Layout`—use `Layout` or `IntrinsicSize` unless child composition truly depends on another child's measured si",
+    "summary": "Advanced UI, `Modifier.Node`, M3 Gestures & Adaptive Layouts 53. What is `SubcomposeLayout` and when should you use it? Answer: `SubcomposeLayout` lets a layout compose children during measurement. Use it when the next slot’s composition depends on incoming constraints or a measured sibling. For ordinary measurement and placement, prefer `Layout`. This example fills bounded axes and wraps unbounded ones. Each slot uses a `Column` to stack its children. --- 54. How to implement a custom Modifier ",
     "path": "platforms/android/05_jetpack_compose/17_Advanced_UI__Layouts.md",
     "category": "platforms"
   },
   {
     "title": "Advanced Navigation (Type-Safe Graphs, Deep Links & Multi-Backstack)",
-    "summary": "Advanced Navigation (Type-Safe Graphs, Deep Links & Multi-Backstack) 57. How to implement Type-Safe Nested Navigation? Answer: With Navigation 2.8+, annotate both nested graph containers and leaf destinations with `@Serializable` and group sub-graphs using `navigation (startDestination = ...)`: --- 58. How to handle Deep Links in Type-Safe Compose Navigation? Answer: Attach `navDeepLink (basePath = ...)` directly to `composable ` so path/query parameters automatically map to the `@Serializable` ",
+    "summary": "Advanced Navigation (Type-Safe Graphs, Deep Links & Multi-Backstack) 57. How to implement Type-Safe Nested Navigation? Answer: These examples use Navigation Compose 2.x from 2.8.0 and the serialization setup in lesson 07. Annotate graph and leaf routes with `@Serializable`. Use `navigation (startDestination = ...)` to group the destinations. The excerpts assume app-provided screen composables and standard Compose imports. --- 58. How to handle Deep Links in Type-Safe Compose Navigation? Answer: ",
     "path": "platforms/android/05_jetpack_compose/18_Advanced_Navigation.md",
     "category": "platforms"
   },
@@ -3043,7 +3043,7 @@
   },
   {
     "title": "Error Handling, Predictive Back & Configuration Changes",
-    "summary": "Error Handling, Predictive Back & Configuration Changes 64. How to handle errors in Compose? Answer: Unlike React's class-based Error Boundaries, Jetpack Compose does NOT allow `try { ... } catch` around `@Composable` function invocations (the Compose compiler rejects it because composition execution is interleaved with the Slot Table and state snapshots). Instead, handle errors in your ViewModel / data layer and model error states explicitly in `UiState`: Transient Errors with `Scaffold` & `Sna",
+    "summary": "Error Handling, Predictive Back & Configuration Changes 64. How to handle errors in Compose? Answer: Unlike React's class-based Error Boundaries, Jetpack Compose does NOT allow `try { ... } catch` around `@Composable` function invocations (the Compose compiler rejects it because composition execution is interleaved with the Slot Table and state snapshots). Handle expected failures in the ViewModel or data layer and expose a typed `UiState`. This excerpt assumes a Hilt-provided `DataViewModel` wi",
     "path": "platforms/android/05_jetpack_compose/20_Error_Handling__Edge_Cases.md",
     "category": "platforms"
   },

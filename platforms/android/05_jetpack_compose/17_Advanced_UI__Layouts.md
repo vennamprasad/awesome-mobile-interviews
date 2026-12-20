@@ -3,9 +3,15 @@
 ### 53. What is `SubcomposeLayout` and when should you use it?
 
 **Answer:**
-`SubcomposeLayout` defers subcomposition of dependent UI until after an initial measurement pass gives you exact pixel constraints (used internally by `Scaffold`, `LazyColumn`, and `BoxWithConstraints`). **Trade-off:** Subcomposition is more expensive than standard `Layout`—use `Layout` or `IntrinsicSize` unless child composition truly depends on another child's measured size.
+`SubcomposeLayout` lets a layout compose children during measurement. Use it when the next slot’s composition depends on incoming constraints or a measured sibling. For ordinary measurement and placement, prefer `Layout`. This example fills bounded axes and wraps unbounded ones. Each slot uses a `Column` to stack its children.
 
 ```kotlin
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+
 @Composable
 fun HeaderDependentLayout(
     header: @Composable () -> Unit,
@@ -13,8 +19,10 @@ fun HeaderDependentLayout(
 ) {
     SubcomposeLayout { constraints ->
         val looseConstraints = constraints.copy(minWidth = 0, minHeight = 0)
-        val headerPlaceables = subcompose("header", header).map { it.measure(looseConstraints) }
-        val headerHeight = headerPlaceables.maxOfOrNull { it.height } ?: 0
+        val headerPlaceable = subcompose("header") {
+            Column { header() }
+        }.single().measure(looseConstraints)
+        val headerHeight = headerPlaceable.height
 
         val remainingMaxHeight = if (constraints.hasBoundedHeight) {
             (constraints.maxHeight - headerHeight).coerceAtLeast(0)
@@ -22,18 +30,19 @@ fun HeaderDependentLayout(
             Constraints.Infinity
         }
         val contentConstraints = looseConstraints.copy(maxHeight = remainingMaxHeight)
-        val contentPlaceables = subcompose("content") {
-            content(headerHeight.toDp())
-        }.map { it.measure(contentConstraints) }
+        val headerDp = headerHeight.toDp()
+        val contentPlaceable = subcompose("content") {
+            Column { content(headerDp) }
+        }.single().measure(contentConstraints)
 
-        val contentWidth = contentPlaceables.maxOfOrNull { it.width } ?: 0
-        val headerWidth = headerPlaceables.maxOfOrNull { it.width } ?: 0
+        val contentWidth = contentPlaceable.width
+        val headerWidth = headerPlaceable.width
         val layoutWidth = if (constraints.hasBoundedWidth) {
             constraints.maxWidth
         } else {
             maxOf(headerWidth, contentWidth).coerceIn(constraints.minWidth, constraints.maxWidth)
         }
-        val contentHeight = contentPlaceables.sumOf { it.height }
+        val contentHeight = contentPlaceable.height
         val layoutHeight = if (constraints.hasBoundedHeight) {
             constraints.maxHeight
         } else {
@@ -41,12 +50,8 @@ fun HeaderDependentLayout(
         }
 
         layout(layoutWidth, layoutHeight) {
-            var y = 0
-            headerPlaceables.forEach {
-                it.placeRelative(0, y)
-                y += it.height
-            }
-            contentPlaceables.forEach { it.placeRelative(0, y) }
+            headerPlaceable.placeRelative(0, 0)
+            contentPlaceable.placeRelative(0, headerHeight)
         }
     }
 }
@@ -57,7 +62,7 @@ fun HeaderDependentLayout(
 ### 54. How to implement a custom Modifier (`Modifier.Node` vs legacy `Modifier.composed`)?
 
 **Answer:**
-Modern Compose (`1.5+`) replaces `Modifier.composed` (which forced extra composition overhead on every modifier call site) with **`Modifier.Node`** (`ModifierNodeElement` + `DrawModifierNode` / `LayoutModifierNode`):
+For reusable custom behavior prefer `Modifier.Node`. A `ModifierNodeElement` creates and updates a node, while an interface such as `DrawModifierNode` defines its behavior. `Modifier.composed` is an older approach that uses composition.
 
 ```kotlin
 fun Modifier.dashedBorder(
@@ -65,7 +70,12 @@ fun Modifier.dashedBorder(
     strokeWidth: Dp = 1.dp,
     dashLength: Dp = 4.dp,
     gapLength: Dp = 4.dp
-): Modifier = this then DashedBorderElement(color, strokeWidth, dashLength, gapLength)
+): Modifier {
+    require(listOf(strokeWidth, dashLength, gapLength).all {
+        it.value.isFinite() && it.value > 0f
+    })
+    return this then DashedBorderElement(color, strokeWidth, dashLength, gapLength)
+}
 
 private data class DashedBorderElement(
     val color: Color,
@@ -97,10 +107,15 @@ private class DashedBorderNode(
 ) : Modifier.Node(), DrawModifierNode {
     override fun ContentDrawScope.draw() {
         drawContent()
+        val stroke = strokeWidth.toPx()
+        if (stroke >= size.minDimension) return
+        val inset = stroke / 2f
         drawRect(
             color = color,
+            topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+            size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke),
             style = Stroke(
-                width = strokeWidth.toPx(),
+                width = stroke,
                 pathEffect = PathEffect.dashPathEffect(
                     floatArrayOf(dashLength.toPx(), gapLength.toPx())
                 )
@@ -117,7 +132,7 @@ private class DashedBorderNode(
 ### 55. How to implement Swipe-to-Dismiss in Material 3?
 
 **Answer:**
-Use Material 3's **`SwipeToDismissBox`** and **`rememberSwipeToDismissBoxState()`** (replacing deprecated Material 2 `SwipeToDismiss`):
+The `onDismiss` overload of Material 3 `SwipeToDismissBox` requires Material 3 1.4.0+. In a lazy list give each row a stable unique key. The example assumes `onDelete` removes the dismissed row by identity and `ItemCard` renders the current item.
 
 ```kotlin
 @OptIn(ExperimentalMaterial3Api::class)
@@ -167,41 +182,46 @@ fun SwipeToDeleteItem(
 **Answer:**
 
 1. **System / Cross-Widget Drag-and-Drop:** Compose Foundation provides `Modifier.dragAndDropSource` and `Modifier.dragAndDropTarget` for structured drag payloads (`ClipData`).
-2. **In-List Reordering:** Track dragged item index and swap when dragged threshold crosses an adjacent item height (remember to invoke `onSwap`!):
+2. **In-list reordering.** This example previews the drag and commits one move on release. Use a small list of equal-height rows keyed by stable item IDs. Include spacing in `rowStridePx`. Keep the list order and membership fixed during the gesture. The parent removes the source item and inserts it at the destination index. This excerpt omits auto-scroll.
 
 ```kotlin
 @Composable
 fun ReorderableSimpleRow(
     index: Int,
     itemCount: Int,
-    itemHeightPx: Float,
-    onSwap: (from: Int, to: Int) -> Unit,
+    rowStridePx: Float,
+    onMove: (from: Int, to: Int) -> Unit,
     content: @Composable () -> Unit
 ) {
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
-    val currentIndex by rememberUpdatedState(index)
-    val currentItemCount by rememberUpdatedState(itemCount)
-    val currentOnSwap by rememberUpdatedState(onSwap)
+    require(index in 0 until itemCount)
+    require(rowStridePx.isFinite() && rowStridePx > 0f)
+    val currentOnMove by rememberUpdatedState(onMove)
 
     Box(
         modifier = Modifier
             .offset { IntOffset(0, dragOffsetY.roundToInt()) }
-            // Key on Unit (inside a keyed list item) so swapping indices doesn't cancel the gesture
-            .pointerInput(Unit) {
-                detectDragGesturesAfterLongPress(
-                    onDragEnd = { dragOffsetY = 0f },
-                    onDragCancel = { dragOffsetY = 0f },
-                    onDrag = { change, dragAmount ->
-                        change.consume()
-                        dragOffsetY += dragAmount.y
-                        val targetIndex = (currentIndex + (dragOffsetY / itemHeightPx).roundToInt())
-                            .coerceIn(0, currentItemCount - 1)
-                        if (targetIndex != currentIndex) {
-                            dragOffsetY -= (targetIndex - currentIndex) * itemHeightPx
-                            currentOnSwap(currentIndex, targetIndex)
+            .pointerInput(index, itemCount, rowStridePx) {
+                val minY = -index * rowStridePx
+                val maxY = (itemCount - 1 - index) * rowStridePx
+                try {
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { dragOffsetY = 0f },
+                        onDragEnd = {
+                            val delta = (dragOffsetY / rowStridePx).roundToInt()
+                            val target = (index + delta).coerceIn(0, itemCount - 1)
+                            dragOffsetY = 0f
+                            if (target != index) currentOnMove(index, target)
+                        },
+                        onDragCancel = { dragOffsetY = 0f },
+                        onDrag = { change, amount ->
+                            change.consume()
+                            dragOffsetY = (dragOffsetY + amount.y).coerceIn(minY, maxY)
                         }
-                    }
-                )
+                    )
+                } finally {
+                    dragOffsetY = 0f
+                }
             }
     ) {
         content()
@@ -210,5 +230,5 @@ fun ReorderableSimpleRow(
 ```
 
 3. **Adaptive Layouts for Tablets & Foldables (`material3-adaptive`):**
-   - Use **`currentWindowAdaptiveInfo().windowSizeClass`** (`COMPACT`, `MEDIUM`, `EXPANDED`) rather than hardcoding orientation checks.
-   - Use **`NavigationSuiteScaffold`** to switch automatically between `NavigationBar` (compact) and `NavigationRail` (medium/expanded), and **`ListDetailPaneScaffold`** for canonical two-pane tablet/foldable layouts.
+   - Use `currentWindowAdaptiveInfo().windowSizeClass` for available width and height. On versions supporting large and extra-large width breakpoints, opt in with `supportLargeAndXLargeWidth = true`.
+   - The default adaptive navigation suite uses a bar for compact width, compact height or tabletop posture and a rail otherwise. Use `ListDetailPaneScaffold` to adapt list and detail content to the available space.

@@ -6,13 +6,27 @@
 
 **Answer:**
 Compose state (`mutableStateOf`, `mutableStateListOf`, `mutableStateMapOf`) is powered by **Multiversion Concurrency Control (MVCC) Snapshots**:
-- Each composition pass reads state within an isolated **Snapshot**, guaranteeing a consistent view of state during that frame even if a background coroutine mutates state concurrently.
-- When multiple related state mutations must appear **atomically** together across threads, wrap them in `Snapshot.withMutableSnapshot { ... }`:
+- An isolated snapshot supplies a consistent view of snapshot state, including local changes, for reads in that snapshot. Layout and drawing can read state independently. Ordinary mutable objects have no such guarantee.
+- Use `Snapshot.withMutableSnapshot` to apply related snapshot writes together. The block must not suspend. Conflicting writes can cause `SnapshotApplyConflictException` if the changes cannot be merged.
 
 ```kotlin
-Snapshot.withMutableSnapshot {
-    items = newItems
-    selectedIndex = 0
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
+
+class SelectionState {
+    private val rows = mutableStateOf<List<String>>(emptyList())
+    private val selected = mutableStateOf<Int?>(null)
+
+    val items: List<String> get() = rows.value
+    val selectedIndex: Int? get() = selected.value
+
+    fun replace(newItems: List<String>) {
+        val copy = newItems.toList()
+        Snapshot.withMutableSnapshot {
+            rows.value = copy
+            selected.value = if (copy.isEmpty()) null else 0
+        }
+    }
 }
 ```
 
@@ -22,7 +36,7 @@ Snapshot.withMutableSnapshot {
 
 **Answer:**
 - **`remember(key1, key2)`:** Caches the lambda result in the **Slot Table** for the current call site; if any key fails `equals()` compared to the previous composition, the calculation re-runs and updates the slot.
-- **`movableContentOf`:** Wraps a `@Composable` lambda so its internal `remember` state and nodes **move without losing state or re-initializing** when reparented across branches (e.g., switching between Portrait `Column` and Landscape `Row`, or moving a video player between compact and fullscreen containers):
+- **`movableContentOf`** can move remembered content between branches of a live composition. Here the same player moves when `isFullscreen` changes. A new `videoUrl` creates a new content lambda. Activity recreation requires separate restoration of playback state.
 
 ```kotlin
 @Composable
@@ -49,17 +63,33 @@ fun ResponsiveMediaPlayer(isFullscreen: Boolean, videoUrl: String) {
 **Answer:**
 1. **State Hoisting (Default):** Pass immutable state down and event callbacks up (`ParentScreen` -> `ChildA` / `ChildB`).
 2. **Screen-Level `ViewModel`:** Holds business logic and `StateFlow<UiState>`, collected via `collectAsStateWithLifecycle()`.
-3. **Immutable `CompositionLocal` (Cross-cutting UI tokens only):** Provide read-only theme/spacing/analytics objects—avoid placing `MutableState` inside `CompositionLocal` because it breaks Unidirectional Data Flow and hides mutations.
+3. **`CompositionLocal`** supplies dependencies used widely across a subtree, such as theme tokens. Keep feature state and event callbacks explicit when callers need to see who owns and updates that state.
 
 ---
 
 ### 52. What are Plain State Holders and when should you use them?
 
 **Answer:**
-**Plain State Holders** (`@Stable` classes remembered with a `remember*State()` composable function) encapsulate **pure UI logic** (scroll/drawer/snackbar/expansion/validation coordination) separately from `ViewModel` business logic:
+A plain state holder coordinates UI behavior such as input, scrolling or expansion. Remember it for the lifetime of its caller. Apply `@Stable` only when all stability guarantees hold. In this example the holder owns transient search state. The injected suspend function performs the actual search.
+
+Assume immutable `SearchResult` values, a main-safe search that reports network failures as `IOException`, and UI-thread calls to `updateQuery`. `initialQuery` seeds the field only. A new edit starts a search. The latest callback is used when a request starts.
 
 ```kotlin
-@Stable
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
+
 class SearchUiStateHolder(
     initialQuery: String = "",
     private val coroutineScope: CoroutineScope,
@@ -74,27 +104,41 @@ class SearchUiStateHolder(
     var isLoading by mutableStateOf(false)
         private set
 
+    var failed by mutableStateOf(false)
+        private set
+
+    private var activeRequest: Any? = null
     private var searchJob: Job? = null
 
     fun updateQuery(newQuery: String) {
         query = newQuery
+        activeRequest = null
         searchJob?.cancel()
-        if (newQuery.trim().length < 3) {
-            results = emptyList()
-            isLoading = false
-            return
-        }
+        searchJob = null
+        results = emptyList()
+        failed = false
+        val term = newQuery.trim()
+        isLoading = term.length >= 3
+        if (!isLoading) return
+
+        val request = Any()
+        activeRequest = request
         searchJob = coroutineScope.launch {
-            delay(300)
-            isLoading = true
             try {
-                results = onSearch(newQuery.trim())
+                delay(300)
+                val matches = onSearch(term).toList()
+                ensureActive()
+                if (activeRequest === request) results = matches
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
-                results = emptyList()
+            } catch (e: IOException) {
+                ensureActive()
+                if (activeRequest === request) failed = true
             } finally {
-                isLoading = false
+                if (activeRequest === request) {
+                    activeRequest = null
+                    isLoading = false
+                }
             }
         }
     }

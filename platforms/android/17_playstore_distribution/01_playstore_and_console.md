@@ -35,7 +35,7 @@
 
 - **Release Tracks:**
   - **Internal Testing:** Fast distribution (minutes) to up to 100 internal testers without full store review.
-  - **Closed Testing (Alpha) & Open Testing (Beta):** Larger opt-in or invite-only cohorts before production.
+  - **Closed Testing (Alpha) & Open Testing (Beta):** Larger opt-in or invite-only cohorts before production. Note: For personal developer accounts created after **November 13, 2023**, Google Play requires running a closed test with at least **12 testers opted in continuously for 14 days** before applying for production access.
   - **Production (Staged Rollouts):** Roll out to a small percentage (e.g., `1%` -> `5%` -> `20%` -> `50%` -> `100%`) while monitoring crash/ANR spikes.
 - **Handling a Faulty Release:**
   1. Immediately **Halt Rollout** in Play Console so no additional users receive the broken version.
@@ -75,7 +75,7 @@ Verify the purchase and entitlement on the backend. Never grant or acknowledge a
 
 ## 5. Target SDK Policy, Pre-Launch Reports & Compliance
 
-- **Annual Target API Level Policy:** New apps and app updates must target within **1 year** of the latest major Android OS release (with extensions available upon request via Play Console); existing apps must keep meeting minimum target SDK thresholds to stay discoverable to newer OS users.
-- **16 KB page sizes:** For applicable Android 15+ releases, check ELF segment alignment for all native libraries including SDK dependencies, ZIP alignment of uncompressed libraries and runtime assumptions about page size.
+- **Annual Target API Level Policy:** New apps and app updates must target within **1 year** of the latest major Android OS release (effective **August 31, 2025**: API 35+; effective **August 31, 2026**: **API 36+** for mobile apps, with Wear OS / Automotive targeting API 35+ and Android TV / Android XR targeting API 34+; extensions through **November 1** are available upon request in Play Console). Existing apps must meet the minimum discoverability threshold (**API 35+** effective August 31, 2026) to remain discoverable on newer Android OS devices.
+- **16 KB page sizes:** Apps with native libraries (`.so`) targeting Android 15 (API 35+) must support **16 KB memory page sizes** on 64-bit devices (built with AGP 8.5.1+ and NDK r28+, with ELF segment alignment and uncompressed ZIP alignment verified); Google Play policy blocks non-compliant API 35+ updates starting **February 1, 2027**.
 - **Pre-Launch Reports:** Automated Firebase Test Lab crawls on real devices detect crashes, layout overlaps, accessibility warnings, and security flags before production rollout.
-- **Data Safety & Permissions:** Accurately declare collected/shared data types in Play Console's Data Safety section and justify sensitive permissions (e.g., `ACCESS_BACKGROUND_LOCATION`, `READ_MEDIA_*`, `USE_FULL_SCREEN_INTENT`) during review.
+- **Data Safety, Permissions & Foreground Services:** Accurately declare collected/shared data types in Play Console's Data Safety section, and submit Console declarations justifying sensitive permissions (e.g., `ACCESS_BACKGROUND_LOCATION`, `READ_MEDIA_*`, `USE_FULL_SCREEN_INTENT`) as well as declared foreground service types (`FOREGROUND_SERVICE_*`) during review.

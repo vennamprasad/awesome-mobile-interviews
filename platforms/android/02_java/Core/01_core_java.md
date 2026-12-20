@@ -31,7 +31,7 @@
 
 #### Overloading vs Overriding
 - **Overloading:** Same method name, different parameter list (type, count, or order) within the same class/hierarchy. Resolved at compile time.
-- **Overriding:** Subclass provides a specific implementation for a method with the exact same signature (`@Override`). Resolved at runtime via virtual method table dispatch.
+- **Overriding:** A subclass can override an accessible instance method with a compatible subsignature and return type. Use `@Override` to have the compiler check it. Ordinary virtual calls select the implementation at runtime.
 
 #### Abstract Class vs Interface
 - **Abstract Class:** Can hold instance state (non-final fields) and constructors; models an **"Is-a"** relationship; single inheritance only in Java.
@@ -49,7 +49,7 @@ Java is **strictly pass-by-value**:
 #### What is the `equals()` and `hashCode()` Contract?
 - If `a.equals(b)` is `true`, then `a.hashCode() == b.hashCode()` **must** be `true`.
 - If `a.hashCode() == b.hashCode()`, `a.equals(b)` does *not* have to be `true` (hash collision).
-- **Android Interview Trap:** Overriding `equals()` without overriding `hashCode()` breaks `HashMap`, `HashSet`, and `DiffUtil` hash-based lookups because two logically equal objects land in different hash buckets.
+- **Android Interview Trap:** Override `hashCode()` consistently with `equals()`. Otherwise `HashMap` and `HashSet` may miss equal keys. `DiffUtil` asks its callback to compare item identity and contents. It has no built-in hash lookup requirement.
 
 ---
 
@@ -59,12 +59,12 @@ Java is **strictly pass-by-value**:
 Once created, a `String`'s character/byte sequence cannot change. This guarantees thread safety without synchronization, allows safe caching in the **String Pool** (interning), prevents hashcode invalidation when used as `HashMap` keys, and protects sensitive parameters (URLs, file paths, class names) from mutation after validation.
 
 #### String vs `StringBuffer` vs `StringBuilder`
-- **`String`:** Immutable; repeated `+` concatenation in loops creates $O(n^2)$ transient copies.
-- **`StringBuilder`:** Mutable, unsynchronized, fastest — standard choice for single-threaded/local string building.
-- **`StringBuffer`:** Mutable, `synchronized` (legacy thread-safe alternative; slower due to lock overhead).
+- **`String`** is immutable. Appending one character at a time with `s += c` can copy a total of $O(n^2)$ characters across $n$ iterations.
+- **`StringBuilder`** is mutable and unsynchronized. Prefer it for local string construction.
+- **`StringBuffer`** synchronizes individual operations. Coordinate compound updates separately.
 
 #### String Pool & `intern()`
-String literals (`"android"`) live in the JVM/ART String Pool and share a single instance. `new String("android")` forces a separate heap object unless `.intern()` is called to return the pooled canonical reference.
+Equal string literals share a canonical instance. `new String("android")` creates a distinct instance. Calling `intern()` returns the canonical reference.
 
 ---
 
@@ -76,13 +76,13 @@ String literals (`"android"`) live in the JVM/ART String Pool and share a single
 
 #### `HashMap` vs `Hashtable` vs `ConcurrentHashMap`
 - **`HashMap`:** Non-synchronized, allows one `null` key and multiple `null` values.
-  - *Internals:* Stores entries in an array of buckets (`Node<K, V>`), default capacity 16, load factor `0.75`. In Java 8+, when a bucket's collision chain exceeds 8 entries (and table capacity $\ge 64$), it converts from a linked list to a balanced red-black tree, bounding worst-case lookup to $O(\log n)$ instead of $O(n)$.
-- **`Hashtable`:** Legacy synchronized map; locks the whole table on every call; disallows `null` keys/values. Replaced by **`ConcurrentHashMap`**.
+  - *Internals:* The default initial capacity is 16 and load factor is 0.75. In OpenJDK 21, inserting into a long bucket can convert it to a red-black tree once table capacity reaches 64. Lookup can still be linear for equal hashes without a usable key ordering. Android implementations can differ.
+- **`Hashtable`** is a legacy synchronized map that rejects null keys and values. Consider `ConcurrentHashMap` for concurrent access.
 
 #### `Set` Implementations
 - **`HashSet`:** Backed by `HashMap`; unique elements, **no ordering guarantee**.
 - **`LinkedHashSet`:** Preserves **insertion order** via a doubly-linked list across buckets.
-- **`TreeSet`:** Backed by `TreeMap` (Red-Black Tree); keeps unique elements **sorted** ($O(\log n)$ operations).
+- **`TreeSet`** uses a `TreeMap`. Elements comparing as zero count as duplicates. `add`, `remove` and `contains` take $O(\log n)$ comparisons.
 
 ---
 
@@ -90,13 +90,13 @@ String literals (`"android"`) live in the JVM/ART String Pool and share a single
 
 #### `Throwable` Hierarchy: `Error` vs Checked vs Unchecked
 - **`Error` (Unchecked):** Serious runtime/JVM failures not meant to be caught by normal app logic (e.g., `OutOfMemoryError`, `StackOverflowError`).
-- **Checked `Exception`:** Subclasses of `Exception` (excluding `RuntimeException`) verified at compile time (e.g., `IOException`). Callers must catch or declare `throws`.
+- **Checked exceptions** include `Exception` and its subclasses outside the `RuntimeException` hierarchy. Catch or declare checked exceptions such as `IOException` that can escape a method body.
 - **Unchecked `RuntimeException`:** Programming/state errors (e.g., `NullPointerException`, `IllegalStateException`).
 
 #### `final` vs `finally` vs `finalize()`
 - **`final`:** Modifier preventing variable reassignment, method overriding, or class inheritance.
 - **`finally`:** Block guaranteed to run after `try`/`catch` (unless the JVM/process exits abruptly) for cleanup.
-- **`finalize()`:** Legacy `Object` hook invoked non-deterministically by GC before reclamation. **Deprecated since Java 9** (causes GC delays and resurrection bugs). Use **`AutoCloseable` with `try-with-resources`** (supported on Android via D8/desugaring across modern APIs) or `java.lang.ref.Cleaner` (Java 9+ / API 33+).
+- **`finalize()`** is deprecated and marked for removal in Java 21. It may never run. Use `try`-with-resources for deterministic cleanup of `AutoCloseable` resources. Automatic `Cleaner` actions (Java 9+, Android API 33+) are a fallback with unspecified timing.
 
 ---
 
@@ -104,17 +104,17 @@ String literals (`"android"`) live in the JVM/ART String Pool and share a single
 
 #### Java Thread Lifecycle (`Thread.State`)
 Java defines six explicit states in `Thread.State` (note there is no separate `RUNNING` enum—both ready-to-run and executing threads are `RUNNABLE`):
-`NEW` $\rightarrow$ `RUNNABLE` $\leftrightarrow$ `BLOCKED` / `WAITING` / `TIMED_WAITING` $\rightarrow$ `TERMINATED`.
+A typical path is `NEW` → `RUNNABLE` → `TERMINATED`. A thread may also become `BLOCKED`, `WAITING` or `TIMED_WAITING` and resume execution.
 
 #### `wait()` vs `sleep()`
-- **`Object.wait()`:** Releases the monitor lock held on the target object and suspends until `notify()`/`notifyAll()` (must be called inside a `synchronized` block).
-- **`Thread.sleep(ms)`:** Pauses the current thread **without releasing any held locks**. Never call on Android's main thread (causes ANRs).
+- **`Object.wait()`** requires ownership of the target monitor. It releases only that monitor and reacquires it before returning or throwing `InterruptedException` after a wait. Check the condition in a `while` loop because wakeups can be spurious. Notification also requires ownership of that monitor.
+- **`Thread.sleep(ms)`** pauses the current thread without releasing held locks. Avoid sleeping on Android’s main thread because blocking can cause jank or an ANR.
 
 ---
 
 ### 7. Java–Kotlin Interop Basics
 
-- **Nullability Annotations:** Annotate Java public APIs with `@Nullable` and `@NonNull` (`androidx.annotation.*`). Without them, Kotlin treats Java return/parameter types as **platform types** (`String!`), bypassing compile-time null checks.
+- **Nullability annotations** such as `androidx.annotation.Nullable` and `NonNull` clarify Java contracts. Unannotated reference types generally appear as platform types (`String!`). Treating a null platform value as non-null can fail at runtime.
 - **SAM Conversions:** Single-Abstract-Method Java interfaces (`Runnable`, `View.OnClickListener`) can be implemented in Kotlin using concise lambda syntax (`view.setOnClickListener { ... }`).
 
 > Continue to [02. Core Java Cheat Sheet](./02_cheatsheet.md) or [Advanced Java & ART Internals](../Advanced/01_advanced_java.md).

@@ -7,7 +7,9 @@
 ## 🏗️ 1. Basics & Syntax
 
 ### Primitives
-| Type | Bytes | Range | Default |
+Defaults apply to fields and array elements. Local variables must be definitely assigned before use.
+
+| Type | Value width (bytes) | Range or precision | Default |
 | :--- | :---: | :--- | :---: |
 | `byte` | 1 | -128 to 127 | 0 |
 | `short` | 2 | -32,768 to 32,767 | 0 |
@@ -15,18 +17,17 @@
 | `long` | 8 | -2^63 to 2^63-1 | 0L |
 | `float` | 4 | ~7 decimal digits | 0.0f |
 | `double`| 8 | ~15 decimal digits | 0.0d |
-| `char` | 2 | Unicode 0 to 65,535 | '\u0000' |
-| `boolean`| 1* | true / false | false |
-*(Size depends on JVM implementation)*
+| `char` | 2 | UTF-16 code unit, 0 to 65,535 | `'\u0000'` |
+| `boolean` | Unspecified | true / false | false |
 
 ### Wrapper Classes (Auto-boxing/Unboxing)
 *   `Integer`, `Double`, `Boolean` etc. are Objects.
-*   **Comparison**: Always use `.equals()` for wrappers. `==` compares references (addresses), though caching for small Integers (-128 to 127) exists.
+*   For two `Integer` references, `==` tests identity. Use `java.util.Objects.equals(a, b)` for null-safe value comparison where available. Comparing an `Integer` with an `int` unboxes it, which fails for null.
 
 ### String Immutability
 *   `String` is **immutable**. Modifications create new objects.
-*   **StringBuilder**: Mutable, not thread-safe (Fast).
-*   **StringBuffer**: Mutable, thread-safe (Slow).
+*   `StringBuilder` is mutable and unsynchronized.
+*   `StringBuffer` synchronizes individual operations.
 *   **String Pool**: Literals (`"Hello"`) are cached. `new String("Hello")` forces new heap object.
 
 ---
@@ -34,17 +35,19 @@
 ## 🧬 2. Object Oriented Programming (OOP)
 
 ### Access Modifiers
+For members of an accessible class, the subclass column assumes another package. There, a subclass accessing a protected instance member through an expression must use a receiver typed as that subclass or a subtype. Private access also extends across nested classes in the same top-level declaration.
+
 | Modifier | Class | Package | Subclass | World |
 | :--- | :---: | :---: | :---: | :---: |
 | `public` | ✅ | ✅ | ✅ | ✅ |
 | `protected`| ✅ | ✅ | ✅ | ❌ |
-| `default` | ✅ | ✅ | ❌ | ❌ |
+| Package-private (no modifier) | ✅ | ✅ | ❌ | ❌ |
 | `private` | ✅ | ❌ | ❌ | ❌ |
 
 ### Keywords
-*   **`static`**: Belongs to class, not instance. `static` methods cannot access non-static members.
+*   A `static` method belongs to the class. It can access instance members through an explicit receiver.
 *   **`final`**:
-    *   *Variable*: Constant (cannot reassign reference).
+    *   A variable can be assigned only once. A referenced object may still change.
     *   *Method*: Cannot be overridden.
     *   *Class*: Cannot be subclassed (e.g., `String`).
 *   **`abstract`**: Class cannot be instantiated. Can have abstract (no body) and concrete methods.
@@ -52,20 +55,22 @@
 
 ### Polymorphism
 *   **Overloading** (Compile-time): Same method name, different parameters.
-*   **Overriding** (Runtime): Same signature in subclass. Use `@Override`.
+*   **Overriding** allows a subclass to specialize an inherited instance method with a compatible signature and return type. Use `@Override`.
 
 ---
 
 ## 📦 3. Collections Framework (Big O)
 
+Assume constant-time key comparisons and hashing. List removal below searches by value. For maps, Add means `put` and Contains means `containsKey`. Hash collection costs assume well-distributed hashes and amortize resizing.
+
 | Interface | Implementation | Get | Add | Contains | Remove | Notes |
 | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
 | **List** | `ArrayList` | O(1) | O(1)* | O(n) | O(n) | Amortized O(1) append (resize is O(n)); positional `add(idx, val)` is O(n). |
-| | `LinkedList` | O(n) | O(1) | O(n) | O(1) | Doubly linked. O(1) at known ends/iterators; high per-node memory overhead. |
-| **Set** | `HashSet` | - | O(1)* | O(1)* | O(1)* | Unordered. Amortized O(1); worst-case O(log n) in Java 8+ treeified buckets. |
+| | `LinkedList` | O(n) | O(1) | O(n) | O(n) | Append at the tail. Unlinking at a known end or positioned iterator takes O(1). |
+| **Set** | `HashSet` | - | O(1)* | O(1)* | O(1)* | No iteration order guarantee. Collisions can cause linear searches. |
 | | `TreeSet` | - | O(log n) | O(log n) | O(log n) | Sorted (Red-Black Tree). |
 | | `LinkedHashSet` | - | O(1)* | O(1)* | O(1)* | Insertion order preserved. |
-| **Map** | `HashMap` | O(1)* | O(1)* | O(1)* | O(1)* | Amortized O(1); worst-case O(log n) with Java 8+ tree bins on hash collisions. |
+| **Map** | `HashMap` | O(1)* | O(1)* | O(1)* | O(1)* | A lookup can still take O(n) in a tree bin. |
 | | `TreeMap` | O(log n) | O(log n) | O(log n) | O(log n) | Sorted by Key. |
 | | `LinkedHashMap` | O(1)* | O(1)* | O(1)* | O(1)* | Order preserved (Insert or Access — useful for `LruCache`). |
 
@@ -83,32 +88,32 @@
 *   **`implements Callable<T>`**: Like Runnable but returns result/throws Exception.
 
 ### Synchronization
-*   **`synchronized` method**: Locks the instance (`this`).
-*   **`synchronized` block**: Locks specific object. Better performance scope.
+*   A `synchronized` instance method locks `this`.
+*   A `synchronized` block locks the specified object for the block.
 *   **`static synchronized`**: Locks the `Class` object (Global lock for class).
 
 ### Volatile
-*   Guarantees variable visibility across threads (reads directly from main memory, skips CPU cache).
-*   Does **NOT** guarantee atomicity (e.g., `count++` is not safe).
+*   A volatile write happens-before every subsequent read of the same variable in synchronization order.
+*   Individual volatile reads and writes are atomic. Compound updates such as `count++` still need coordination.
 
 ### ExecutorService
-*   `FixedThreadPool(n)`: Reuses n threads.
-*   `CachedThreadPool()`: Creates new threads as needed, kills idle ones.
-*   `SingleThreadExecutor()`: Sequential execution.
+*   `Executors.newFixedThreadPool(n)` reuses up to `n` workers.
+*   `Executors.newCachedThreadPool()` reuses idle threads and creates more as needed.
+*   `Executors.newSingleThreadExecutor()` executes tasks sequentially.
 
 ---
 
 ## 🌊 5. Java 8+ Features
 
 ### Functional Interfaces
-An interface with exactly one abstract method.
+A non-sealed interface with one logical abstract method after combining override-equivalent declarations and excluding methods matching public instance methods of `Object`.
 *   `Predicate<T>`: `T -> boolean` (e.g., filter).
 *   `Consumer<T>`: `T -> void` (e.g., forEach).
 *   `Function<T, R>`: `T -> R` (e.g., map).
 *   `Supplier<T>`: `() -> T` (e.g., factories).
 
 ### Streams API
-Sequence of elements supporting sequential/parallel operations.
+This method excerpt assumes a `List<User> users` with non-null elements, accessible integer `age` fields and non-null `String` results from `getName()`. Import `java.util.List` and `java.util.stream.Collectors`. Streams and Optional require platform support or compatible core library desugaring.
 ```java
 List<String> names = users.stream()           // Source
     .filter(u -> u.age > 18)                  // Intermediate (Lazy)
@@ -120,11 +125,11 @@ List<String> names = users.stream()           // Source
 *   **Terminal**: `collect`, `forEach`, `reduce`, `count`, `anyMatch`, `findFirst`.
 
 ### Optional
-Avoids `NullPointerException`.
+`java.util.Optional` represents a present value or absence. This excerpt assumes a nullable `String name` and an import of `java.util.Optional`.
 ```java
 Optional<String> optionalName = Optional.ofNullable(name);
 String safeName = optionalName.orElse("Unknown");
-optionalName.ifPresent(n -> print(n));
+optionalName.ifPresent(System.out::println);
 ```
 
 ---
@@ -133,14 +138,10 @@ optionalName.ifPresent(n -> print(n));
 
 ### Stack vs Heap & Class Metadata
 *   **Stack:** Stores method frames, local primitives, and *references* to objects. Thread-private.
-*   **Heap:** Stores all object instances and arrays (shared across threads; garbage collected). Static fields hold references to Heap objects, while class metadata lives in **Metaspace** (JVM) or ART dex/class runtime structures (Android).
+*   **Heap:** The JVM allocates objects and arrays on the shared heap. Static fields can hold primitive values or references. The JVM specification describes a method area for class metadata. Physical layout depends on the runtime.
 
 ### Garbage Collection Roots
-Objects reachable from:
-1.  Local variables in Active Stack Frames.
-2.  Static variables.
-3.  Active Threads.
-4.  JNI References.
+Examples of strong paths that can keep objects alive include live local references in active frames, static references of reachable classes and strong JNI local or global references. Weak JNI global references do not keep their targets alive.
 
 ---
 
@@ -152,9 +153,9 @@ Objects reachable from:
 *   `T`: Type
 
 ### Wildcards
-*   **`List<?>`**: Unbounded. Read-only (mostly).
-*   **`List<? extends Number>`**: Upper Bounded. Can hold Number, Integer, Double. **Producer** (Get data). Cannot add (except null).
-*   **`List<? super Integer>`**: Lower Bounded. Can hold Integer, Number, Object. **Consumer** (Add data).
+*   `List<?>` has an unknown element type. Read as `Object`. A mutable list can still be cleared.
+*   `List<? extends Number>` produces values readable as `Number`. The element type could be `Double`, so adding an arbitrary `Integer` is unsafe.
+*   `List<? super Integer>` accepts `Integer` if insertion is supported. Read as `Object` because the list could be a `List<Object>`.
 > **PECS**: Producer Extends, Consumer Super.
 
 ---
@@ -181,6 +182,7 @@ public class Singleton {
 ```
 
 ### Try-with-Resources (AutoCloseable)
+This method excerpt assumes `java.io.*` imports, a `String path` parameter, a `String` return type and `throws IOException`. The result can be null for an empty file.
 ```java
 // Automatically closes stream (even if exception occurs)
 try (BufferedReader br = new BufferedReader(new FileReader(path))) {
@@ -193,10 +195,10 @@ try (BufferedReader br = new BufferedReader(new FileReader(path))) {
 ## 🤖 9. Android Compatibility & Kotlin Interop Quick Reference
 
 ### Core Library Desugaring (D8 / AGP)
-*   Enables Java 8+ APIs (`java.time.*`, `Optional`, `Streams`, `CompletableFuture`) on Android devices running older API levels via `isCoreLibraryDesugaringEnabled = true` (Kotlin DSL) and `com.android.tools:desugar_jdk_libs`.
+*   Enable `isCoreLibraryDesugaringEnabled = true` in Kotlin DSL and add a compatible `com.android.tools:desugar_jdk_libs` dependency for supported APIs such as `Optional`, streams and parts of `java.time`. Check the [support table](https://developer.android.com/studio/write/java11-default-support-table) for individual members. `CompletableFuture` starts at Android API 24 and is absent from that default table.
 
 ### Essential Kotlin–Java Interop Annotations
 *   `@JvmOverloads`: Generates Java overloaded methods for Kotlin functions/constructors with default parameter values.
 *   `@JvmStatic`: Exposes `companion object` / `object` methods as true static methods to Java callers.
 *   `@JvmField`: Exposes a Kotlin property directly as a Java field without generating getter/setter methods.
-*   `@Throws(IOException::class)`: Declares checked exceptions in bytecode so Java callers can catch them (mandatory for Java interop since Kotlin has no checked exceptions).
+*   `@Throws(IOException::class)` declares `IOException` in the JVM signature when Java callers should handle or declare that checked exception.

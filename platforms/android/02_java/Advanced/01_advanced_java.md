@@ -25,47 +25,47 @@
 ### Atomicity, Visibility & Ordering (`happens-before`)
 The Java Memory Model defines the rules governing how threads observe writes to shared memory across CPU cores and compiler/CPU instruction reorderings:
 - **Atomicity:** Operations that complete indivisibly (e.g., reading/writing an `int` or object reference is atomic; `count++` is read-modify-write and **not** atomic).
-- **Visibility & Ordering (`volatile`):** `volatile` inserts memory barriers that prevent instruction reordering around the read/write and establish a **`happens-before`** relationship—any write to a `volatile` variable happens-before every subsequent read of that variable by another thread. It does **not** make compound operations like `count++` atomic; use `AtomicInteger` or `synchronized` for that.
+- **Visibility and ordering** follow the Java Memory Model. A write to a volatile field happens-before every subsequent read of that field in synchronization order. Use `AtomicInteger` or synchronization for compound operations such as increment.
 
 ### `WeakReference` vs `SoftReference` vs `PhantomReference`
 - **Strong Reference:** Never collected while reachable from a GC Root.
-- **`WeakReference`:** Reclaimed on the **next GC cycle** once no strong references remain. Useful for avoiding Context/Listener leaks when an external owner holds the strong reference.
-- **`SoftReference`:** Reclaimed when memory pressure increases. **Android Warning:** Android ART/Dalvik reclaims `SoftReference`s aggressively to preserve app heap headroom; official Android guidance explicitly recommends **`android.util.LruCache`** (backed by strong references with a deterministic byte-size limit) instead of `SoftReference` for image/data caching.
-- **`PhantomReference`:** Enqueued into a `ReferenceQueue` *after* the object is finalized/reclaimed (`get()` always returns `null`), used for deterministic native resource cleanup.
+- A `WeakReference` is cleared when the collector determines its target is weakly reachable. Keep a strong reference elsewhere for as long as a listener is required.
+- A `SoftReference` may be cleared at the collector’s discretion in response to memory demand. For predictable cache limits, `android.util.LruCache` holds strong references and counts entries by default. Override `sizeOf` to measure bytes.
+- A `PhantomReference` registered with a queue enables notification when the collector determines phantom reachability. `get()` always returns `null`. Use explicit cleanup for resources that must be released promptly.
 
 ---
 
 ## 2. Concurrency, Thread Pools & Synchronization
 
 ### `volatile` vs `synchronized` vs `ReentrantLock` / Atomics
-- **`volatile`:** Visibility and ordering only; lock-free.
+- **`volatile`** provides visibility and ordering for individual accesses. It does not provide mutual exclusion.
 - **`synchronized`:** Mutual exclusion + visibility + ordering via intrinsic object monitors; reentrant.
-- **`ReentrantLock`:** Explicit lock supporting `tryLock(timeout)` (critical for deadlock avoidance), fairness policies, interruptible locking (`lockInterruptibly()`), and multiple `Condition` queues.
-- **`Atomic*` (`AtomicInteger`, `AtomicReference`):** Lock-free Compare-And-Swap (CAS) CPU instructions; ideal for counters and single-reference state swaps.
+- **`ReentrantLock`** supports `tryLock(long timeout, TimeUnit unit)`, optional fairness, interruptible locking and multiple condition queues.
+- **`AtomicInteger` and `AtomicReference`** support atomic updates of one variable, including `compareAndSet`. Implementation details depend on the platform.
 - **Coordination Primitives:** `CountDownLatch` (one-shot barrier), `CyclicBarrier` (reusable barrier), `Semaphore` (bounding concurrent access permits).
 
 ### `ThreadPoolExecutor` Internals (vs `Thread` & `Executors`)
-- Creating raw `Thread` objects incurs OS thread allocation and stack memory overhead (stack sizes vary by ABI and OS/ART configuration).
+- Starting a dedicated platform thread per task adds scheduling and stack costs. A pool reuses workers.
 - `ThreadPoolExecutor(corePoolSize, maximumPoolSize, keepAliveTime, unit, workQueue, handler)` manages worker reuse:
-  1. New tasks spawn threads up to `corePoolSize`.
-  2. Additional tasks are queued in `workQueue`.
-  3. Only when `workQueue` is full do threads scale up to `maximumPoolSize`.
-  4. Beyond `maximumPoolSize`, `RejectedExecutionHandler` runs (`AbortPolicy`, `CallerRunsPolicy`, etc.).
-- **Android Interview Trap:** `Executors.newFixedThreadPool()` uses an unbounded `LinkedBlockingQueue` (risks OOM under bursty producers), and `Executors.newCachedThreadPool()` uses `Integer.MAX_VALUE` max threads (risks thread/OOM exhaustion). Prefer bounded pools or **Kotlin Coroutines** (`Dispatchers.IO` / `Default`).
+  1. While running with fewer than `corePoolSize` workers, the pool tries to start a worker for the task.
+  2. Otherwise it tries to queue the task. An unbounded queue normally prevents growth beyond the core size.
+  3. If the queue refuses the task, the pool tries to add a worker up to `maximumPoolSize`.
+  4. The rejection handler handles submissions after shutdown or when neither queueing nor adding a worker succeeds.
+- **Android Interview Trap:** `Executors.newFixedThreadPool(n)` uses an unbounded queue. `Executors.newCachedThreadPool()` can create many threads under load. Bound queued work and concurrency, and decide how callers handle rejection.
 
 ### Deadlocks & Prevention
-Deadlock occurs when four Coffman conditions hold simultaneously (Mutual Exclusion, Hold and Wait, No Preemption, Circular Wait). Prevent deadlocks by enforcing a **global lock acquisition order** or using `ReentrantLock.tryLock(timeout)` to back off safely.
+For nested locks, enforce a consistent global acquisition order to prevent circular wait. If using `tryLock(long timeout, TimeUnit unit)`, handle timeout and interruption. Release locks already acquired in `finally` before retrying.
 
 ### `CompletableFuture` on Android
-Introduced in Java 8 (available on Android API 24+ or via core library desugaring). Supports non-blocking composition (`thenApply`, `thenCompose`, `allOf`), though modern Android codebases strongly prefer **Kotlin Coroutines** for structured cancellation and lifecycle integration.
+Java 8 introduced `CompletableFuture`. Android provides it from API 24. Check individual method levels and the [default desugaring table](https://developer.android.com/studio/write/java11-default-support-table), which does not list this class. Compose stages with `thenApply` and `thenCompose` or coordinate completion with `allOf`. Non-async callbacks can execute on the completing thread.
 
 ---
 
 ## 3. Generics, Type Erasure & Reflection
 
 ### Type Erasure & Bridge Methods
-- Java generics are a **compile-time** feature: the compiler erases type parameters (`List<String>` and `List<Integer>` both become raw `List` in bytecode) and inserts casts where needed, plus synthetic **bridge methods** when overriding parameterized signatures.
-- **Consequences:** You cannot inspect `T` at runtime (`new T()`, `x instanceof T`, `T.class`), which is why JSON libraries require `Class<T>` / `TypeToken<T>` and why Kotlin introduced `inline fun <reified T>`.
+- The erasures of `List<String>` and `List<Integer>` are both `List`. A type variable erases to its leftmost bound. Compilers can insert casts and bridge methods to preserve overriding behavior.
+- An ordinary list instance does not expose its element type through `getClass()`. Generic signatures on declarations can still carry type information. Pass an explicit type token when a library requires the type at runtime.
 - **PECS (`? extends T` / `? super T`):** Remember *Producer Extends, Consumer Super* (see [Core Java Cheat Sheet](../Core/02_cheatsheet.md#wildcards)).
 
 ### Reflection & Dynamic Proxies (`Proxy.newProxyInstance`)
@@ -79,7 +79,7 @@ Introduced in Java 8 (available on Android API 24+ or via core library desugarin
 ### Android ClassLoaders
 - **`BootClassLoader`:** Loads core Android/Java framework classes.
 - **`PathClassLoader`:** Loads classes from the installed APK's `.dex` files.
-- **`DexClassLoader`:** Historically loaded `.dex`/`.apk`/`.jar` files from external paths (note: Android 14+ enforces `READ_ONLY` restrictions on dynamically loaded code via `SecurityException`).
+- **`DexClassLoader`** can load code dynamically. On Android 14 or later, apps targeting API 34 or higher must mark dynamically loaded files read-only. For new files, mark them read-only after opening and before writing content. Avoid dynamic loading when possible.
 
 ### Standard JVM vs Android Runtime (ART)
 
@@ -88,12 +88,12 @@ Introduced in Java 8 (available on Android API 24+ or via core library desugarin
 | **Bytecode Format** | Stack-based `.class` files (one per class) | Register-based `.dex` files (consolidated string/method pools via **D8**) |
 | **Compilation** | Interpreter + Tiered C1/C2 JIT | **Hybrid Interpreter + JIT + Profile-Guided AOT (`dex2oat`) + Baseline/Cloud Profiles** |
 | **Shrinking / Optimization** | Typically minimal or Graal native | **R8** (tree shaking, minification, obfuscation, desugaring, class merging) |
-| **Garbage Collector** | G1 / ZGC / Shenandoah | **Generational Concurrent Copying (CC) / Concurrent Mark-Compact (CMC)** (Android 10–14+) |
+| **Garbage Collector** | G1 / ZGC / Shenandoah | ART’s concurrent copying collector supports generational collection from Android 10. The active collector depends on runtime configuration. |
 
 ### Desugaring & Android Compatibility
 When your `minSdk` is lower than the Android API level that introduced a Java language or library feature:
 - **Language desugaring (automatic in D8/R8):** Lambdas, method references, `try-with-resources`, default/static interface methods are transformed into compatible bytecode automatically.
-- **API desugaring (`coreLibraryDesugaringEnabled = true`):** Backports standard library APIs like `java.time.*`, `java.util.Optional`, `java.util.stream.*`, and `ConcurrentHashMap` fixes to older Android versions.
+- **Core library desugaring** requires enabling the feature and adding a compatible `desugar_jdk_libs` dependency. Check the supported API list for the chosen version. Coverage includes streams, `Optional` and parts of `java.time`.
 
 *(For a deeper dive into ART PGO, Generational GC, and Binder IPC, see [Android Binder IPC & ART Runtime Internals](../../../../engineering/growth-and-internals/04_Android_Binder_IPC_and_ART_Internals.md).)*
 
@@ -103,19 +103,19 @@ When your `minSdk` is lower than the Android API level that introduced a Java la
 
 | Interop Topic | Behavior & Pitfall | Production Fix |
 | :--- | :--- | :--- |
-| **Platform Types (`T!`)** | Unannotated Java types have unknown nullability in Kotlin; assigning `null` to a non-null Kotlin `val` crashes at runtime | Annotate Java APIs with `@Nullable` / `@NonNull`, or validate immediately at the Kotlin boundary |
-| **SAM Conversions** | Kotlin converts single-method Java interfaces to lambdas automatically (`Runnable { ... }`) | For Kotlin interfaces, declare `fun interface` to get SAM support |
-| **Checked Exceptions** | Kotlin treats all exceptions as unchecked; Java callers won't see `throws` unless annotated | Add `@Throws(IOException::class)` on Kotlin methods called from Java |
-| **Default Arguments & Companions** | Java doesn't see Kotlin default parameters or `companion object` methods as static | Add `@JvmOverloads`, `@JvmStatic`, and `@JvmField` on shared Java/Kotlin boundaries |
+| **Platform types (`T!`)** | A Java platform value may be null. Assigning it to a non-null Kotlin variable can fail at runtime. | Annotate Java reference types or accept a nullable Kotlin type and handle absence. |
+| **SAM conversions** | Kotlin can adapt a lambda to a Java functional interface, as in `Runnable { ... }`. | Use `fun interface` for Kotlin interfaces intended for SAM conversion. |
+| **Checked exceptions** | Kotlin does not enforce checked exceptions. | Use `@Throws(IOException::class)` to expose that checked exception to Java callers when appropriate. |
+| **Default arguments and companions** | Java callers normally supply all arguments and access companion functions via `Companion`. | Use `@JvmOverloads` for overloads, `@JvmStatic` for static methods or `@JvmField` for eligible properties. |
 | **Java-to-Kotlin Migration** | Auto-converting Java files often leaves `!!`, mutable `var`s, and `Companion` bloat | Convert `!!` to safe handling/domain defaults, replace `Thread`/`AsyncTask` with Coroutines, and replace static helpers with top-level functions |
 
 ---
 
 ## 6. Practical Android Interview Scenarios
 
-1. **Why did `ConcurrentModificationException` or an infinite loop happen in a `HashMap` accessed from two threads?**
-   `HashMap` is not thread-safe; concurrent structural modifications without synchronization corrupt iteration/buckets (on older JVMs, resizing cycles could even spin CPU at 100%). Use `ConcurrentHashMap` or confine access to a single thread/coroutine lock.
+1. **Does `ConcurrentModificationException` prove two threads accessed a `HashMap`?**
+   No. Even one thread can invalidate an iterator by modifying the map structurally outside the iterator. Detection is best effort. For shared mutable access, use `ConcurrentHashMap` or consistently synchronize access, including iteration.
 2. **Why is `AsyncTask` deprecated and how should legacy Java `AsyncTask` code be migrated?**
-   `AsyncTask` (deprecated in API 30) leaked enclosing `Activity` references via implicit inner-class `this`, ignored configuration changes, and serialized tasks on a single background executor by default. Migrate to **`ViewModel` + Kotlin Coroutines** (or `ExecutorService` + `Handler` / `ListenableFuture` in pure Java).
+   `AsyncTask` (deprecated in API 30) can retain an Activity through a non-static inner class and deliver stale results after configuration changes. Default execution has been serial since Android 3.0. Use a `ViewModel` with lifecycle-aware observation and an appropriate executor or coroutine scope.
 3. **Why does R8 break Gson/Reflection-based Java models in release builds?**
-   R8 renames/removes fields and constructors unless referenced directly or kept via `@Keep` / ProGuard rules. Prefer compile-time codegen (Kotlinx Serialization or Moshi `codegen`) over reflection.
+   R8 can rename or remove members accessed only through reflection. Check library consumer rules and add narrowly scoped keep rules for required names and members. Generated adapters can reduce reliance on reflection.

@@ -37,12 +37,11 @@ suspend fun getUserProfile(): UserProfile
 
 **3. Cacheable:**
 ```kotlin
-// Responses indicate if they can be cached
-@Headers("Cache-Control: max-age=3600")
+// Server responses carry Cache-Control headers governing HTTP caching;
+// client @Headers sets an outgoing request directive (e.g., max-stale / only-if-cached)
+@Headers("Cache-Control: max-stale=3600")
 @GET("users")
 suspend fun getUsers(): List<User>
-
-// Client can cache for 1 hour
 ```
 
 **4. Uniform Interface:**
@@ -143,6 +142,6 @@ viewModel.updateProfile(UserProfileUpdate(bio = "New bio"))
 |---------|-----|-------|
 | **Updates** | Full replacement | Partial update |
 | **Fields** | All required | Only changed |
-| **Idempotent** | Yes | Yes |
+| **Idempotent** | Yes | No *(unless patch semantics are designed to be idempotent)* |
 | **Bandwidth** | More data | Less data |
 | **Use case** | Complete update | Small changes |

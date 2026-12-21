@@ -17,19 +17,18 @@ val client = OkHttpClient.Builder()
 
 class CacheInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        val request = chain.request()
+        val response = chain.proceed(chain.request())
 
-        // Add cache control headers
-        val newRequest = request.newBuilder()
+        // Override/set Cache-Control on the response (only do this for public GET endpoints when safe)
+        return response.newBuilder()
+            .removeHeader("Pragma")
             .header("Cache-Control", "public, max-age=3600")
             .build()
-
-        return chain.proceed(newRequest)
     }
 }
 
-// Retrofit with cache
-@Headers("Cache-Control: max-age=3600") // Cache for 1 hour
+// Retrofit @Headers sets an outgoing request Cache-Control directive (server controls response headers)
+@Headers("Cache-Control: max-stale=3600")
 @GET("users")
 suspend fun getUsers(): List<User>
 ```
@@ -81,6 +80,8 @@ class UserPagingSource(
                 prevKey = if (page == 1) null else page - 1,
                 nextKey = if (response.data.isEmpty()) null else page + 1
             )
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             LoadResult.Error(e)
         }
@@ -102,6 +103,7 @@ class UserRepository @Inject constructor(
         return Pager(
             config = PagingConfig(
                 pageSize = 20,
+                initialLoadSize = 20, // Match pageSize so page-numbered APIs align on page 2+
                 enablePlaceholders = false,
                 prefetchDistance = 3
             ),
@@ -156,7 +158,7 @@ fun UserAvatar(avatarUrl: String) {
             .crossfade(true)
             .memoryCachePolicy(CachePolicy.ENABLED)
             .diskCachePolicy(CachePolicy.ENABLED)
-            .size(Size.ORIGINAL) // or specific size
+            // Omit Size.ORIGINAL so Coil downsamples to 48.dp automatically
             .build(),
         contentDescription = "Avatar",
         modifier = Modifier.size(48.dp)
@@ -191,14 +193,9 @@ val users = apiService.getUsersBatch(listOf(1, 2, 3))
 
 **6. Compression:**
 ```kotlin
-val client = OkHttpClient.Builder()
-    .addInterceptor { chain ->
-        val request = chain.request().newBuilder()
-            .header("Accept-Encoding", "gzip")
-            .build()
-        chain.proceed(request)
-    }
-    .build()
+// OkHttp automatically adds "Accept-Encoding: gzip" and decompresses responses transparently!
+// Note: Setting Accept-Encoding manually disables OkHttp's automatic decompression unless you wrap the body with GzipSource.
+val client = OkHttpClient.Builder().build()
 ```
 
 **7. Connection Pooling:**

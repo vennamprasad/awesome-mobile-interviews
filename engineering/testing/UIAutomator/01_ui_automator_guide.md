@@ -32,12 +32,11 @@ UI Automator is a testing framework provided by Google that lets you verify the 
 ### Q3. How do you identify elements?
 
 **Answer:**
-UI Automator uses **`UiSelector`** to query the hierarchy.
-Common selectors:
-- `text("Home")`
-- `resourceId("com.example:id/btn_submit")`
-- `className("android.widget.Button")`
-- `description("Content Description")`
+Modern `androidx.test.uiautomator` tests prefer **`By` (`BySelector`)** + **`UiObject2`** (legacy code uses `UiSelector` + `UiObject` + `UiScrollable`):
+- `By.text("Home")`
+- `By.res("com.example:id/btn_submit")`
+- `By.clazz("android.widget.Button")`
+- `By.desc("Content Description")`
 
 ### Q4. Example Test Code?
 
@@ -49,11 +48,13 @@ UiDevice device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentatio
 // 2. Press Home button
 device.pressHome();
 
-// 3. Find an App icon by text and click
-UiObject allAppsButton = device.findObject(new UiSelector().description("Apps"));
-allAppsButton.click();
+// 3. Find an App icon by content description and click
+UiObject2 allAppsButton = device.findObject(By.desc("Apps"));
+if (allAppsButton != null) {
+    allAppsButton.click();
+}
 
-// 4. Scroll to find Settings
+// 4. Legacy UiScrollable equivalent when scrolling container children:
 UiScrollable appViews = new UiScrollable(new UiSelector().scrollable(true));
 appViews.scrollIntoView(new UiSelector().text("Settings"));
 ```

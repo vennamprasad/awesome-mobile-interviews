@@ -150,10 +150,9 @@ class PostRepository @Inject constructor(
 ) {
     fun getPosts(forceRefresh: Boolean = false): Flow<List<Post>> = flow {
         // Emit cached data first (instant UI)
-        database.getAllPosts().first().let { cached ->
-            if (cached.isNotEmpty()) {
-                emit(cached.map { it.toDomain() })
-            }
+        val cached = database.getAllPosts().first()
+        if (cached.isNotEmpty()) {
+            emit(cached.map { it.toDomain() })
         }
 
         // Fetch fresh data if needed
@@ -162,6 +161,8 @@ class PostRepository @Inject constructor(
                 val fresh = apiService.getPosts()
                 database.insertAll(fresh.map { it.toEntity() })
                 emit(fresh.map { it.toDomain() })  // Emit fresh data
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 // Use cache on error
                 if (cached.isEmpty()) throw e
@@ -294,7 +295,8 @@ Best for: Offline-first apps, high write frequency
 class MessageRepository @Inject constructor(
     private val apiService: ApiService,
     private val messageDao: MessageDao,
-    private val syncManager: SyncManager
+    private val syncManager: SyncManager,
+    private val appScope: CoroutineScope
 ) {
     suspend fun sendMessage(message: Message): Result<Message> {
         // 1. Save locally immediately
@@ -305,12 +307,14 @@ class MessageRepository @Inject constructor(
         )
         messageDao.insert(localMessage)
 
-        // 2. Return success immediately (optimistic)
-        viewModelScope.launch {
+        // 2. Return success immediately (optimistic); for guaranteed delivery across process death, enqueue via WorkManager
+        appScope.launch {
             // 3. Sync to server in background
             try {
                 val serverMessage = apiService.sendMessage(localMessage)
                 messageDao.update(serverMessage.copy(status = MessageStatus.SENT))
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 messageDao.update(localMessage.copy(status = MessageStatus.FAILED))
                 syncManager.scheduleRetry(localMessage.id)
@@ -387,7 +391,8 @@ class FeedRepository @Inject constructor(
 class CacheManager @Inject constructor(
     private val postDao: PostDao,
     private val userDao: UserDao,
-    private val memoryCache: MemoryCache
+    private val memoryCache: MemoryCache<String, User>,
+    private val appScope: CoroutineScope
 ) {
     // 1. Time-based invalidation
     suspend fun clearExpiredCache() {
@@ -397,8 +402,8 @@ class CacheManager @Inject constructor(
 
     // 2. Event-based invalidation
     fun invalidateUser(userId: String) {
-        memoryCache.remove("user_$userId")
-        viewModelScope.launch {
+        memoryCache.remove(userId)
+        appScope.launch {
             userDao.delete(userId)
         }
     }
@@ -432,34 +437,37 @@ class CacheManager @Inject constructor(
 class CacheMetrics @Inject constructor(
     private val analytics: Analytics
 ) {
-    private var cacheHits = 0
-    private var cacheMisses = 0
+    private val cacheHits = AtomicInteger(0)
+    private val cacheMisses = AtomicInteger(0)
 
     fun recordCacheHit(cacheType: String) {
-        cacheHits++
+        cacheHits.incrementAndGet()
         analytics.logEvent("cache_hit") {
             param("cache_type", cacheType)
         }
     }
 
     fun recordCacheMiss(cacheType: String) {
-        cacheMisses++
+        cacheMisses.incrementAndGet()
         analytics.logEvent("cache_miss") {
             param("cache_type", cacheType)
         }
     }
 
     fun getCacheHitRate(): Float {
-        val total = cacheHits + cacheMisses
-        return if (total > 0) cacheHits.toFloat() / total else 0f
+        val hits = cacheHits.get()
+        val total = hits + cacheMisses.get()
+        return if (total > 0) hits.toFloat() / total else 0f
     }
 
     fun reportMetrics() {
+        val hits = cacheHits.get()
+        val misses = cacheMisses.get()
         val hitRate = getCacheHitRate()
         analytics.logEvent("cache_metrics") {
             param("hit_rate", hitRate)
-            param("total_hits", cacheHits)
-            param("total_misses", cacheMisses)
+            param("total_hits", hits)
+            param("total_misses", misses)
         }
 
         // Alert if hit rate is low

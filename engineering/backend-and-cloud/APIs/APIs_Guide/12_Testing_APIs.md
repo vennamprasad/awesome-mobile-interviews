@@ -36,8 +36,8 @@ class UserRepositoryTest {
         // Given
         val mockResponse = """
             [
-                {"id": 1, "name": "John Doe", "email": "john@example.com"},
-                {"id": 2, "name": "Jane Doe", "email": "jane@example.com"}
+                {"id": 1, "name": "John Doe", "email": "john@example.com", "created_at": ""},
+                {"id": 2, "name": "Jane Doe", "email": "jane@example.com", "created_at": ""}
             ]
         """.trimIndent()
 
@@ -97,8 +97,9 @@ class UserRepositoryTest {
 }
 ```
 
-**2. Testing with Fake Repository:**
+**2. Testing with Fake Repository (Assuming a `UserRepository` Interface):**
 ```kotlin
+// Extract interface UserRepository implemented by UserRepositoryImpl
 class FakeUserRepository : UserRepository {
     private val users = mutableListOf<User>()
     var shouldReturnError = false
@@ -130,6 +131,9 @@ class FakeUserRepository : UserRepository {
 
 // ViewModel test
 class UserViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
 
     private lateinit var fakeRepository: FakeUserRepository
     private lateinit var viewModel: UserViewModel
@@ -176,7 +180,7 @@ class UserViewModelTest {
 class UserApiIntegrationTest {
 
     @get:Rule
-    val instantTaskExecutorRule = InstantTaskExecutorRule()
+    val mainDispatcherRule = MainDispatcherRule()
 
     private lateinit var apiService: ApiService
 

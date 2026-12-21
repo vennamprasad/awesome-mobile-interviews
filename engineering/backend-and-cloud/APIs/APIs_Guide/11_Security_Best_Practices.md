@@ -45,12 +45,13 @@ Log.d("API", "Token: $token")
 Log.d("API", "Password: $password")
 
 //  Good - Remove in production
-class DebugLoggingInterceptor : HttpLoggingInterceptor() {
-    init {
+// Configure HttpLoggingInterceptor directly (it is a final Kotlin class)
+fun createLoggingInterceptor(): HttpLoggingInterceptor {
+    return HttpLoggingInterceptor().apply {
         level = if (BuildConfig.DEBUG) {
-            Level.BODY
+            HttpLoggingInterceptor.Level.BODY
         } else {
-            Level.NONE
+            HttpLoggingInterceptor.Level.NONE
         }
 
         // Redact sensitive headers
@@ -141,24 +142,31 @@ class RateLimitInterceptor(
     private val windowMs: Long = 1000L
 ) : Interceptor {
 
-    private val timestamps = mutableListOf<Long>()
+    private val lock = Any()
+    private val timestamps = ArrayDeque<Long>()
 
-    @Synchronized
     override fun intercept(chain: Interceptor.Chain): Response {
-        val now = System.currentTimeMillis()
-
-        // Remove old timestamps
-        timestamps.removeAll { now - it > windowMs }
-
-        if (timestamps.size >= maxRequests) {
-            val oldestRequest = timestamps.first()
-            val waitTime = windowMs - (now - oldestRequest)
-            if (waitTime > 0) {
-                Thread.sleep(waitTime)
+        val waitMs = synchronized(lock) {
+            val now = System.currentTimeMillis()
+            while (timestamps.isNotEmpty() && now - timestamps.first() > windowMs) {
+                timestamps.removeFirst()
+            }
+            if (timestamps.size >= maxRequests) {
+                (windowMs - (now - timestamps.first())).coerceAtLeast(0L)
+            } else {
+                0L
             }
         }
-
-        timestamps.add(now)
+        if (waitMs > 0L) {
+            Thread.sleep(waitMs)
+        }
+        synchronized(lock) {
+            val updatedNow = System.currentTimeMillis()
+            while (timestamps.isNotEmpty() && updatedNow - timestamps.first() > windowMs) {
+                timestamps.removeFirst()
+            }
+            timestamps.addLast(updatedNow)
+        }
         return chain.proceed(chain.request())
     }
 }
@@ -194,6 +202,11 @@ buildTypes {
 val spec = ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS)
     .tlsVersions(TlsVersion.TLS_1_2, TlsVersion.TLS_1_3)
     .cipherSuites(
+        // TLS 1.3 cipher suites
+        CipherSuite.TLS_AES_128_GCM_SHA256,
+        CipherSuite.TLS_AES_256_GCM_SHA384,
+        CipherSuite.TLS_CHACHA20_POLY1305_SHA256,
+        // TLS 1.2 cipher suites
         CipherSuite.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
         CipherSuite.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
         CipherSuite.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,

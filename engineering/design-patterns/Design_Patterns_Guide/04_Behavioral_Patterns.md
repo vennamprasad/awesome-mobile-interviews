@@ -41,10 +41,12 @@ class UserViewModel : ViewModel() {
     }
 }
 
-// Observer
-lifecycleScope.launch {
-    viewModel.users.collect { users ->
-        adapter.submitList(users)
+// Observer (in Fragment)
+viewLifecycleOwner.lifecycleScope.launch {
+    viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        viewModel.users.collect { users ->
+            adapter.submitList(users)
+        }
     }
 }
 ```
@@ -327,11 +329,10 @@ manager.redo()
 println(editor.getText()) // "Hello World"
 ```
 
-**Android Example - Undo/Redo:**
+**Android Example - Replayable Canvas Commands (Undo):**
 ```kotlin
 sealed class DrawCommand {
     abstract fun execute(canvas: Canvas)
-    abstract fun undo()
 
     data class DrawLine(
         val startX: Float,
@@ -343,10 +344,6 @@ sealed class DrawCommand {
         override fun execute(canvas: Canvas) {
             canvas.drawLine(startX, startY, endX, endY, paint)
         }
-
-        override fun undo() {
-            // Clear line
-        }
     }
 
     data class DrawCircle(
@@ -357,10 +354,6 @@ sealed class DrawCommand {
     ) : DrawCommand() {
         override fun execute(canvas: Canvas) {
             canvas.drawCircle(cx, cy, radius, paint)
-        }
-
-        override fun undo() {
-            // Clear circle
         }
     }
 }
@@ -375,7 +368,7 @@ class DrawingView(context: Context) : View(context) {
 
     fun undo() {
         if (commands.isNotEmpty()) {
-            commands.removeLast()
+            commands.removeAt(commands.lastIndex)
             invalidate()
         }
     }
@@ -490,8 +483,8 @@ abstract class Logger(val level: Int) {
     protected abstract fun write(message: String)
 
     companion object {
-        const val INFO = 1
-        const val DEBUG = 2
+        const val DEBUG = 1
+        const val INFO = 2
         const val ERROR = 3
     }
 }
@@ -514,13 +507,14 @@ class ErrorLogger(level: Int) : Logger(level) {
     }
 }
 
-// Usage
-val loggerChain = ConsoleLogger(Logger.INFO)
-    .setNext(FileLogger(Logger.DEBUG))
-    .setNext(ErrorLogger(Logger.ERROR))
+// Usage (keep reference to head of the chain)
+val loggerChain = ConsoleLogger(Logger.DEBUG).apply {
+    setNext(FileLogger(Logger.INFO))
+        .setNext(ErrorLogger(Logger.ERROR))
+}
 
-loggerChain.log(Logger.INFO, "This is info")
-loggerChain.log(Logger.ERROR, "This is error")
+loggerChain.log(Logger.INFO, "This is info")   // Logs to Console and File
+loggerChain.log(Logger.ERROR, "This is error") // Logs to Console, File, and Error
 ```
 
 **Android Touch Event Chain:**

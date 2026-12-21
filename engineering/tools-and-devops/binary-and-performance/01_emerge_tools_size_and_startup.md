@@ -115,18 +115,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Build Release Bundle (AAB)
-        run: ./gradlew :app:bundleRelease
-
-      - name: Upload to Emerge Tools
-        uses: EmergeTools/emerge-upload-action@v1
-        with:
-          api_token: ${{ secrets.EMERGE_API_TOKEN }}
-          path: app/build/outputs/bundle/release/app-release.aab
-          repo_name: ${{ github.repository }}
-          sha: ${{ github.event.pull_request.head.sha }}
-          base_sha: ${{ github.event.pull_request.base.sha }}
-          pr_number: ${{ github.event.pull_request.number }}
+      # Upload via Emerge Gradle plugin (`com.emergetools.android`) configured in app/build.gradle.kts
+      - name: Build and Upload Release Bundle (AAB) to Emerge Tools
+        run: ./gradlew :app:emergeUploadReleaseAab
+        env:
+          EMERGE_API_TOKEN: ${{ secrets.EMERGE_API_TOKEN }}
 ```
 
 ---

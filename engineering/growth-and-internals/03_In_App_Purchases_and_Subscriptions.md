@@ -100,8 +100,9 @@ final class StoreKit2Manager: ObservableObject {
         }
     }
 
-    deinit {
+    func stop() {
         updatesTask?.cancel()
+        updatesTask = nil
     }
 
     // 1. Fetch products from App Store
@@ -116,8 +117,9 @@ final class StoreKit2Manager: ObservableObject {
 
     // 2. Continuous Transaction Listener (Background renewals, refunds, family sharing)
     private func listenForTransactionUpdates() -> Task<Void, Never> {
-        Task.detached {
+        Task.detached { [weak self] in
             for await result in Transaction.updates {
+                guard let self else { return }
                 do {
                     let transaction = try self.verifyTransaction(result)
                     await self.processAndFinish(transaction)
@@ -153,7 +155,7 @@ final class StoreKit2Manager: ObservableObject {
     }
 
     // 4. Cryptographic JWS Verification
-    private func verifyTransaction<T>(_ result: VerificationResult<T>) throws -> T {
+    nonisolated private func verifyTransaction<T>(_ result: VerificationResult<T>) throws -> T {
         switch result {
         case .unverified(_, let error):
             throw error
@@ -215,7 +217,9 @@ class GooglePlayBillingManager(
 
     private val billingClient: BillingClient = BillingClient.newBuilder(context)
         .setListener(this)
-        .enablePendingPurchases()
+        .enablePendingPurchases(
+            PendingPurchasesParams.newBuilder().enableOneTimeProducts().build()
+        )
         .build()
 
     private var cachedProductDetails: ProductDetails? = null
@@ -304,8 +308,11 @@ class GooglePlayBillingManager(
             .build()
         billingClient.queryPurchasesAsync(params) { result, purchases ->
             if (result.responseCode == BillingClient.BillingResponseCode.OK) {
-                val hasActive = purchases.any { it.purchaseState == Purchase.PurchaseState.PURCHASED }
-                _isProUser.value = hasActive
+                val purchased = purchases.filter { it.purchaseState == Purchase.PurchaseState.PURCHASED }
+                purchased.filter { !it.isAcknowledged }.forEach { purchase ->
+                    externalScope.launch { handlePurchase(purchase) }
+                }
+                _isProUser.value = purchased.any { it.isAcknowledged }
             }
         }
     }
@@ -331,8 +338,8 @@ class GooglePlayBillingManager(
 ### Critical Anti-Fraud Engineering Best Practices
 
 1. **Strict Idempotency**:
-   * Every incoming webhook carries a unique notification or transaction ID (`originalTransactionId` for Apple, `purchaseToken` / `orderId` for Google).
-   * Persist every notification in an `idempotency_keys` table. Reject duplicates with an immediate `HTTP 200 OK` to prevent duplicate crediting or race conditions.
+   * Every incoming webhook carries a unique delivery/event identifier (`notificationUUID` for Apple ASSN v2, Pub/Sub `messageId` for Google Play RTDN), whereas `originalTransactionId` and `purchaseToken` identify the **subscription lineage** across renewals, grace periods, cancellations, and refunds.
+   * Persist delivery IDs (`notificationUUID` / `messageId`) in an `idempotency_keys` table to deduplicate webhook retries safely (`HTTP 200 OK`) without dropping subsequent renewal/refund events.
 2. **Never Trust the Client to Grant Privileges**:
    * A compromised or jailbroken device can spoof `Transaction.currentEntitlements` using tools like Frida or Objection.
    * Mobile clients should only display UI based on entitlements fetched from **your authenticated API server**.

@@ -112,30 +112,41 @@ class FeedRepository @Inject constructor(
         ).flow
     }
 
+    // Note: For UI items to reflect DB updates automatically, pair RemoteMediator with a Room-backed PagingSource.
     suspend fun likePost(postId: String): Result<Unit> {
+        // Optimistic update in local cache before network request
+        postDao.incrementLikes(postId)
+        postDao.setLiked(postId, true)
+
         return try {
             apiService.likePost(postId)
-
-            // Update local cache
-            postDao.incrementLikes(postId)
-            postDao.setLiked(postId, true)
-
             Result.Success(Unit)
+        } catch (e: CancellationException) {
+            postDao.decrementLikes(postId)
+            postDao.setLiked(postId, false)
+            throw e
         } catch (e: Exception) {
+            // Roll back optimistic update on failure
+            postDao.decrementLikes(postId)
+            postDao.setLiked(postId, false)
             Result.Error(e)
         }
     }
 
     suspend fun unlikePost(postId: String): Result<Unit> {
+        postDao.decrementLikes(postId)
+        postDao.setLiked(postId, false)
+
         return try {
             apiService.unlikePost(postId)
-
-            // Update local cache
-            postDao.decrementLikes(postId)
-            postDao.setLiked(postId, false)
-
             Result.Success(Unit)
+        } catch (e: CancellationException) {
+            postDao.incrementLikes(postId)
+            postDao.setLiked(postId, true)
+            throw e
         } catch (e: Exception) {
+            postDao.incrementLikes(postId)
+            postDao.setLiked(postId, true)
             Result.Error(e)
         }
     }

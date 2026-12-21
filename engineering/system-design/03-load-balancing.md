@@ -113,9 +113,11 @@ class AuthInterceptor @Inject constructor(
 ```kotlin
 // Use case: Real-time chat, WebSocket connections
 class ChatWebSocketManager @Inject constructor(
-    private val okHttpClient: OkHttpClient
+    private val okHttpClient: OkHttpClient,
+    private val scope: CoroutineScope
 ) {
     private var webSocket: WebSocket? = null
+    private var reconnectJob: Job? = null
 
     fun connect(chatRoomId: String) {
         // WebSocket needs to stay connected to same server
@@ -124,24 +126,31 @@ class ChatWebSocketManager @Inject constructor(
             .build()
 
         webSocket = okHttpClient.newWebSocket(request, object : WebSocketListener() {
+            override fun onOpen(webSocket: WebSocket, response: Response) {
+                // Re-sync messages once connected (especially after failover to another instance)
+                syncMissedMessages(chatRoomId)
+            }
+
             override fun onMessage(webSocket: WebSocket, text: String) {
                 handleMessage(text)
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                // Reconnect on connection loss
+                reconnect(chatRoomId)
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 reconnect(chatRoomId)
             }
         })
     }
 
     private fun reconnect(chatRoomId: String) {
-        // May connect to different server, need to re-establish state
-        delay(1000)
-        connect(chatRoomId)
-
-        // Re-sync messages
-        syncMissedMessages(chatRoomId)
+        reconnectJob?.cancel()
+        reconnectJob = scope.launch {
+            delay(1000)
+            connect(chatRoomId)
+        }
     }
 }
 

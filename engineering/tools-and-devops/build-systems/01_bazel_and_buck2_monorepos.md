@@ -91,7 +91,7 @@ let project = Project(
 )
 ```
 - **Command:** `tuist generate` -> Creates fresh Xcode project in 3 seconds.
-- **Command:** `tuist cache warm` -> Compiles all upstream dependencies into binaries so Xcode only compiles the specific file the developer is editing.
+- **Command:** `tuist cache` (or `tuist cache warm` in legacy Tuist 3.x) -> Compiles all upstream dependencies into binaries so Xcode only compiles the specific file the developer is editing.
 
 ---
 
@@ -115,7 +115,7 @@ For teams committed to Gradle, **Develocity** adds enterprise caching and intell
 | **Monorepo Scale** | Poor (>50 devs) | Good (Up to 200 devs) | Excellent for iOS | **Unlimited (Used by Google/Meta at 10,000+ devs)** |
 | **Remote Cache** | Local only | Enterprise cloud cache | Binary framework cache | **Full distributed RBE & Cache** |
 | **Hermeticity** | No | Partial | No | **Strict 100% Hermetic** |
-| **IDE Integration** | Seamless (Android Studio / Xcode) | Seamless | Native Xcode | Requires specialized IDE plugins (Tulsi / Bazel plugin) |
+| **IDE Integration** | Seamless (Android Studio / Xcode) | Seamless | Native Xcode | Requires specialized IDE plugins (`rules_xcodeproj` / Bazel plugin) |
 
 ---
 

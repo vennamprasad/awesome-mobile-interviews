@@ -66,7 +66,7 @@ Google's high-level framework for multimodal pipelines.
 ### Hardware Delegation
 *   **GPU Delegate:** For parallel processing (Images).
 *   **NPU (Neural Processing Unit):** Highly efficient for matrix math.
-*   **NNAPI (Android):** Layer to access hardware acceleration.
+*   **NNAPI (Android — Deprecated in Android 15 / API 35):** Legacy neural networks hardware layer; modern apps using **LiteRT** *(formerly TensorFlow Lite)* should prefer GPU/vendor NPU delegates or **Android AICore**.
 
 ---
 

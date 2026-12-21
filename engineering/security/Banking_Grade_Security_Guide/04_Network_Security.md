@@ -57,9 +57,6 @@ object SecurityConfig {
             <!-- Backup Pin -->
             <pin digest="SHA-256">BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=</pin>
         </pin-set>
-        <trustkit-config 
-            enforcePinning="true"
-            includeSubdomains="true"/>
     </domain-config>
     
     <!-- Debug Configuration - Remove in production -->
@@ -86,16 +83,22 @@ object SecurityConfig {
 // TLSConfig.kt
 object TLSConfig {
     
-    fun getSecureTLSSocketFactory(): SSLSocketFactory {
+    fun configureSecureTLS(builder: OkHttpClient.Builder): OkHttpClient.Builder {
         val trustManagerFactory = TrustManagerFactory.getInstance(
             TrustManagerFactory.getDefaultAlgorithm()
         )
         trustManagerFactory.init(null as KeyStore?)
-        
-        val sslContext = SSLContext.getInstance("TLSv1.3")
-        sslContext.init(null, trustManagerFactory.trustManagers, SecureRandom())
-        
-        return sslContext.socketFactory
+        val trustManager = trustManagerFactory.trustManagers
+            .filterIsInstance<X509TrustManager>()
+            .first()
+
+        // Use "TLS" (API-level safe; Android 10+ negotiates TLS 1.3 automatically with MODERN_TLS)
+        val sslContext = SSLContext.getInstance("TLS")
+        sslContext.init(null, arrayOf(trustManager), SecureRandom())
+
+        return builder
+            .sslSocketFactory(sslContext.socketFactory, trustManager)
+            .connectionSpecs(listOf(getSecureConnectionSpec()))
     }
     
     fun getSecureConnectionSpec(): ConnectionSpec {
@@ -124,9 +127,10 @@ class RequestSigner @Inject constructor(
         method: String,
         url: String,
         body: String?,
-        timestamp: Long
+        timestamp: Long,
+        nonce: String
     ): String {
-        val message = buildMessage(method, url, body, timestamp)
+        val message = buildMessage(method, url, body, timestamp, nonce)
         return generateHMAC(message)
     }
     
@@ -134,7 +138,8 @@ class RequestSigner @Inject constructor(
         method: String,
         url: String,
         body: String?,
-        timestamp: Long
+        timestamp: Long,
+        nonce: String
     ): String {
         return buildString {
             append(method.uppercase())
@@ -144,6 +149,8 @@ class RequestSigner @Inject constructor(
             append(body ?: "")
             append("\n")
             append(timestamp)
+            append("\n")
+            append(nonce)
         }
     }
     
@@ -165,24 +172,28 @@ class SigningInterceptor @Inject constructor(
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
         val timestamp = System.currentTimeMillis()
+        val nonce = UUID.randomUUID().toString()
         
-        val body = originalRequest.body?.let { requestBody ->
-            val buffer = Buffer()
-            requestBody.writeTo(buffer)
-            buffer.readUtf8()
-        }
+        val body = originalRequest.body
+            ?.takeUnless { it.isOneShot() }
+            ?.let { requestBody ->
+                val buffer = Buffer()
+                requestBody.writeTo(buffer)
+                buffer.readUtf8()
+            }
         
         val signature = requestSigner.signRequest(
             method = originalRequest.method,
             url = originalRequest.url.toString(),
             body = body,
-            timestamp = timestamp
+            timestamp = timestamp,
+            nonce = nonce
         )
         
         val signedRequest = originalRequest.newBuilder()
             .addHeader("X-Signature", signature)
             .addHeader("X-Timestamp", timestamp.toString())
-            .addHeader("X-Nonce", UUID.randomUUID().toString())
+            .addHeader("X-Nonce", nonce)
             .build()
         
         return chain.proceed(signedRequest)
@@ -197,27 +208,26 @@ class SigningInterceptor @Inject constructor(
 #include <jni.h>
 #include <string>
 
+// Illustrative NDK obfuscation excerpt (never store true confidential server secrets solely on the client)
+std::string decodeBase64(const std::string& input);
+std::string xorDecrypt(const std::string& input, const std::string& key);
+
+std::string getDeviceSpecificKey() {
+    // Derive obfuscation salt from application context
+    return "device_specific_salt";
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_yourbank_app_security_NativeKeys_getApiKey(
     JNIEnv* env,
     jobject /* this */) {
     
-    // Obfuscated API key - basic example
-    // In production, use more sophisticated obfuscation
     const char* obfuscated = "ZW5jcnlwdGVkX2FwaV9rZXk=";
     
-    // Decode and decrypt (implement proper decryption)
     std::string decoded = decodeBase64(obfuscated);
     std::string decrypted = xorDecrypt(decoded, getDeviceSpecificKey());
     
     return env->NewStringUTF(decrypted.c_str());
-}
-
-// Additional security layers
-std::string getDeviceSpecificKey() {
-    // Generate key based on device properties
-    // This makes the key extraction harder
-    return "device_specific_salt";
 }
 ```
 

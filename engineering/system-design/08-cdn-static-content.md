@@ -110,8 +110,19 @@ fun UserAvatar(imageUrl: String) {
 ```kotlin
 @Composable
 fun ProgressiveImage(imageUrl: String) {
-    val lowQualityUrl = "$imageUrl?q=20&blur=5"  // Tiny, blurred placeholder
-    val highQualityUrl = "$imageUrl?q=85"        // Full quality
+    val lowQualityUrl = remember(imageUrl) {
+        Uri.parse(imageUrl).buildUpon()
+            .appendQueryParameter("q", "20")
+            .appendQueryParameter("blur", "5")
+            .build()
+            .toString()
+    }
+    val highQualityUrl = remember(imageUrl) {
+        Uri.parse(imageUrl).buildUpon()
+            .appendQueryParameter("q", "85")
+            .build()
+            .toString()
+    }
 
     var isHighQualityLoaded by remember { mutableStateOf(false) }
 

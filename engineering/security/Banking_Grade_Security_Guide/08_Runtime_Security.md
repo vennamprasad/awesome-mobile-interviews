@@ -80,13 +80,14 @@ object RootDetector {
         "/dev/"
     )
     
-    fun isRooted(): Boolean {
-        return checkRootMethod1() || 
-               checkRootMethod2() || 
+    fun isRooted(context: Context): Boolean {
+        val appContext = context.applicationContext
+        return checkRootMethod1() ||
+               checkRootMethod2() ||
                checkRootMethod3() ||
-               checkForRootApps() ||
-               checkForDangerousApps() ||
-               checkForRootCloakingApps() ||
+               checkForRootApps(appContext) ||
+               checkForDangerousApps(appContext) ||
+               checkForRootCloakingApps(appContext) ||
                checkSuExists() ||
                checkForBusyBoxBinary() ||
                checkForRWPaths()
@@ -121,22 +122,22 @@ object RootDetector {
         }
     }
     
-    private fun checkForRootApps(): Boolean {
-        return knownRootApps.any { isPackageInstalled(it) }
+    private fun checkForRootApps(context: Context): Boolean {
+        return knownRootApps.any { isPackageInstalled(context, it) }
     }
     
-    private fun checkForDangerousApps(): Boolean {
-        return knownDangerousApps.any { isPackageInstalled(it) }
+    private fun checkForDangerousApps(context: Context): Boolean {
+        return knownDangerousApps.any { isPackageInstalled(context, it) }
     }
     
-    private fun checkForRootCloakingApps(): Boolean {
-        return knownRootCloakingPackages.any { isPackageInstalled(it) }
+    private fun checkForRootCloakingApps(context: Context): Boolean {
+        return knownRootCloakingPackages.any { isPackageInstalled(context, it) }
     }
     
-    private fun isPackageInstalled(packageName: String): Boolean {
+    private fun isPackageInstalled(context: Context, packageName: String): Boolean {
+        // Requires <queries> entries in AndroidManifest.xml on Android 11+ (API 30+)
         return try {
-            val packageManager = context.packageManager
-            packageManager.getPackageInfo(packageName, 0)
+            context.packageManager.getPackageInfo(packageName, 0)
             true
         } catch (e: PackageManager.NameNotFoundException) {
             false
@@ -181,11 +182,7 @@ object RootDetector {
         }
     }
     
-    private lateinit var context: Context
-    
-    fun initialize(context: Context) {
-        this.context = context.applicationContext
-    }
+    // Pass Context directly to isRooted(context) so callers cannot hit UninitializedPropertyAccessException
 }
 ```
 
@@ -224,8 +221,7 @@ object EmulatorDetector {
                 || Build.MODEL == "sdk"
                 || Build.MODEL == "google_sdk"
                 || Build.PRODUCT == "sdk"
-                || Build.PRODUCT == "google_sdk"
-                || Build.SERIAL == null)
+                || Build.PRODUCT == "google_sdk")
     }
     
     private fun checkFiles(): Boolean {
@@ -338,14 +334,12 @@ Java_com_yourbank_app_security_DebuggerDetector_detectDebuggerNative(
     JNIEnv* env,
     jobject thiz) {
     
-    // Try to attach ptrace to ourselves
+    // Note: Do NOT call ptrace(PTRACE_TRACEME) repeatedly without an external child process,
+    // because a process cannot PTRACE_DETACH itself (`ESRCH`/`EINVAL`), causing subsequent checks to false-positive.
+    // Call once during early native initialization or inspect `/proc/self/status` `TracerPid` in a dedicated watchdog.
     if (ptrace(PTRACE_TRACEME, 0, 0, 0) < 0) {
-        // Already being traced
         return JNI_TRUE;
     }
-    
-    // Detach if we successfully attached
-    ptrace(PTRACE_DETACH, 0, 0, 0);
     return JNI_FALSE;
 }
 */
@@ -376,26 +370,11 @@ class ScreenSecurityManager @Inject constructor(
         enableScreenSecurity()
     }
     
-    fun detectScreenRecording(): Boolean {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            return activity.isInPictureInPictureMode || isScreenBeingRecorded()
-        }
-        return false
-    }
-    
-    @RequiresApi(Build.VERSION_CODES.Q)
-    private fun isScreenBeingRecorded(): Boolean {
-        val mediaProjectionManager = activity.getSystemService(
-            Context.MEDIA_PROJECTION_SERVICE
-        ) as MediaProjectionManager
-        
-        // Check if any app is recording screen
-        // Note: This is limited and may not catch all cases
-        return try {
-            mediaProjectionManager.getMediaProjection(-1, Intent()) != null
-        } catch (e: Exception) {
-            false
-        }
+    // Prefer FLAG_SECURE on sensitive windows. On Android 15+ (API 35+), register WindowManager.addScreenRecordingCallback(...)
+    // for screen-recording notifications, and on Android 14+ (API 34+) use Activity.registerScreenCaptureCallback(...) for screenshots.
+    // (Note: MediaProjectionManager.getMediaProjection(-1, Intent()) only constructs a caller's own projection with an Activity result, it cannot inspect other apps.)
+    fun isInPictureInPicture(): Boolean {
+        return activity.isInPictureInPictureMode
     }
 }
 

@@ -66,11 +66,11 @@ print("✅ Successfully exported to MobileNetV3.mlpackage")
 pip install torch ai-edge-torch
 ```
 
-### Conversion Script with Dynamic Range Quantization
+### Conversion Script (FP32 TFLite Export via `ai_edge_torch`; configure `PT2EQuantizer` for Dynamic Range Quantization)
 ```python
 import torch
 import torchvision.models as models
-import ai-edge-torch
+import ai_edge_torch
 
 # 1. Load model
 model = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.DEFAULT)
@@ -79,7 +79,7 @@ model.eval()
 # 2. Prepare sample input
 sample_input = (torch.randn(1, 3, 224, 224),)
 
-# 3. Convert directly to TensorFlow Lite via ai-edge-torch
+# 3. Convert directly to TensorFlow Lite via ai_edge_torch (pass quant_config for quantized export)
 edge_model = ai_edge_torch.convert(model, sample_input)
 
 # 4. Export .tflite file for Android assets directory
@@ -109,8 +109,11 @@ Quantization converts 32-bit floating point weights (`FP32`) into lower bit-dept
 ### Exporting an LLM or Transformer with ExecuTorch:
 ```python
 import torch
-from executorch.extension.pybindings.aten_lib import *
+import torchvision.models as models
 from executorch.exir import to_edge
+
+model = models.mobilenet_v3_small(weights=models.MobileNet_V3_Small_Weights.DEFAULT).eval()
+sample_input = (torch.randn(1, 3, 224, 224),)
 
 # 1. Export graph
 exported_program = torch.export.export(model, sample_input)

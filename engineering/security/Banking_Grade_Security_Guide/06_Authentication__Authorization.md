@@ -12,7 +12,14 @@ class BiometricManager @Inject constructor(
     fun isBiometricAvailable(): BiometricStatus {
         val biometricManager = androidx.biometric.BiometricManager.from(context)
         
-        return when (biometricManager.canAuthenticate(BIOMETRIC_STRONG)) {
+        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        } else {
+            androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
+        }
+
+        return when (biometricManager.canAuthenticate(authenticators)) {
             androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS ->
                 BiometricStatus.AVAILABLE
             androidx.biometric.BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ->
@@ -28,6 +35,7 @@ class BiometricManager @Inject constructor(
     fun authenticate(
         activity: FragmentActivity,
         onSuccess: (BiometricPrompt.AuthenticationResult) -> Unit,
+        onAttemptFailed: () -> Unit = {},
         onError: (Int, String) -> Unit
     ) {
         val executor = ContextCompat.getMainExecutor(context)
@@ -53,19 +61,29 @@ class BiometricManager @Inject constructor(
                 
                 override fun onAuthenticationFailed() {
                     super.onAuthenticationFailed()
-                    onError(-1, "Authentication failed")
+                    // Non-terminal: prompt remains open for user retries
+                    onAttemptFailed()
                 }
             }
         )
         
-        val promptInfo = BiometricPrompt.PromptInfo.Builder()
+        val promptBuilder = BiometricPrompt.PromptInfo.Builder()
             .setTitle("Biometric Authentication")
             .setSubtitle("Authenticate to access your account")
             .setDescription("Use your fingerprint or face to verify your identity")
-            .setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)
-            .build()
-        
-        biometricPrompt.authenticate(promptInfo)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            promptBuilder.setAllowedAuthenticators(
+                androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+            )
+        } else {
+            promptBuilder
+                .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG)
+                .setNegativeButtonText("Cancel")
+        }
+
+        biometricPrompt.authenticate(promptBuilder.build())
     }
     
     /**
@@ -103,14 +121,16 @@ class BiometricManager @Inject constructor(
             .setTitle("Secure Transaction")
             .setSubtitle("Authenticate to proceed")
             .setNegativeButtonText("Cancel")
-            .setAllowedAuthenticators(BIOMETRIC_STRONG)
+            .setAllowedAuthenticators(androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG)
             .build()
         
         biometricPrompt.authenticate(promptInfo, cryptoObject)
     }
     
     private fun getCipherForBiometric(): Cipher {
-        val key = keystoreManager.getOrCreateKey()
+        // Requires a dedicated per-operation BIOMETRIC_STRONG key generated with timeout = 0
+        // (calling cipher.init before authentication on a 30s timed key throws UserNotAuthenticatedException)
+        val key = keystoreManager.getOrCreatePerOperationBiometricKey()
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
         cipher.init(Cipher.ENCRYPT_MODE, key)
         return cipher
@@ -196,15 +216,16 @@ enum class MFAMethod {
 // SessionManager.kt
 @Singleton
 class SessionManager @Inject constructor(
-    private val securePreferences: SecurePreferences,
+    private val tokenStore: TokenStore, // Backed by DataStore + Tink / Keystore
     private val apiService: AuthApiService,
-    @ApplicationContext private val context: Context
+    private val appScope: CoroutineScope
 ) {
     
     private val _sessionState = MutableStateFlow<SessionState>(SessionState.Unknown)
     val sessionState: StateFlow<SessionState> = _sessionState.asStateFlow()
     
     private var sessionTimer: Job? = null
+    @Volatile
     private var lastActivityTime = System.currentTimeMillis()
     
     companion object {
@@ -213,8 +234,8 @@ class SessionManager @Inject constructor(
     }
     
     fun startSession(token: String, refreshToken: String) {
-        securePreferences.saveToken(token)
-        securePreferences.saveRefreshToken(refreshToken)
+        tokenStore.saveAccessToken(token)
+        tokenStore.saveRefreshToken(refreshToken)
         
         _sessionState.value = SessionState.Active
         startSessionTimer()
@@ -226,7 +247,7 @@ class SessionManager @Inject constructor(
     
     private fun startSessionTimer() {
         sessionTimer?.cancel()
-        sessionTimer = CoroutineScope(Dispatchers.Default).launch {
+        sessionTimer = appScope.launch {
             while (isActive) {
                 delay(10_000) // Check every 10 seconds
                 
@@ -246,19 +267,21 @@ class SessionManager @Inject constructor(
     }
     
     suspend fun refreshToken(): Result<Boolean> {
-        val refreshToken = securePreferences.getRefreshToken() ?: return Result.failure(
+        val refreshToken = tokenStore.getRefreshToken() ?: return Result.failure(
             Exception("No refresh token")
         )
         
         return try {
             val response = apiService.refreshToken(RefreshTokenRequest(refreshToken))
-            securePreferences.saveToken(response.accessToken)
-            response.refreshToken?.let { securePreferences.saveRefreshToken(it) }
+            tokenStore.saveAccessToken(response.accessToken)
+            response.refreshToken?.let { tokenStore.saveRefreshToken(it) }
             
             lastActivityTime = System.currentTimeMillis()
             _sessionState.value = SessionState.Active
             
             Result.success(true)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             endSession()
             Result.failure(e)
@@ -267,7 +290,7 @@ class SessionManager @Inject constructor(
     
     fun endSession() {
         sessionTimer?.cancel()
-        securePreferences.clear()
+        tokenStore.clearAuthTokens() // Keep non-session device installation ID separate
         _sessionState.value = SessionState.Expired
     }
     

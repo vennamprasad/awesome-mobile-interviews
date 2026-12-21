@@ -161,8 +161,8 @@ class MobileAgentEngine(
             val result = when (val action = targetTool.execute(toolCall.arguments)) {
                 is ToolResult.Success -> action.data
                 is ToolResult.RequiresConfirmation -> {
-                    // Halt for UI biometric/button confirmation
-                    action.prompt
+                    // Halt reasoning loop immediately so UI can collect biometric/user approval before invoking action.pendingAction()
+                    return "Confirmation required: ${action.prompt}"
                 }
                 is ToolResult.Failure -> "Tool error: ${action.error}"
             }
@@ -208,20 +208,21 @@ struct CreateReminderIntent: AppIntent {
     @Parameter(title: "Priority Level", default: 1)
     var priority: Int
 
-    // Built-in iOS confirmation requirement for mutating actions
+    // Defines natural-language parameter summary displayed in the Shortcuts app
     static var parameterSummary: some ParameterSummary {
         Summary("Create reminder '\(\.$title)' with priority \(\.$priority)")
     }
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        // Safe database or EventKit mutation
+        // Explicit confirmation dialog before mutating user reminders
+        try await requestConfirmation(result: .result(dialog: "Create reminder '\(title)'?"))
         let confirmationMessage = "Reminder '\(title)' was saved."
         return .result(dialog: IntentDialog(stringLiteral: confirmationMessage))
     }
 }
 
-// 2. Dispatcher for local Agent Controller
+// 2. Dispatcher for local Agent Controller (in-process illustrative bridge; Siri/Shortcuts invokes via system AppIntents runtime)
 final class iOSAgentDispatcher {
     func dispatchToolCall(named name: String, arguments: [String: Any]) async throws -> String {
         switch name {
@@ -229,11 +230,11 @@ final class iOSAgentDispatcher {
             guard let title = arguments["title"] as? String else {
                 throw NSError(domain: "Agent", code: -1, userInfo: [NSLocalizedDescriptionKey: "Missing parameter: title"])
             }
-            var intent = CreateReminderIntent()
+            let intent = CreateReminderIntent()
             intent.title = title
             intent.priority = (arguments["priority"] as? Int) ?? 1
-            
-            let result = try await intent.perform()
+
+            _ = try await intent.perform()
             return "Success: Reminder created."
             
         default:

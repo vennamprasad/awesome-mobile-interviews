@@ -160,8 +160,9 @@ suspend fun <T> safeApiCall(apiCall: suspend () -> Response<T>): Result<T> {
     return try {
         val response = apiCall()
         when (response.code()) {
-            200, 201 -> Result.Success(response.body()!!)
-            204 -> Result.Success(null as T)
+            200, 201 -> response.body()?.let { Result.Success(it) }
+                ?: Result.Error(ApiError.ServerError("Empty response body"))
+            204 -> @Suppress("UNCHECKED_CAST") Result.Success(Unit as T) // Use Response<Unit> for 204 endpoints
             400 -> Result.Error(ApiError.BadRequest(parseErrors(response)))
             401 -> Result.Error(ApiError.Unauthorized)
             403 -> Result.Error(ApiError.Forbidden)
@@ -171,6 +172,8 @@ suspend fun <T> safeApiCall(apiCall: suspend () -> Response<T>): Result<T> {
             in 500..599 -> Result.Error(ApiError.ServerError("Server error"))
             else -> Result.Error(ApiError.ServerError("Unknown error"))
         }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         Result.Error(e)
     }

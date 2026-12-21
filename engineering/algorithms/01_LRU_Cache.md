@@ -117,6 +117,7 @@ class LRUCache(val capacity: Int) {
 
     // O(1)
     fun put(key: Int, value: Int) {
+        if (capacity <= 0) return
         if (map.containsKey(key)) remove(map[key]!!)
         if (map.size == capacity) remove(tail.prev!!) // Evict LRU
 

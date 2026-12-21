@@ -34,6 +34,7 @@ Sentry runs an internal daemon watchdog thread:
 ```kotlin
 // Conceptual Watchdog Thread
 class ANRWatchdog(private val timeoutMs: Long = 5000L) : Thread() {
+    @Volatile
     private var tick = 0
     private val handler = Handler(Looper.getMainLooper())
 

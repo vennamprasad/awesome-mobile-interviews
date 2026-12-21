@@ -8,7 +8,7 @@
 
 Mobile download size directly correlates with user acquisition and conversion rates:
 * **Play Store data**: For every 6 MB increase in APK/AAB size, install conversion drops by **~1%**. In emerging markets (variable cellular bandwidth), drops exceed **2.5% per 6 MB**.
-* **Cellular Download Thresholds**: Both iOS and Android enforce or warn against large cellular downloads (App Store historically enforces a 200MB limit for unmetered downloads).
+* **Cellular Download Thresholds**: Both iOS and Android enforce or warn against large cellular downloads (App Store historically enforced a 200 MB limit for metered cellular downloads).
 * **Disk Footprint**: Bloated app installs are the primary target when users run OS "Storage Cleanup" assistants.
 
 ```mermaid
@@ -80,8 +80,9 @@ class DynamicFeatureManager(private val context: Context) {
             .addModule(moduleName)
             .build()
 
+        var sessionIdRef: Int? = null
         val listener = SplitInstallStateUpdatedListener { state ->
-            if (state.sessionId() == sessionIdRef) {
+            if (sessionIdRef != null && state.sessionId() == sessionIdRef) {
                 when (state.status()) {
                     SplitInstallSessionStatus.DOWNLOADING -> {
                         val progress = if (state.totalBytesToDownload() > 0) {
@@ -113,7 +114,6 @@ class DynamicFeatureManager(private val context: Context) {
             }
         }
 
-        var sessionIdRef = 0
         splitInstallManager.registerListener(listener)
 
         splitInstallManager.startInstall(request)
@@ -133,7 +133,7 @@ class DynamicFeatureManager(private val context: Context) {
 ```
 
 > [!IMPORTANT]
-> **Splits and Immediate Access**: After a split is downloaded, call `SplitCompat.installActivity(context)` inside your Base Application and Activity `attachBaseContext()` to make code and resources accessible without requiring an immediate app process restart.
+> **Splits and Immediate Access**: After a split is downloaded, call `SplitCompat.install(this)` inside your `Application.attachBaseContext()` (or extend `SplitCompatApplication`), and call `SplitCompat.installActivity(this)` inside dynamic Activities' `attachBaseContext()` so code and resources are accessible without an app process restart.
 
 ---
 
@@ -215,9 +215,8 @@ final class OnDemandResourceManager: ObservableObject {
         state = .notLoaded
     }
 
-    deinit {
-        resourceRequest?.endAccessingResources()
-    }
+    // Note: Call releaseResources() from owning @MainActor lifecycle before dropping references
+    // (accessing @MainActor-isolated properties from nonisolated deinit violates Swift 6 concurrency; use isolated deinit in Swift 6.2+)
 }
 ```
 
@@ -229,7 +228,7 @@ final class OnDemandResourceManager: ObservableObject {
 |:---|:---|:---|
 | **Executable Code Delivery** | ✅ Fully dynamic (Downloads `.dex` & native `.so` files at runtime). | ❌ **Forbidden by App Store Review Guidelines** (Only data/assets allowed; binary executable code must be packaged in initial bundle). |
 | **Asset Streaming** | Play Asset Delivery (Fast-follow, On-demand, Install-time). | On-Demand Resources (ODR) with tags via `NSBundleResourceRequest`. |
-| **Max Download Limits** | Up to 150 MB per dynamic feature module; 2 GB total asset pack size. | Up to 20 GB of assets per app, with individual tag limits (e.g., 4 GB max downloaded at one time). |
+| **Max Download Limits** | Up to 150 MB per dynamic feature module; 2 GB total asset pack size. | Up to 20 GB hosted per app; up to 512 MB per tag/asset pack, and up to **2 GB** in-use at one time on iOS (4 GB combined initial/prefetch limit). |
 | **Eviction Policy** | Manual via `SplitInstallManager.deferredUninstall()` or storage manager. | Automatic LRU eviction by iOS when device storage is constrained. |
 | **Local Testing** | `bundletool` or Google Play Internal App Sharing. | Xcode Asset Catalog scheme tag assignments & disk simulation. |
 

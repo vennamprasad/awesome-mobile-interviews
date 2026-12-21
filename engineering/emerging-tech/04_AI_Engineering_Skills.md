@@ -53,8 +53,17 @@ The "App" is becoming a thin client for Intelligence.
 You define a tool in JSON:
 ```json
 {
-  "name": "get_weather",
-  "parameters": { "location": "string" }
+  "type": "function",
+  "function": {
+    "name": "get_weather",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "location": { "type": "string" }
+      },
+      "required": ["location"]
+    }
+  }
 }
 ```
 
@@ -77,7 +86,7 @@ You define a tool in JSON:
     *   "Car" -> `[0.9, 0.1, ...]` (Far distance)
 
 **Mobile Options:**
-*   **SQLite-vss**: Vector search extension for SQLite.
+*   **`sqlite-vec`**: Zero-dependency C vector search extension for SQLite *(replaces deprecated `sqlite-vss`)*.
 *   **ObjectBox**: On-device vector search.
 *   **Pinecone/Milvus**: Server-side vector search.
 

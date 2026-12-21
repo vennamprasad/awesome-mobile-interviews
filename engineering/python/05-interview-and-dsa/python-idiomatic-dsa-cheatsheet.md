@@ -11,7 +11,7 @@
 | **Queue / Double-Ended Queue** | `collections.deque` | $O(1)$ append / pop on both ends |
 | **Min Heap / Priority Queue** | `heapq.heappush`, `heapq.heappop` | $O(\log N)$ push / pop, $O(N)$ heapify |
 | **Max Heap** | Store negative values `(-val, val)` | $O(\log N)$ |
-| **Frequency Counting** | `collections.Counter` | $O(N)$ count, $O(K \log N)$ `most_common(k)` |
+| **Frequency Counting** | `collections.Counter` | $O(N)$ count, $O(N \log K)$ `most_common(k)` ($O(N \log N)$ if $k \ge N$) |
 | **Auto-Initializing Maps** | `collections.defaultdict(list)` | $O(1)$ lookup / insert |
 | **Binary Search (Sorted Array)** | `bisect.bisect_left`, `bisect.bisect_right`| $O(\log N)$ search |
 | **Memoization / Caching** | `@functools.lru_cache(None)` | $O(1)$ cache hit |

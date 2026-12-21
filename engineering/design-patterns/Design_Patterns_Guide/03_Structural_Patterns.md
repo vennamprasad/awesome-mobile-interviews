@@ -132,20 +132,20 @@ println("${coffee.description()} costs $${coffee.cost()}")
 // Simple Coffee, Milk, Sugar costs $2.7
 ```
 
-**Android Context Wrapper:**
+**Android Context Wrapper (configuring a base `Context`):**
 ```kotlin
-class CustomContextWrapper(base: Context) : ContextWrapper(base) {
-    override fun getResources(): Resources {
-        val res = super.getResources()
-        val config = Configuration(res.configuration)
-        config.fontScale = 1.2f // Increase font size
-        return createConfigurationContext(config).resources
+object FontScaleContextWrapper {
+    fun wrap(base: Context, scale: Float = 1.2f): Context {
+        val config = Configuration(base.resources.configuration).apply {
+            fontScale = scale
+        }
+        return base.createConfigurationContext(config)
     }
 }
 
-// Usage in Activity
+// Usage in Activity (prefer AppCompatDelegate / configuration resources in production)
 override fun attachBaseContext(newBase: Context) {
-    super.attachBaseContext(CustomContextWrapper(newBase))
+    super.attachBaseContext(FontScaleContextWrapper.wrap(newBase))
 }
 ```
 
@@ -247,20 +247,22 @@ val data = facade.getUserData("123")
 
 **Real Android Example - Media Player Facade:**
 ```kotlin
-class MediaPlayerFacade(private val context: Context) {
+class MediaPlayerFacade {
     private var mediaPlayer: MediaPlayer? = null
     private var isPrepared = false
 
-    fun playAudio(url: String) {
+    fun playAudio(url: String, onPrepared: () -> Unit = {}) {
         stop()
         mediaPlayer = MediaPlayer().apply {
             setDataSource(url)
             setOnPreparedListener {
                 isPrepared = true
                 start()
+                onPrepared()
             }
             setOnErrorListener { _, _, _ ->
                 Log.e("MediaPlayer", "Error playing audio")
+                stop()
                 true
             }
             prepareAsync()
@@ -268,13 +270,13 @@ class MediaPlayerFacade(private val context: Context) {
     }
 
     fun pause() {
-        if (isPrepared) {
+        if (isPrepared && mediaPlayer?.isPlaying == true) {
             mediaPlayer?.pause()
         }
     }
 
     fun resume() {
-        if (isPrepared) {
+        if (isPrepared && mediaPlayer?.isPlaying == false) {
             mediaPlayer?.start()
         }
     }
@@ -295,11 +297,11 @@ class MediaPlayerFacade(private val context: Context) {
     }
 }
 
-// Usage
-val player = MediaPlayerFacade(context)
-player.playAudio("https://example.com/audio.mp3")
-player.pause()
-player.resume()
+// Usage (pause/resume work after prepareAsync completes)
+val player = MediaPlayerFacade()
+player.playAudio("https://example.com/audio.mp3") {
+    // Player is now prepared and playing
+}
 ```
 
 **When to use:**

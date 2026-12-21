@@ -8,7 +8,7 @@
 | `FLAG_SECURE` | Core API |
 | `Jetpack Compose` | UI Toolkit |
 | `PCI DSS` | Compliance |
-| `OWASP M2` | Security Standard |
+| `OWASP M9 (2024)` | Security Standard |
 | `Sensitive Data` | Security Context |
 
 ---
@@ -287,8 +287,7 @@ fun SecureDialog(
     content: @Composable () -> Unit
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        // This gives us the dialog's window
-        val dialogWindow = getDialogWindow()
+        val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
         SideEffect {
             dialogWindow?.setFlags(
                 WindowManager.LayoutParams.FLAG_SECURE,

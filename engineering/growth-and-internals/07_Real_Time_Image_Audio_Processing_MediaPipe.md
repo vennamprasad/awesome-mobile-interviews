@@ -82,14 +82,16 @@ class RealtimePoseDetector(
     }
 
     override fun analyze(imageProxy: ImageProxy) {
-        val frameTime = imageProxy.imageInfo.timestamp
+        // ImageProxy timestamp is in nanoseconds; detectAsync requires milliseconds
+        val frameTimeMs = imageProxy.imageInfo.timestamp / 1_000_000L
 
-        // Convert CameraX ImageProxy to MediaPipe MPImage without memory leak
+        // Note: Prefer MediaImageBuilder(imageProxy.image!!) or a reusable ByteBuffer in 60fps pipelines
+        // (toBitmap() allocates per frame and is used here only for compact illustration)
         val bitmapBuffer = imageProxy.toBitmap()
         val mpImage = BitmapImageBuilder(bitmapBuffer).build()
 
         // Asynchronous, non-blocking inference
-        poseLandmarker?.detectAsync(mpImage, frameTime)
+        poseLandmarker?.detectAsync(mpImage, frameTimeMs)
 
         // Close imageProxy so CameraX can reuse the buffer for the next frame
         imageProxy.close()
@@ -221,7 +223,7 @@ graph LR
 
 ### Q1: Why does converting `ImageProxy` via `toBitmap()` in Android CameraX cause GC stutter at 60fps, and how do you achieve true zero-copy inference?
 > **Answer**: `ImageProxy.toBitmap()` allocates a new Java `android.graphics.Bitmap` object on every frame (60 allocations per second). At 1080p, each uncompressed bitmap is $\approx 8 \text{ MB}$, generating **~480 MB/sec of heap churn**, which immediately triggers ART Concurrent Copying GC and drops frame rates. To achieve zero-copy:
-> 1. Use an **OpenGL SurfaceTexture** or **Vulkan Image**. Pass the camera preview texture directly to the MediaPipe GPU delegate via an OpenGL texture ID (`MPImage(textureId)`).
+> 1. Drop to MediaPipe's **C++ `GpuBuffer` / custom graph calculators** (using an **OpenGL SurfaceTexture** or **Vulkan** buffer) since Android's Tasks-layer `MPImage` only provides `BitmapImageBuilder`, `ByteBufferImageBuilder`, and `MediaImageBuilder`.
 > 2. Alternatively, reuse a single native C++ direct `ByteBuffer` (allocated via `ByteBuffer.allocateDirect()`) and copy the raw YUV planes using native libyuv without touching the managed Java heap.
 
 ### Q2: How does MediaPipe achieve 60fps tracking on mobile devices when deep neural network inference usually takes 50–100ms?

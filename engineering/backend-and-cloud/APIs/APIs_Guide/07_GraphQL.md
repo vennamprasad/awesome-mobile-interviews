@@ -256,12 +256,33 @@ class UserRepository @Inject constructor(
     }
 }
 
-// Extension function to map GraphQL to domain model
+// Extension functions per generated Apollo operation type (or use a shared GraphQL fragment such as UserFields)
 private fun GetUsersQuery.User.toUser() = User(
     id = id,
     name = name,
     email = email,
     avatar = avatar
+)
+
+private fun GetUserQuery.User.toUser() = User(
+    id = id,
+    name = name,
+    email = email,
+    avatar = avatar
+)
+
+private fun CreateUserMutation.CreateUser.toUser() = User(
+    id = id,
+    name = name,
+    email = email,
+    avatar = avatar
+)
+
+private fun OnUserUpdatedSubscription.UserUpdated.toUser() = User(
+    id = id,
+    name = name,
+    email = email,
+    avatar = null
 )
 ```
 

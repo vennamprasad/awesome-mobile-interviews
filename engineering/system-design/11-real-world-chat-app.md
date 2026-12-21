@@ -48,9 +48,9 @@ flowchart TD
     Repository --> Room
     Socket --> Backend
     Backend --> Socket
-    - Message Queue
-    - Database
-    - Media Storage (S3/CDN)
+    Backend --> MQ["Message Queue"]
+    Backend --> DB["Database"]
+    Backend --> MediaStorage["Media Storage (S3/CDN)"]
 ```
 
 **Implementation:**
@@ -75,10 +75,12 @@ enum class MessageStatus { SENDING, SENT, DELIVERED, READ, FAILED }
 
 // 2. WebSocket Manager
 class ChatWebSocketManager @Inject constructor(
-    private val okHttpClient: OkHttpClient
+    private val okHttpClient: OkHttpClient,
+    private val scope: CoroutineScope
 ) {
     private var webSocket: WebSocket? = null
-    private val messageFlow = MutableSharedFlow<ChatEvent>()
+    private var reconnectJob: Job? = null
+    private val messageFlow = MutableSharedFlow<ChatEvent>(extraBufferCapacity = 64)
 
     fun connect(userId: String): Flow<ChatEvent> {
         val request = Request.Builder()
@@ -88,18 +90,29 @@ class ChatWebSocketManager @Inject constructor(
         webSocket = okHttpClient.newWebSocket(request, object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket, text: String) {
                 val event = Json.decodeFromString<ChatEvent>(text)
-                viewModelScope.launch {
+                scope.launch {
                     messageFlow.emit(event)
                 }
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-                // Reconnect logic
+                reconnect(userId)
+            }
+
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 reconnect(userId)
             }
         })
 
         return messageFlow
+    }
+
+    private fun reconnect(userId: String) {
+        reconnectJob?.cancel()
+        reconnectJob = scope.launch {
+            delay(2000)
+            connect(userId)
+        }
     }
 
     fun sendMessage(message: Message) {
@@ -173,42 +186,29 @@ class MessageRepository @Inject constructor(
         }
     }
 
-    // Upload media (images, videos)
+    // Upload media (images, videos, audio, files)
     suspend fun uploadMedia(
         file: File,
         type: MessageType
     ): Result<String> {
         return try {
-            val requestBody = file.asRequestBody("image/*".toMediaTypeOrNull())
+            val mimeType = when (type) {
+                MessageType.IMAGE -> "image/*"
+                MessageType.VIDEO -> "video/*"
+                MessageType.AUDIO -> "audio/*"
+                MessageType.FILE, MessageType.TEXT -> "application/octet-stream"
+            }
+            val requestBody = file.asRequestBody(mimeType.toMediaTypeOrNull())
             val multipart = MultipartBody.Part.createFormData("file", file.name, requestBody)
 
             val response = apiService.uploadMedia(multipart)
             Result.Success(response.url)  // CDN URL
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.Error(e)
         }
     }
-
-    suspend fun getDownloadedVideos(): Flow<List<Video>> {
-        return videoDao.getDownloadedVideos()
-            .map { entities -> entities.map { it.toDomain() } }
-    }
-
-    suspend fun recordView(videoId: String) {
-        try {
-            apiService.recordView(videoId)
-            videoDao.incrementViews(videoId)
-        } catch (e: Exception) {
-            // Failed to record view
-        }
-    }
-}
-
-sealed class DownloadProgress {
-    object Starting : DownloadProgress()
-    data class Downloading(val progress: Int) : DownloadProgress()
-    data class Completed(val filePath: String) : DownloadProgress()
-    data class Failed(val error: String) : DownloadProgress()
 }
 
 // 4. Chat ViewModel
@@ -356,7 +356,7 @@ fun MessageItem(message: Message) {
         horizontalArrangement = if (isOwnMessage) Arrangement.End else Arrangement.Start
     ) {
         Card(
-            backgroundColor = if (isOwnMessage) Color(0xFF DCF8C6) else Color.White
+            backgroundColor = if (isOwnMessage) Color(0xFFDCF8C6) else Color.White
         ) {
             Column(modifier = Modifier.padding(12.dp)) {
                 when (message.type) {

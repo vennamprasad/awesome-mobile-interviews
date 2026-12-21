@@ -300,9 +300,9 @@ class ErrorHandlingInterceptor : Interceptor {
         try {
             val response = chain.proceed(request)
 
-            // Log errors
+            // Log errors without consuming the underlying ResponseBody stream
             if (!response.isSuccessful) {
-                val errorBody = response.body?.string()
+                val errorBody = response.peekBody(1024L * 1024L).string()
                 Log.e("API", "Error ${response.code}: $errorBody")
             }
 
@@ -372,25 +372,32 @@ class RateLimitInterceptor : Interceptor {
 
 // Client-side request throttling
 class RequestThrottler {
-    private val requestTimestamps = mutableListOf<Long>()
+    private val mutex = Mutex()
+    private val requestTimestamps = ArrayDeque<Long>()
     private val maxRequestsPerMinute = 60
 
     suspend fun throttle() {
-        val now = System.currentTimeMillis()
-        val oneMinuteAgo = now - 60_000
+        mutex.withLock {
+            while (true) {
+                val now = System.currentTimeMillis()
+                val oneMinuteAgo = now - 60_000
 
-        // Remove old timestamps
-        requestTimestamps.removeAll { it < oneMinuteAgo }
+                while (requestTimestamps.isNotEmpty() && requestTimestamps.first() < oneMinuteAgo) {
+                    requestTimestamps.removeFirst()
+                }
 
-        if (requestTimestamps.size >= maxRequestsPerMinute) {
-            val oldestRequest = requestTimestamps.first()
-            val delayMs = 60_000 - (now - oldestRequest)
-            if (delayMs > 0) {
-                delay(delayMs)
+                if (requestTimestamps.size < maxRequestsPerMinute) {
+                    requestTimestamps.addLast(now)
+                    return
+                }
+
+                val oldestRequest = requestTimestamps.first()
+                val delayMs = 60_000 - (now - oldestRequest)
+                if (delayMs > 0) {
+                    delay(delayMs)
+                }
             }
         }
-
-        requestTimestamps.add(now)
     }
 }
 ```
@@ -398,56 +405,75 @@ class RequestThrottler {
 **7. API Security:**
 
 ```kotlin
-// Authentication interceptor
+// Authentication interceptor (adds current token; never suspends or refreshes inline)
 class AuthInterceptor @Inject constructor(
     private val tokenManager: TokenManager
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val originalRequest = chain.request()
-
-        // Add auth token
         val token = tokenManager.getAccessToken()
-        val authenticatedRequest = if (token != null) {
+        val request = if (token != null) {
             originalRequest.newBuilder()
                 .header("Authorization", "Bearer $token")
                 .build()
         } else {
             originalRequest
         }
-
-        val response = chain.proceed(authenticatedRequest)
-
-        // Handle token expiration
-        if (response.code == 401) {
-            response.close()
-
-            // Try to refresh token
-            val newToken = tokenManager.refreshToken()
-
-            if (newToken != null) {
-                // Retry with new token
-                val retryRequest = originalRequest.newBuilder()
-                    .header("Authorization", "Bearer $newToken")
-                    .build()
-                return chain.proceed(retryRequest)
-            }
-        }
-
-        return response
+        return chain.proceed(request)
     }
 }
 
-// Token management
+// OkHttp Authenticator handles 401 token refresh with single-flight synchronization
+class TokenAuthenticator @Inject constructor(
+    private val tokenManager: TokenManager
+) : Authenticator {
+    override fun authenticate(route: Route?, response: Response): Request? {
+        if (priorResponseCount(response) >= 2) return null
+        val failedToken = response.request.header("Authorization")?.removePrefix("Bearer ")
+        val newToken = runBlocking { tokenManager.refreshTokenIfNeeded(failedToken) } ?: return null
+        return response.request.newBuilder()
+            .header("Authorization", "Bearer $newToken")
+            .build()
+    }
+
+    private fun priorResponseCount(response: Response): Int {
+        var count = 1
+        var prior = response.priorResponse
+        while (prior != null) {
+            count++
+            prior = prior.priorResponse
+        }
+        return count
+    }
+}
+
+// Token management (authApi uses a separate OkHttpClient without TokenAuthenticator)
 class TokenManager @Inject constructor(
     private val secureStorage: SecureStorage,
     private val authApi: AuthApi
 ) {
-    suspend fun refreshToken(): String? {
-        val refreshToken = secureStorage.getRefreshToken() ?: return null
+    private val refreshMutex = Mutex()
 
-        return try {
+    fun getAccessToken(): String? = secureStorage.getAccessToken()
+
+    suspend fun refreshTokenIfNeeded(failedToken: String?): String? = refreshMutex.withLock {
+        val currentToken = secureStorage.getAccessToken()
+        if (!currentToken.isNullOrBlank() && currentToken != failedToken) {
+            return@withLock currentToken
+        }
+        val refreshToken = secureStorage.getRefreshToken() ?: return@withLock null
+        return@withLock try {
             val response = authApi.refreshToken(RefreshTokenRequest(refreshToken))
             secureStorage.saveAccessToken(response.accessToken)
+            response.accessToken
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            secureStorage.clearTokens()
+            null
+        }
+    }
+}
             secureStorage.saveRefreshToken(response.refreshToken)
             response.accessToken
         } catch (e: Exception) {

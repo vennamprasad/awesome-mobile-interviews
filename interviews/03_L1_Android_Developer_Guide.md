@@ -170,7 +170,7 @@ fun render(state: UiState) = when (state) {
 ### Q6. What are the 4 fundamental Android Application Components?
 1. **Activity:** Represents a single screen with a user interface.
 2. **Service:** Runs in the background to perform long-running operations without a UI (e.g., music playback, location tracking).
-3. **Broadcast Receiver:** Listens for system-wide or app-level broadcast intents (e.g., `ACTION_BATTERY_LOW`, `CONNECTIVITY_ACTION`).
+3. **Broadcast Receiver:** Listens for system-wide or app-level broadcast intents (e.g., `ACTION_BATTERY_LOW`, `ACTION_BOOT_COMPLETED`; note legacy `CONNECTIVITY_ACTION` was deprecated in API 28 in favor of `ConnectivityManager.NetworkCallback`).
 4. **Content Provider:** Manages access to a central repository of structured data, enabling secure inter-app data sharing (e.g., Contacts, MediaStore).
 
 ---
@@ -404,7 +404,7 @@ Room is an abstraction layer over SQLite that provides compile-time verification
 
 ### Q20. Why migrate from `SharedPreferences` to `Jetpack DataStore`?
 - **SharedPreferences:**
-  - Synchronous API (`apply()` and `commit()`) can block the UI thread and trigger ANRs.
+  - `commit()` writes synchronously (blocking the calling thread); `apply()` commits in-memory synchronously and writes asynchronously, but can still block the UI thread via `QueuedWork.waitToFinish()` during `onPause()`/`onStop()` and trigger ANRs.
   - Throws runtime exceptions on parsing errors.
   - No built-in reactive support (no Flow/Coroutines).
 - **Jetpack DataStore:**
@@ -500,6 +500,7 @@ class UserViewModelTest {
         // When
         viewModel = UserViewModel(repository)
         viewModel.loadUser(1)
+        advanceUntilIdle() // Advance StandardTestDispatcher before asserting
 
         // Then
         assertEquals(UiState.Success(fakeUser), viewModel.uiState.value)

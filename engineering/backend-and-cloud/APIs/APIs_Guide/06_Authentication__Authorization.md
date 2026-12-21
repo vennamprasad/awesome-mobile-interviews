@@ -36,14 +36,16 @@ apiService.getUsers(API_KEY)
 ```kotlin
 // Login to get token
 data class LoginRequest(val email: String, val password: String)
-data class AuthResponse(val token: String, val refreshToken: String)
+data class AuthResponse(val accessToken: String, val refreshToken: String)
+
+data class RefreshTokenRequest(val refreshToken: String)
 
 interface AuthService {
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequest): AuthResponse
 
     @POST("auth/refresh")
-    suspend fun refreshToken(@Body refreshToken: String): AuthResponse
+    suspend fun refreshToken(@Body request: RefreshTokenRequest): AuthResponse
 
     @POST("auth/logout")
     suspend fun logout(@Header("Authorization") token: String): Response<Unit>
@@ -53,10 +55,11 @@ interface AuthService {
 class AuthInterceptor(private val tokenManager: TokenManager) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val token = tokenManager.getAccessToken()
-        val request = chain.request().newBuilder()
-            .addHeader("Authorization", "Bearer $token")
-            .build()
-        return chain.proceed(request)
+        val requestBuilder = chain.request().newBuilder()
+        if (!token.isNullOrBlank()) {
+            requestBuilder.header("Authorization", "Bearer $token")
+        }
+        return chain.proceed(requestBuilder.build())
     }
 }
 
@@ -87,35 +90,43 @@ class TokenManager @Inject constructor(
 
 **4. OAuth 2.0:**
 ```kotlin
-// Authorization Code Flow
-// 1. Redirect user to authorization server
-val authUrl = "https://auth.example.com/authorize?" +
-        "client_id=$CLIENT_ID&" +
-        "redirect_uri=$REDIRECT_URI&" +
-        "response_type=code&" +
-        "scope=read write"
+// Authorization Code Flow with PKCE (RFC 7636 / RFC 8252)
+// Native mobile apps are public clients: NEVER embed a client_secret or use an embedded WebView.
+// 1. Redirect user to authorization server using Chrome Custom Tabs (or AppAuth) with state + PKCE
+val authUri = Uri.parse("https://auth.example.com/authorize").buildUpon()
+    .appendQueryParameter("client_id", CLIENT_ID)
+    .appendQueryParameter("redirect_uri", REDIRECT_URI)
+    .appendQueryParameter("response_type", "code")
+    .appendQueryParameter("scope", "read write")
+    .appendQueryParameter("state", state)
+    .appendQueryParameter("code_challenge", codeChallenge)
+    .appendQueryParameter("code_challenge_method", "S256")
+    .build()
 
-// Open in browser or WebView
-startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(authUrl)))
+// Open in Chrome Custom Tabs / system browser
+CustomTabsIntent.Builder().build().launchUrl(context, authUri)
 
-// 2. Handle redirect with authorization code
+// 2. Verify state and handle redirect with authorization code
 override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
     intent?.data?.let { uri ->
         val code = uri.getQueryParameter("code")
-        if (code != null) {
-            exchangeCodeForToken(code)
+        val returnedState = uri.getQueryParameter("state")
+        if (code != null && returnedState == expectedState) {
+            lifecycleScope.launch {
+                exchangeCodeForToken(code, codeVerifier)
+            }
         }
     }
 }
 
-// 3. Exchange code for access token
-suspend fun exchangeCodeForToken(code: String) {
+// 3. Exchange code + codeVerifier for access token (no client_secret for public clients)
+suspend fun exchangeCodeForToken(code: String, codeVerifier: String) {
     val response = authService.exchangeCode(
         code = code,
         clientId = CLIENT_ID,
-        clientSecret = CLIENT_SECRET,
+        codeVerifier = codeVerifier,
         redirectUri = REDIRECT_URI
     )
     tokenManager.saveTokens(response.accessToken, response.refreshToken)
@@ -124,37 +135,48 @@ suspend fun exchangeCodeForToken(code: String) {
 
 **5. Token Refresh Strategy:**
 ```kotlin
+// Note: authService here MUST use a separate OkHttpClient without TokenAuthenticator
+// (and without stale AuthInterceptor headers) to prevent recursive 401 loops.
 class TokenAuthenticator(
     private val tokenManager: TokenManager,
     private val authService: AuthService
 ) : Authenticator {
 
+    private val lock = Any()
+
     override fun authenticate(route: Route?, response: Response): Request? {
-        // Don't retry if already tried once
-        if (response.request.header("Authorization")?.contains("Bearer") == true) {
-            if (responseCount(response) >= 2) {
-                return null // Give up after 2 failed retries
-            }
+        if (responseCount(response) >= 2) {
+            return null // Give up after 2 failed retries
         }
 
-        // Get new access token using refresh token
-        return runBlocking {
-            try {
-                val refreshToken = tokenManager.getRefreshToken() ?: return@runBlocking null
-                val newTokens = authService.refreshToken(refreshToken)
-
-                tokenManager.saveTokens(newTokens.accessToken, newTokens.refreshToken)
-
-                // Retry request with new token
-                response.request.newBuilder()
-                    .header("Authorization", "Bearer ${newTokens.accessToken}")
-                    .build()
-            } catch (e: Exception) {
-                // Refresh failed, clear tokens and redirect to login
-                tokenManager.clearTokens()
-                null
+        val failedToken = response.request.header("Authorization")?.removePrefix("Bearer ")
+        // Synchronize refresh so concurrent 401s don't stampede the refresh endpoint
+        val newAccessToken = synchronized(lock) {
+            val latestToken = tokenManager.getAccessToken()
+            if (!latestToken.isNullOrBlank() && latestToken != failedToken) {
+                return@synchronized latestToken
             }
-        }
+
+            runBlocking {
+                try {
+                    val refreshToken = tokenManager.getRefreshToken() ?: return@runBlocking null
+                    val newTokens = authService.refreshToken(RefreshTokenRequest(refreshToken))
+                    tokenManager.saveTokens(newTokens.accessToken, newTokens.refreshToken)
+                    newTokens.accessToken
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Refresh failed, clear tokens and redirect to login
+                    tokenManager.clearTokens()
+                    null
+                }
+            }
+        } ?: return null
+
+        // Retry request with new token
+        return response.request.newBuilder()
+            .header("Authorization", "Bearer $newAccessToken")
+            .build()
     }
 
     private fun responseCount(response: Response): Int {
@@ -190,7 +212,7 @@ val client = OkHttpClient.Builder()
 
 **Answer:**
 
-**1. EncryptedSharedPreferences (Recommended):**
+**1. Jetpack DataStore + Google Tink / Android Keystore (Modern) & EncryptedSharedPreferences (Legacy, Deprecated in `security-crypto:1.1.0`):**
 ```kotlin
 class SecureTokenStorage @Inject constructor(
     @ApplicationContext private val context: Context

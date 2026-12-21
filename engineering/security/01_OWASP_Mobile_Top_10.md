@@ -7,38 +7,42 @@
 ---
 
 ## 📖 Table of Contents
-- [1. OWASP Mobile Top 10 (Summary)](#1-owasp-mobile-top-10)
-- [2. M1: Improper Platform Usage](#2-m1-improper-platform-usage)
-- [3. M2: Insecure Data Storage](#3-m2-insecure-data-storage)
-- [4. M3: Insecure Communication](#4-m3-insecure-communication)
-- [5. M4: Insecure Authentication](#5-m4-insecure-authentication)
+- [1. OWASP Mobile Top 10 (2024 Summary)](#1-owasp-mobile-top-10)
+- [2. M1: Improper Credential Usage & Platform Risks](#2-m1-improper-credential-usage--platform-risks)
+- [3. M9: Insecure Data Storage](#3-m9-insecure-data-storage)
+- [4. M5: Insecure Communication](#4-m5-insecure-communication)
+- [5. M3: Insecure Authentication](#5-m3-insecure-authentication)
 
 ---
 
 ## 1. OWASP Mobile Top 10
 
-The Open Web Application Security Project (OWASP) list of top mobile risks (Updated periodically):
+The Open Web Application Security Project (**OWASP Mobile Top 10 — 2024**) categorizes the top mobile security risks:
 
-1.  **M1: Improper Platform Usage:** Misusing Intents, Keychain, Permissions.
-2.  **M2: Insecure Data Storage:** Saving passwords in SharedPrefs/UserDefaults.
-3.  **M3: Insecure Communication:** No SSL, Invalid Certs.
-4.  **M4: Insecure Authentication:** Leaking Logic, Weak FaceID implementation.
-5.  **M5: Insufficient Cryptography:** Hardcoded Keys, Weak Algos (MD5).
+1. **M1: Improper Credential Usage:** Hardcoded secrets, insecure API keys, and mishandled tokens.
+2. **M2: Inadequate Supply Chain Security:** Untrusted third-party SDKs, tampered builds, and unverified dependencies.
+3. **M3: Insecure Authentication/Authorization:** Broken biometric checks, weak session validation, IDOR.
+4. **M4: Insufficient Input/Output Validation:** Injection flaws, unsafe deep links, WebView XSS.
+5. **M5: Insecure Communication:** Cleartext HTTP, accepting untrusted/self-signed TLS certs.
+6. **M6: Inadequate Privacy Controls:** Over-privileged permissions, PII leaks in logs/clipboards.
+7. **M7: Insufficient Binary Protections:** Missing R8 obfuscation, tamper/debug/repackaging exposure.
+8. **M8: Security Misconfiguration:** `exported="true"` components, debuggable release flags, loose backups.
+9. **M9: Insecure Data Storage:** Sensitive tokens/passwords in plain `SharedPreferences`/`UserDefaults` or unencrypted files.
+10. **M10: Insufficient Cryptography:** Weak ciphers/hashes (`MD5`/`SHA-1`), static IVs, broken key management.
 
 ---
 
-## 2. M1: Improper Platform Usage
+## 2. M1: Improper Credential Usage & Platform Risks
 
-**Risk:** Misusing Android Intents, iOS URL Schemes, or Permissions.
-*   **Example:** Making an Activity `exported="true"` that accepts sensitive data, allowing a malicious app to trigger it.
+**Risk:** Hardcoding credentials or misusing Android Intents, iOS URL Schemes, or Permissions (`M8` Misconfiguration).
+*   **Example:** Hardcoding an API secret in client source, or making an Activity `exported="true"` that accepts sensitive data, allowing a malicious app to trigger it.
 *   **Fix:**
-    *   Set `exported="false"` unless necessary.
-    *   Validate input from Intents.
-    *   Don't request unnecessary permissions.
+    *   Keep sensitive credentials on the backend (use short-lived OAuth tokens on-device).
+    *   Set `exported="false"` unless explicitly required, validate incoming Intent/URL inputs, and follow least-privilege permissions.
 
 ---
 
-## 3. M2: Insecure Data Storage
+## 3. M9: Insecure Data Storage
 
 **Risk:** Storing sensitive data (Tokens, Passwords, PII) in plain text.
 *   **Vulnerability:**
@@ -48,13 +52,13 @@ The Open Web Application Security Project (OWASP) list of top mobile risks (Upda
     *   Hardcoded Strings in Code.
 
 **Fix:**
-*   **Android:** Use `EncryptedSharedPreferences` or `Keystore`.
+*   **Android:** Use **Android Keystore + Jetpack DataStore with Google Tink** *(note: `EncryptedSharedPreferences` in `androidx.security:security-crypto` is deprecated)*.
 *   **iOS:** Use `Keychain` (Encrypted wrapper).
-*   **Database:** Use SQLCipher for Realm/Room encryption.
+*   **Database:** Use `sqlcipher-android` (`SupportOpenHelperFactory`) for Room encryption.
 
 ---
 
-## 4. M3: Insecure Communication
+## 4. M5: Insecure Communication
 
 **Risk:** Man-in-the-Middle (MITM) attacks.
 *   **Example:** Accepting any SSL certificate (Self-signed) in production code to make testing easier.
@@ -67,7 +71,7 @@ The Open Web Application Security Project (OWASP) list of top mobile risks (Upda
 
 ---
 
-## 5. M4: Insecure Authentication
+## 5. M3: Insecure Authentication
 
 **Risk:** Trusting the client-side too much.
 *   **Example:** "Unlock App with FaceID".

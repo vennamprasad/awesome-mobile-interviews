@@ -10,7 +10,6 @@
 - [1. Setup & SSL Proxying](#setup--ssl-proxying)
 - [2. Breakpoints & Mocking](#breakpoints--mocking)
 - [3. Network Throttling](#network-throttling)
-- [4. Alternatives](#alternatives)
 
 ---
 

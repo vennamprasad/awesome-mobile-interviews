@@ -70,7 +70,8 @@ class UserViewModel @Inject constructor(
 @AndroidEntryPoint
 class UserFragment : Fragment() {
     private val viewModel: UserViewModel by viewModels()
-    private lateinit var binding: FragmentUserBinding
+    private var _binding: FragmentUserBinding? = null
+    private val binding get() = _binding!!
     private val adapter = UserAdapter()
 
     override fun onCreateView(
@@ -78,7 +79,7 @@ class UserFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        binding = FragmentUserBinding.inflate(inflater, container, false)
+        _binding = FragmentUserBinding.inflate(inflater, container, false)
         return binding.root
     }
 
@@ -91,18 +92,28 @@ class UserFragment : Fragment() {
 
     private fun setupRecyclerView() {
         binding.recyclerView.adapter = adapter
+        binding.retryButton.setOnClickListener {
+            viewModel.retry()
+        }
     }
 
     private fun observeUiState() {
         viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.uiState.collect { state ->
-                when (state) {
-                    is UserViewModel.UiState.Loading -> showLoading()
-                    is UserViewModel.UiState.Success -> showUsers(state.users)
-                    is UserViewModel.UiState.Error -> showError(state.message)
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect { state ->
+                    when (state) {
+                        is UserViewModel.UiState.Loading -> showLoading()
+                        is UserViewModel.UiState.Success -> showUsers(state.users)
+                        is UserViewModel.UiState.Error -> showError(state.message)
+                    }
                 }
             }
         }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     private fun showLoading() {
@@ -123,9 +134,6 @@ class UserFragment : Fragment() {
         binding.recyclerView.visibility = View.GONE
         binding.errorLayout.visibility = View.VISIBLE
         binding.errorText.text = message
-        binding.retryButton.setOnClickListener {
-            viewModel.retry()
-        }
     }
 }
 ```
@@ -250,7 +258,7 @@ class UserActivity : AppCompatActivity(), UserContract.View {
 
 | Feature | MVP | MVVM |
 |---------|-----|------|
-| **View-Logic coupling** | View interface | Data binding |
+| **View-Logic coupling** | View interface | Observable state (`StateFlow` / `LiveData` / Compose State) |
 | **Lifecycle** | Manual attach/detach | Automatic |
 | **Testing** | Mock View interface | No View needed |
 | **Boilerplate** | More (interfaces) | Less |
@@ -294,6 +302,7 @@ class UserViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(UserViewState())
     val state: StateFlow<UserViewState> = _state.asStateFlow()
+    private var searchJob: Job? = null
 
     fun processIntent(intent: UserIntent) {
         when (intent) {
@@ -316,6 +325,8 @@ class UserViewModel @Inject constructor(
                         error = null
                     )
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _state.update {
                     it.copy(
@@ -329,17 +340,30 @@ class UserViewModel @Inject constructor(
 
     private fun searchUsers(query: String) {
         _state.update { it.copy(searchQuery = query) }
-        viewModelScope.launch {
-            val filteredUsers = repository.searchUsers(query)
-            _state.update { it.copy(users = filteredUsers) }
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            try {
+                val filteredUsers = repository.searchUsers(query)
+                _state.update { it.copy(users = filteredUsers, error = null) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = e.message) }
+            }
         }
     }
 
     private fun deleteUser(userId: Int) {
         viewModelScope.launch {
-            repository.deleteUser(userId)
-            val updatedUsers = _state.value.users.filter { it.id != userId }
-            _state.update { it.copy(users = updatedUsers) }
+            try {
+                repository.deleteUser(userId)
+                val updatedUsers = _state.value.users.filter { it.id != userId }
+                _state.update { it.copy(users = updatedUsers) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = e.message) }
+            }
         }
     }
 
@@ -352,9 +376,19 @@ class UserViewModel @Inject constructor(
 @AndroidEntryPoint
 class UserFragment : Fragment() {
     private val viewModel: UserViewModel by viewModels()
-    private lateinit var binding: FragmentUserBinding
+    private var _binding: FragmentUserBinding? = null
+    private val binding get() = _binding!!
     private val adapter = UserAdapter { user ->
         viewModel.processIntent(UserIntent.DeleteUser(user.id))
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentUserBinding.inflate(inflater, container, false)
+        return binding.root
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -384,8 +418,10 @@ class UserFragment : Fragment() {
 
     private fun observeState() {
         viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.state.collect { state ->
-                render(state)
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.state.collect { state ->
+                    render(state)
+                }
             }
         }
     }
@@ -393,12 +429,14 @@ class UserFragment : Fragment() {
     private fun render(state: UserViewState) {
         binding.progressBar.isVisible = state.isLoading
         binding.refreshLayout.isRefreshing = false
+        adapter.submitList(state.users)
 
-        if (state.error != null) {
-            showError(state.error)
-        } else {
-            adapter.submitList(state.users)
-        }
+        state.error?.let { showError(it) }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
     }
 
     private fun sendIntent(intent: UserIntent) {
@@ -406,7 +444,7 @@ class UserFragment : Fragment() {
     }
 
     private fun showError(message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
     }
 }
 ```
@@ -414,7 +452,7 @@ class UserFragment : Fragment() {
 **Key Principles:**
 1. **Intent** - User actions
 2. **State** - Single source of truth
-3. **Unidirectional flow** - Intent � Process � State � Render
+3. **Unidirectional flow** - Intent -> Process -> State -> Render
 
 **Benefits:**
 - Predictable state changes

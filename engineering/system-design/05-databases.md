@@ -59,7 +59,8 @@ data class PostEntity(
     @ColumnInfo(name = "content") val content: String,
     @ColumnInfo(name = "image_url") val imageUrl: String?,
     @ColumnInfo(name = "likes_count") val likesCount: Int,
-    @ColumnInfo(name = "created_at") val createdAt: Long
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "cached_at") val cachedAt: Long = System.currentTimeMillis()
 )
 
 // Many-to-many relationship: Post Likes
@@ -89,7 +90,7 @@ data class PostLikeEntity(
 
 @Dao
 interface PostDao {
-    @Query("SELECT * FROM posts ORDER BY timestamp DESC")
+    @Query("SELECT * FROM posts ORDER BY created_at DESC")
     fun getAllPosts(): Flow<List<PostEntity>>
 
     @Query("SELECT * FROM posts WHERE id = :postId")
@@ -98,7 +99,7 @@ interface PostDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(posts: List<PostEntity>)
 
-    @Query("DELETE FROM posts WHERE cachedAt < :threshold")
+    @Query("DELETE FROM posts WHERE cached_at < :threshold")
     suspend fun deleteOldCache(threshold: Long)
 
     @Query("DELETE FROM posts")
@@ -342,7 +343,9 @@ class UserPreferences @Inject constructor(
         .map { preferences ->
             preferences[THEME_KEY] ?: "system"
         }
-    context.dataStore.edit { preferences ->
+
+    suspend fun saveUserSession(json: String) {
+        context.dataStore.edit { preferences ->
             preferences[stringPreferencesKey("user_session")] = json
         }
     }
@@ -488,7 +491,7 @@ class DataManager @Inject constructor(
     private val dataStore: DataStore<Preferences>,
 
     // Memory cache for hot data
-    private val memoryCache: MemoryCache
+    private val memoryCache: MemoryCache<String, Any>
 ) {
     // Use Room for:
     // - User profiles (structured)

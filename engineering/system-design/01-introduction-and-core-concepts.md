@@ -216,10 +216,11 @@ interface ApiService {
 
 //   Better: Client-side state management
 class ShoppingCartManager @Inject constructor(
-    private val database: CartDao
+    private val database: CartDao,
+    private val apiService: ApiService
 ) {
     // Store cart locally, sync when needed
-    fun addToCart(item: CartItem) {
+    suspend fun addToCart(item: CartItem) {
         database.insert(item)
     }
 
@@ -380,7 +381,11 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun getUser(id: String): Result<User> {
         // Implementation details hidden from other layers
         return remoteDataSource.getUser(id)
-            .also { localDataSource.cacheUser(it) }
+            .also { result ->
+                if (result is Result.Success) {
+                    localDataSource.cacheUser(result.data)
+                }
+            }
     }
 }
 
@@ -452,6 +457,8 @@ object SecurityModule {
 }
 
 // Secure local storage
+// Note: EncryptedSharedPreferences & MasterKey are deprecated in security-crypto 1.1.0+.
+// For new apps, prefer Jetpack DataStore encrypted with Google Tink / Android Keystore.
 class SecureStorage @Inject constructor(
     @ApplicationContext private val context: Context
 ) {

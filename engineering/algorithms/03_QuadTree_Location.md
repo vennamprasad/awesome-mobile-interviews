@@ -19,7 +19,7 @@
 
 You have 10,000 pins on a map.
 **Naive Approach:** To find points inside the user's screen (Viewport), iterate all 10,000 points. `O(N)`.
-**Optimized Approach:** Use a QuadTree to ignore points far away. `O(Log N)`.
+**Optimized Approach:** Use a QuadTree to prune distant regions (`O(log N + K)` average viewport query where `K` is returned points, `O(N)` worst case).
 
 ---
 
@@ -60,12 +60,12 @@ Imagine a map grid:
 
 ## 3. Logic Breakdown
 
-### Insertion `O(Log N)`
+### Insertion `O(log N)` average *(assumes balanced distribution & max-depth cap; `O(N)` worst case)*
 1.  Check if Point is inside the current Boundary.
 2.  If yes, and capacity isn't full, add it.
 3.  If full, **Subdivide** (create 4 children) and pass the point down to the correct child.
 
-### Query (Range Search) `O(Log N)`
+### Query (Range Search) `O(log N + K)` average *(`K` = points inside viewport; `O(N)` worst case)*
 1.  Does the Search Area (Screen) intersect with this Quadrant?
 2.  If No -> **Ignore** entire branch (Pruning).
 3.  If Yes -> Check points in this node and recurse into children.
@@ -90,20 +90,20 @@ Imagine a map grid:
 
 ```kotlin
 // Pseudocode for Clustering
-fun getVisibleMarkers(viewport: Rect): List<Marker> {
+fun getVisibleMarkers(viewport: Rect, zoomLevel: Float): List<Marker> {
     val results = mutableListOf<Marker>()
-    
-    // QuadTree automatically ignores 90% of the world points
-    val pointsInView = quadTree.query(viewport) 
-    
-    if (zoomLevel < 10) {
-        // combine points into 1 cluster
-        results.add(createCluster(pointsInView))
-    } else {
-        // show real points
-        results.addAll(pointsInView)
+
+    // QuadTree prunes quadrants outside the visible viewport
+    val visibleQuadrants = quadTree.queryQuadrants(viewport)
+
+    for (quadrant in visibleQuadrants) {
+        if (zoomLevel < 10f && quadrant.points.size > 5) {
+            results.add(createCluster(quadrant.points))
+        } else {
+            results.addAll(quadrant.points.map(::toMarker))
+        }
     }
-    
+
     return results
 }
 ```

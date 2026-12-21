@@ -60,10 +60,10 @@ app = FastAPI(
     redoc_url="/api/redoc",
 )
 
-# 1. CORS Configuration for Mobile Web / Local Simulators
+# 1. CORS Configuration (restrict allow_origins explicitly when allow_credentials=True)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=["https://app.example.com"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -71,10 +71,10 @@ app.add_middleware(
 
 # 2. Pydantic v2 Contract Models for Mobile Clients
 class DeviceInfo(BaseModel):
-    platform: str = Field(..., example="iOS")  # 'iOS' | 'Android'
-    os_version: str = Field(..., example="18.2")
-    app_version: str = Field(..., example="2.4.0")
-    device_model: str = Field(..., example="iPhone 16 Pro")
+    platform: str = Field(..., examples=["iOS"])  # 'iOS' | 'Android'
+    os_version: str = Field(..., examples=["18.2"])
+    app_version: str = Field(..., examples=["2.4.0"])
+    device_model: str = Field(..., examples=["iPhone 16 Pro"])
 
 class FeedItem(BaseModel):
     model_config = ConfigDict(from_attributes=True)

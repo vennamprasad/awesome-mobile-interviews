@@ -127,27 +127,58 @@ class RateLimitHandler @Inject constructor(
 
 // 4. Batch requests to reduce server load
 class BatchRequestManager @Inject constructor(
-    private val apiService: ApiService
+    private val apiService: ApiService,
+    private val scope: CoroutineScope
 ) {
-    private val pendingUserIds = mutableListOf<String>()
-    private val batchJob: Job? = null
+    private val mutex = Mutex()
+    private val pendingRequests = mutableMapOf<String, MutableList<CompletableDeferred<User>>>()
+    private var flushJob: Job? = null
 
     suspend fun getUser(userId: String): User {
-        pendingUserIds.add(userId)
+        val deferred = CompletableDeferred<User>()
+        var shouldFlushNow = false
 
-        // Wait for more requests or timeout
-        delay(100)  // Collect requests for 100ms
-
-        if (pendingUserIds.size >= 10 || batchJob?.isCompleted == true) {
-            val ids = pendingUserIds.toList()
-            pendingUserIds.clear()
-
-            // Single batch request instead of multiple individual requests
-            val users = apiService.getUsersBatch(ids)
-            return users.first { it.id == userId }
+        mutex.withLock {
+            pendingRequests.getOrPut(userId) { mutableListOf() }.add(deferred)
+            if (pendingRequests.size >= 10) {
+                flushJob?.cancel()
+                shouldFlushNow = true
+            } else if (flushJob == null || flushJob?.isActive != true) {
+                flushJob = scope.launch {
+                    delay(100) // Coalesce requests for 100ms
+                    flushBatch()
+                }
+            }
         }
 
-        return getUser(userId)  // Continue collecting
+        if (shouldFlushNow) {
+            flushBatch()
+        }
+        return deferred.await()
+    }
+
+    private suspend fun flushBatch() {
+        val batch = mutex.withLock {
+            if (pendingRequests.isEmpty()) return
+            pendingRequests.toMap().also { pendingRequests.clear() }
+        }
+        try {
+            val usersById = apiService.getUsersBatch(batch.keys.toList()).associateBy { it.id }
+            batch.forEach { (id, waiters) ->
+                val user = usersById[id]
+                if (user != null) {
+                    waiters.forEach { it.complete(user) }
+                } else {
+                    val error = NoSuchElementException("User $id missing in batch response")
+                    waiters.forEach { it.completeExceptionally(error) }
+                }
+            }
+        } catch (e: CancellationException) {
+            batch.values.flatten().forEach { it.cancel(e) }
+            throw e
+        } catch (e: Exception) {
+            batch.values.flatten().forEach { it.completeExceptionally(e) }
+        }
     }
 }
 
@@ -174,14 +205,16 @@ class UserRepository @Inject constructor(
 
 class UserShardManager {
     private val shards = listOf(
-        DatabaseShard("shard_1", userIds = 0..1000000),
-        DatabaseShard("shard_2", userIds = 1000001..2000000),
-        DatabaseShard("shard_3", userIds = 2000001..3000000)
+        DatabaseShard("shard_1"),
+        DatabaseShard("shard_2"),
+        DatabaseShard("shard_3")
     )
 
     fun getShardForUser(userId: String): DatabaseShard {
-        val userIdNum = userId.hashCode().absoluteValue
-        return shards.first { userIdNum in it.userIds }
+        // Hash-based sharding with Math.floorMod handles negative hashCodes safely;
+        // production clusters often use consistent hashing to minimize resharding.
+        val index = Math.floorMod(userId.hashCode(), shards.size)
+        return shards[index]
     }
 }
 

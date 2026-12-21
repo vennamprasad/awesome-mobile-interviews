@@ -22,7 +22,7 @@ How do mobile apps know *which* ad to play and *how* to track it?
 | Standard | Full Form | Description | Mobile Support |
 | :--- | :--- | :--- | :--- |
 | **VAST** | Video Ad Serving Template | **XML Response**. Tells the player: "Play video X at URL Y". Simple, robust. | ✅ Excellent (Preferred) |
-| **VPAID** | Video Player-Ad Interface Definition | **Executable Code (JS/HTML5)**. Allows interactivity (e.g., "Click to play game"). | ⚠️ Risky (Performance heavy, security risks) |
+| **VPAID** *(Retired)* | Video Player-Ad Interface Definition | **Legacy executable code (JS/HTML5)**. Deprecated by IAB in favor of **SIMID** (sandboxed interactivity) and **OMID** under VAST 4.x. | ❌ Deprecated (security & performance risks) |
 | **OMID** | Open Measurement Interface Definition | **Viewability**. 3rd party verification (IAS/Moat) to prove ad was actually seen by user. | ✅ Mandatory for premium inventory |
 
 ### Example VAST XML (Simplified)
@@ -77,7 +77,7 @@ Both use **Adaptive Bitrate Streaming (ABR)**. They split video into small chunk
 *   **Thread Model**:
     *   `App Thread`: UI events.
     *   `Playback Thread`: Decoding & Rendering (Critical 100ms deadlines).
-*   **LoadControl**: Decides buffering strategy (Start playback when 2ms buffered, rebuffer if <500ms).
+*   **LoadControl**: Decides buffering strategy (`DefaultLoadControl` defaults: start playback once **2,500 ms** buffered; resume after a rebuffer once **5,000 ms** buffered).
 
 ### iOS: AVPlayer
 *   **KVO (Key Value Observing)**: Heavily relies on KVO to track `status`, `timeControlStatus`.

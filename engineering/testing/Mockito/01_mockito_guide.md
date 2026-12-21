@@ -92,7 +92,7 @@ UserViewModel viewModel; // Repository is injected here
 
 **Answer:**
 While Mockito works with Kotlin, **MockK** is often preferred because:
-1.  Mockito has trouble mocking `final` classes/functions (default in Kotlin).
+1.  Mockito 4.x and earlier required `mockito-inline` to mock Kotlin's `final` classes/functions (resolved by default in Mockito 5+, though MockK still provides cleaner Kotlin idioms).
 2.  MockK has first-class support for Coroutines (`coEvery`, `coVerify`).
 3.  MockK syntax is more idiomatic to Kotlin.
 

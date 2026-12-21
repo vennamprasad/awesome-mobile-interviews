@@ -69,5 +69,4 @@ class SecurityTests {
 
 ### 2. Penetration Testing Checklist
 
-```markdown
-# Mobile App Penetration Testing Checklist
+See the full **[Mobile App Penetration Testing Checklist](../04_Penetration_Testing_Checklist.md)**.

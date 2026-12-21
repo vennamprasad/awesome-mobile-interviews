@@ -10,7 +10,7 @@
 
 | Order | Topic | Description |
 | :---: | :--- | :--- |
-| **01** | **[Resume Guide](./01_Resume_Guide.md)** | Structuring senior mobile engineering resumes with quantifiable metrics (XYZ formula), keyword organization, and ATS readability. |
+| **01** | **[Resume Guide](./01_Resume_Guide.md)** | Structuring senior mobile engineering resumes with impact-driven formulas (`[Action Verb] + [Task] + [Result/Metric]`), keyword organization, and ATS readability. |
 | **02** | **[Take-Home Challenges](./02_Take_Home_Challenges.md)** | Complete take-home submissions with clean architecture, test coverage, CI setup, and clear documentation. |
 | **03** | **[Salary Negotiation](./03_Salary_Negotiation.md)** | Countering lowball offers, handling multiple offers, negotiating equity (RSUs vs Options), and signing bonuses. |
 | **04** | **[Job Search & Mobile Portfolio](./04_Job_Search_and_Portfolio.md)** | Positioning your profile, choosing target roles, networking, referrals, open-source work, and portfolio projects. |

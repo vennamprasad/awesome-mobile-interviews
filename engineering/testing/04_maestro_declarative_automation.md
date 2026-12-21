@@ -148,7 +148,7 @@ on:
 
 jobs:
   maestro-android-test:
-    runs-on: macos-14 # Apple Silicon hardware for fast emulator acceleration
+    runs-on: ubuntu-latest # KVM-enabled runner for hardware-accelerated x86_64 Android emulators
     steps:
       - uses: actions/checkout@v4
 
@@ -173,6 +173,7 @@ jobs:
           target: google_apis
           arch: x86_64
           script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
             maestro test .maestro/flows/
 ```
 

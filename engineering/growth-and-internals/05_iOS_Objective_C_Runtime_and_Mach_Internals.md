@@ -147,7 +147,7 @@ ARM64 Tagged Pointer Layout:
   |-- MSB bit = 1 indicates this is a Tagged Pointer, NOT a memory address!
 ```
 
-* **Tag IDs**: `0: NSNumber`, `1: NSString`, `2: NSDate`, `3: NSIndexPath`, etc.
+* **Tag IDs (`objc_tag_index_t`)**: `0: NSAtom`, `2: NSString`, `3: NSNumber`, `4: NSIndexPath`, `6: NSDate`, etc. *(Note: Since iOS 12+, tagged pointers are also XOR-obfuscated at runtime via `objc_debug_taggedpointer_obfuscator`.)*
 * **Benefits**:
   * **Zero Heap Allocation**: Malloc/free overhead is completely bypassed.
   * **Zero Reference Counting**: `retain` and `release` are immediate no-ops.
@@ -164,7 +164,7 @@ struct isa_t {
     uintptr_t nonpointer        : 1;  // 0 = raw pointer, 1 = bitfield struct
     uintptr_t has_assoc         : 1;  // Has associated objects?
     uintptr_t has_cxx_dtor      : 1;  // Has C++ or ARC destructors?
-    uintptr_t shiftcls          : 33; // ACTUAL class pointer bits (mask: 0x7ffffffff8ULL)
+    uintptr_t shiftcls          : 33; // ACTUAL class pointer bits (bits 3..35, mask: 0x0000000ffffffff8ULL)
     uintptr_t magic             : 6;  // Used by debugger to verify object validity
     uintptr_t weakly_referenced : 1;  // Is target of a __weak pointer?
     uintptr_t unused            : 1;  // Reserved

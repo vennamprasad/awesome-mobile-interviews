@@ -33,12 +33,12 @@
 
 **Q: What's the difference between Singleton and Static class?**
 ```kotlin
-// Static class (object in Kotlin)
+// Static class / utility object vs lazy class-based Singleton
 object StaticUtils {
     fun doSomething() { }
 }
 
-// Singleton
+// Manual Singleton (when constructor parameters or custom initialization order are needed)
 class Singleton private constructor() {
     companion object {
         @Volatile
@@ -52,10 +52,8 @@ class Singleton private constructor() {
     }
 }
 ```
-- Singleton can implement interfaces, extend classes
-- Static class cannot have state that requires initialization
-- Singleton can be lazy-loaded
-- Static is initialized when class loads
+- Unlike static utility classes in Java, a Kotlin `object` is a real singleton instance: it **can** implement interfaces, extend classes, hold state, and is initialized **lazily** in a thread-safe way on first access (via its static `INSTANCE` field when first touched).
+- Prefer a plain `object` for simple stateless/zero-arg singletons; use a factory/DI (`@Singleton` in Hilt) or `getInstance(arg)` when construction requires runtime arguments like `Context`.
 
 **Q: How do you make Singleton thread-safe in Android?**
 ```kotlin
@@ -102,5 +100,5 @@ class DoubleCheckedSingleton private constructor() {
 
 **Q: What's the difference between MVP and MVVM?**
 - MVP: View interface, manual updates, more boilerplate
-- MVVM: Data binding, lifecycle-aware, less boilerplate
+- MVVM: Observable state (`StateFlow` / `LiveData` / Compose State, optionally with ViewBinding or Data Binding), lifecycle-aware, less boilerplate
 - MVVM is Google's recommended pattern

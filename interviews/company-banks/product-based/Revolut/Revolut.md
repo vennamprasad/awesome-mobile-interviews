@@ -40,7 +40,7 @@ last_reviewed: 2026-12-04
 ---
 
 ## 🎨 Mobile System Design: Design Revolut Real-Time Trading App
-- **High-Security Client Hardening:** Biometric authentication (FaceID / Android BiometricPrompt), Keychain/EncryptedSharedPreferences for tokens, root/jailbreak detection, and SSL pinning.
+- **High-Security Client Hardening:** Biometric authentication (FaceID / Android BiometricPrompt), Keychain / Android Keystore + Jetpack DataStore or Tink for tokens *(avoiding deprecated `EncryptedSharedPreferences`)*, root/jailbreak detection, and SSL pinning.
 - **Real-Time Interactive Financial Charts:** Rendering candlestick and line charts smoothly at 120 FPS using custom canvas drawing.
 - **Offline Card Freeze / Security Action Queue:** Storing emergency security actions offline and retrying with exponential backoff.
 - **Multi-Module Clean Architecture:** Structuring 50+ feature modules with strict dependency inversion to optimize build times and team autonomy.

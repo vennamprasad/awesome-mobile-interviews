@@ -1,9 +1,9 @@
 ## 📖 Table of Contents
-- [1. Creational Patterns](#creational-patterns)
-- [2. Structural Patterns](#structural-patterns)
-- [3. Behavioral Patterns](#behavioral-patterns)
-- [4. Architectural Patterns](#architectural-patterns)
-- [5. Android Specifics](#android-specific-patterns)
+- [1. Creational Patterns](./02_Creational_Patterns.md)
+- [2. Structural Patterns](./03_Structural_Patterns.md)
+- [3. Behavioral Patterns](./04_Behavioral_Patterns.md)
+- [4. Architectural Patterns](./05_Architectural_Patterns.md)
+- [5. Android Specifics](./06_Android-Specific_Patterns.md)
 
 ---
 

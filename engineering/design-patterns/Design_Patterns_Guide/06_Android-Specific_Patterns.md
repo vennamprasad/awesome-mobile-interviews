@@ -49,9 +49,8 @@ class UserRepository(
             if (networkChecker.isConnected() || forceRefresh) {
                 // Fetch from network
                 val users = remoteDataSource.getUsers()
-                // Cache in database
-                localDataSource.deleteAll()
-                localDataSource.insertUsers(users)
+                // Atomically cache in database (assumes localDataSource wraps transaction or replaceAllUsers runs in Room @Transaction)
+                localDataSource.replaceAllUsers(users)
                 Result.Success(users)
             } else {
                 // Load from cache
@@ -62,6 +61,8 @@ class UserRepository(
                     Result.Error(Exception("No cached data"))
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             // Fallback to cache
             val cachedUsers = localDataSource.getUsers()
@@ -84,6 +85,8 @@ class UserRepository(
             val user = remoteDataSource.getUserById(id)
             localDataSource.insertUsers(listOf(user))
             Result.Success(user)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.Error(e)
         }
@@ -269,7 +272,12 @@ class MultiTypeAdapter : ListAdapter<ListItem, RecyclerView.ViewHolder>(DiffCall
 
     private class DiffCallback : DiffUtil.ItemCallback<ListItem>() {
         override fun areItemsTheSame(oldItem: ListItem, newItem: ListItem): Boolean {
-            return oldItem == newItem
+            return when {
+                oldItem is ListItem.Header && newItem is ListItem.Header -> true
+                oldItem is ListItem.UserItem && newItem is ListItem.UserItem -> oldItem.user.id == newItem.user.id
+                oldItem is ListItem.Footer && newItem is ListItem.Footer -> true
+                else -> false
+            }
         }
 
         override fun areContentsTheSame(oldItem: ListItem, newItem: ListItem): Boolean {
@@ -300,7 +308,7 @@ Service Locator provides a centralized registry for obtaining services/dependenc
 **Implementation:**
 ```kotlin
 object ServiceLocator {
-    private val services = mutableMapOf<Class<*>, Any>()
+    private val services = ConcurrentHashMap<Class<*>, Any>()
 
     fun <T : Any> registerService(serviceClass: Class<T>, service: T) {
         services[serviceClass] = service
@@ -333,20 +341,24 @@ class AppServiceLocator {
     private val apiService: ApiService by lazy {
         Retrofit.Builder()
             .baseUrl("https://api.example.com/")
+            .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(ApiService::class.java)
     }
 
+    @Volatile
     private var database: AppDatabase? = null
 
     fun getApiService(): ApiService = apiService
 
     fun getDatabase(context: Context): AppDatabase {
-        return database ?: Room.databaseBuilder(
-            context.applicationContext,
-            AppDatabase::class.java,
-            "app_database"
-        ).build().also { database = it }
+        return database ?: synchronized(this) {
+            database ?: Room.databaseBuilder(
+                context.applicationContext,
+                AppDatabase::class.java,
+                "app_database"
+            ).build().also { database = it }
+        }
     }
 
     fun getUserRepository(context: Context): UserRepository {

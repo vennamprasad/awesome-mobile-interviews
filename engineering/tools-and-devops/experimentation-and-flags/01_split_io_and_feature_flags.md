@@ -52,6 +52,9 @@ Split.io solves this using **Local In-Memory Evaluation**:
 import io.split.android.client.SplitClient
 import io.split.android.client.SplitClientConfig
 import io.split.android.client.SplitFactoryBuilder
+import io.split.android.client.api.Key
+import io.split.android.client.events.SplitEvent
+import io.split.android.client.events.SplitEventTask
 
 class MobileApp : Application() {
     companion object {
@@ -114,7 +117,7 @@ If a newly launched feature causes crashes, high battery drain, or severe backen
 
 To avoid blank screens on app startup:
 - Use **Cached Treatments:** The SDK evaluates against the cached rules stored in disk from the previous session.
-- **Ready Listener:** If fresh flags are required for first launch, use `client.on(SplitEvent.SDK_READY)` with a timeout fallback (e.g., 500ms max).
+- **Ready Listener:** If fresh flags are required for first launch, attach a `SplitEventTask` listener via `client.on(SplitEvent.SDK_READY, object : SplitEventTask() { ... })` alongside a timeout fallback (e.g., `SplitClientConfig.builder().ready(500)` + `SplitEvent.SDK_READY_TIMED_OUT`).
 
 ---
 

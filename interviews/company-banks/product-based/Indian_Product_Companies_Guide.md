@@ -36,7 +36,7 @@
 ## 1. The Indian Mobile Tech Landscape
 
 India has one of the largest and fastest-growing mobile-first internet populations in the world with over **750+ million smartphone users**:
-- **Platform Dynamics:** Android commands **~95% market share** across hundreds of heterogeneous budget OEM devices (Xiaomi, Realme, Samsung, Vivo, Oppo), while iOS represents an influential, high-spending segment driving the fastest-growing premium consumer apps (CRED, Apple Pay, Swiggy One).
+- **Platform Dynamics:** Android commands **~95% market share** across hundreds of heterogeneous budget OEM devices (Xiaomi, Realme, Samsung, Vivo, Oppo), while iOS represents an influential, high-spending segment driving the fastest-growing premium consumer apps (CRED, Zomato, Swiggy One).
 - **Engineering Complexity:** Indian product companies build for extreme scale (tens of millions of daily active users) under demanding local constraints: low-spec budget hardware (2GB/3GB RAM), Android Go editions, intermittent cellular transitions, and strict financial compliance (NPCI UPI, SEBI, RBI data localization).
 
 ---
@@ -268,7 +268,7 @@ sequenceDiagram
 
 **Key Architectural Solutions:**
 - **Hardware SIM Binding:** Android telephony manager verifies that the SIM card slot matches the phone number registered during onboarding. If the user swaps SIMs, the app invalidates tokens and forces re-verification.
-- **SafetyNet / Play Integrity API:** Validating that the APK has not been tampered with, is installed from Google Play, and is not running on a rooted device or emulator.
+- **Play Integrity API:** Validating that the APK has not been tampered with, is installed from Google Play, and is not running on a compromised device *(replaces retired SafetyNet Attestation API)*.
 - **`FLAG_SECURE` / Screen Protection:** Preventing screen recording or screenshot capture of sensitive banking balances and UPI PIN inputs.
 
 ---
@@ -303,13 +303,23 @@ class AutocompleteTrie {
     }
 
     private val root = Node()
+    private val frequencies = mutableMapOf<String, Int>()
 
-    fun insert(word: String) {
+    fun insert(word: String, weight: Int = 1) {
+        val updatedScore = (frequencies[word] ?: 0) + weight
+        frequencies[word] = updatedScore
+
         var current = root
         for (char in word) {
             current = current.children.getOrPut(char) { Node() }
-            if (current.topSuggestions.size < 5 && !current.topSuggestions.contains(word)) {
+            if (word !in current.topSuggestions) {
                 current.topSuggestions.add(word)
+            }
+            current.topSuggestions.sortWith(
+                compareByDescending<String> { frequencies[it] ?: 0 }.thenBy { it }
+            )
+            if (current.topSuggestions.size > 5) {
+                current.topSuggestions.removeAt(current.topSuggestions.lastIndex)
             }
         }
     }
@@ -319,7 +329,7 @@ class AutocompleteTrie {
         for (char in prefix) {
             current = current.children[char] ?: return emptyList()
         }
-        return current.topSuggestions
+        return current.topSuggestions.toList()
     }
 }
 ```

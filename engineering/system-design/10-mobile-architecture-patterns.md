@@ -60,16 +60,11 @@ class UserRepositoryImpl @Inject constructor(
     override suspend fun getUser(id: String): Result<User> {
         // Implementation details hidden from other layers
         return remoteDataSource.getUser(id)
-            .also { localDataSource.cacheUser(it) }
-    }
-}
-
-// Domain Layer - Business logic
-class GetUserUseCase @Inject constructor(
-    private val repository: UserRepository
-) {
-    suspend operator fun invoke(id: String): Result<User> {
-        return repository.getUser(id)
+            .also { result ->
+                if (result is Result.Success) {
+                    localDataSource.cacheUser(result.data)
+                }
+            }
     }
 }
 

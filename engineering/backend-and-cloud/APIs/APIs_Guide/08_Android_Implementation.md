@@ -246,6 +246,8 @@ class UserRepository @Inject constructor(
             handleHttpException(e)
         } catch (e: IOException) {
             Result.Error(Exception("Network error: ${e.message}"))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.Error(e)
         }
@@ -257,6 +259,8 @@ class UserRepository @Inject constructor(
             val user = apiService.createUser(request)
             userDao.insert(user)
             Result.Success(user)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
         } catch (e: Exception) {
             Result.Error(e)
         }

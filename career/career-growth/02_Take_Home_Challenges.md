@@ -65,7 +65,7 @@ This is the **first thing** the reviewer sees. Make it impressive.
 - [ ] Handle **Loading** State (Spinner/Skeleton).
 - [ ] Handle **Error** State (Snackbar/Retry Button).
 - [ ] Handle **Empty** State.
-- [ ] Do not expose API Keys (use BuildConfig/xcconfig).
+- [ ] Do not commit API keys to Git (inject via `local.properties`/`BuildConfig` or `xcconfig`, and never ship sensitive server secrets in client binaries).
 - [ ] Honor offline, retry, timeout, cancellation, and stale-data behavior where relevant.
 
 ### ✅ Scope & Submission

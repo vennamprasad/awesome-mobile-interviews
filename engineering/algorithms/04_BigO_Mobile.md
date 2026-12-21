@@ -20,7 +20,7 @@ In classic Android Views (pre-ConstraintLayout), measuring a layout often requir
 If you nest them, the complexity grows exponentially.
 
 **Formula:**
-`Total Measures = Depth ^ 2` (Rough approximation for bad nesting).
+`Total Measures ≈ 2 ^ Depth` *(exponential `O(2^D)` growth when every nesting level triggers 2 measure passes).*
 
 Even if Big O is technically linear `O(N)` for a single traversal, the constant factor `C` is huge because of:
 1.  **Measure:** Calculating size.
@@ -101,7 +101,7 @@ Comparing a Flat vs Deep hierarchy time to render.
 ```mermaid
 xychart-beta
     title "Render Time vs Nesting Depth"
-    x-axis [Depth 1, Depth 5, Depth 10, Depth 20]
+    x-axis ["Depth 1", "Depth 5", "Depth 10", "Depth 20"]
     y-axis "Time (ms)" 0 --> 32
     bar [2, 5, 12, 30]
     line [2, 5, 12, 30]

@@ -5,15 +5,10 @@
 ```proguard
 # proguard-rules.pro
 
-# ==================== OPTIMIZATION ====================
--optimizationpasses 5
+# Note: R8 ignores legacy ProGuard flags `-optimizationpasses` and `-overloadaggressively`.
 -dontusemixedcaseclassnames
--verbose
-
-# ==================== OBFUSCATION ====================
 -repackageclasses 'o'
 -allowaccessmodification
--overloadaggressively
 
 # Keep application class
 -keep public class * extends android.app.Application
@@ -49,10 +44,7 @@
 -adaptresourcefilecontents
 
 # ==================== ANTI-REVERSE ENGINEERING ====================
-# Add random strings to make reverse engineering harder
--addconfigurationdebugging
-
-# Rename source file attribute
+# Rename source file attribute (never use ProGuard's -addconfigurationdebugging in release builds—it logs missing keep rules!)
 -renamesourcefileattribute SourceFile
 
 # Keep line numbers for crash reports but obfuscate file names
@@ -148,10 +140,10 @@ class IntegrityChecker @Inject constructor(
             }
             
             val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                packageInfo.signingInfo.apkContentsSigners
+                packageInfo.signingInfo?.apkContentsSigners ?: emptyArray()
             } else {
                 @Suppress("DEPRECATION")
-                packageInfo.signatures
+                packageInfo.signatures ?: emptyArray()
             }
             
             // Verify against expected signature
@@ -181,8 +173,7 @@ class IntegrityChecker @Inject constructor(
     fun verifyAppInstaller(): Boolean {
         val validInstallers = listOf(
             "com.android.vending", // Google Play Store
-            "com.google.android.feedback", // Google Play Store
-            null // Sideload for debug builds
+            "com.google.android.feedback" // Google Play Store
         )
         
         val installer = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -192,7 +183,7 @@ class IntegrityChecker @Inject constructor(
             context.packageManager.getInstallerPackageName(context.packageName)
         }
         
-        return validInstallers.contains(installer)
+        return validInstallers.contains(installer) || (BuildConfig.DEBUG && installer == null)
     }
 }
 ```

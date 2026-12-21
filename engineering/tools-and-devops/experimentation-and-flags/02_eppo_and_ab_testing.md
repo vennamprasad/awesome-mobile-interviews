@@ -82,19 +82,16 @@ A change might increase "Sign-ups" (primary metric) by 10%, but increase "App Cr
 ### Android Kotlin Example
 ```kotlin
 import cloud.eppo.android.EppoClient
-import cloud.eppo.android.ConfigurationRequest
 
 // 1. Initialize Eppo SDK in Application.onCreate
-val eppoClient = EppoClient.init(
-    apiKey = BuildConfig.EPPO_API_KEY,
-    application = this,
-    host = "https://fscdn.eppo.cloud"
-)
+val eppoClient = EppoClient.Builder(BuildConfig.EPPO_API_KEY, this)
+    .buildAndInit()
 
 // 2. Fetch assigned variant for the user (Evaluated locally)
 val variant = eppoClient.getStringAssignment(
-    subjectKey = currentUserId,
-    flagKey = "onboarding_flow_experiment"
+    "onboarding_flow_experiment", // flagKey
+    currentUserId,                // subjectKey
+    "control"                     // defaultValue
 )
 
 when (variant) {

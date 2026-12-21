@@ -24,7 +24,7 @@
 **4. Security:**
 - HTTPS only
 - Certificate pinning
-- Secure token storage (EncryptedSharedPreferences)
+- Secure token storage (**Jetpack DataStore + Google Tink**, replacing deprecated `EncryptedSharedPreferences`)
 - Request signing
 - Data validation
 
@@ -52,14 +52,14 @@
 8. Understand pagination techniques
 
 **Common Mistakes to Avoid:**
-- L Not handling network errors
-- L Blocking main thread with API calls
-- L Storing tokens in plain SharedPreferences
-- L Not implementing retry logic
-- L Over-fetching data
-- L Not caching responses
-- L Logging sensitive information
-- L Not validating SSL certificates
+- Not handling network errors
+- Blocking main thread with API calls
+- Storing tokens in plain SharedPreferences
+- Not implementing retry logic (with idempotency checks)
+- Over-fetching data
+- Not caching responses
+- Logging sensitive information
+- Not validating SSL certificates
 
 **Resources:**
 - Retrofit Documentation

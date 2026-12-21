@@ -35,7 +35,7 @@ In modern IT product and service companies, an **Entry-Level / Junior Cross-Plat
 3. **API Integration:** Connecting to REST/GraphQL services using Dio or Axios.
 4. **State Management:** Applying structured state management (BLoC/Riverpod in Flutter, Redux Toolkit/Zustand in React Native).
 5. **Platform Bridging:** Integrating native device capabilities (Camera, Push Notifications, Biometrics) via native plugins or MethodChannels/TurboModules.
-6. **Testing & Diagnostics:** Writing unit and component tests (`flutter_test`, `jest`) and profiling UI frame rates using DevTools or Flipper.
+6. **Testing & Diagnostics:** Writing unit and component tests (`flutter_test`, `jest`) and profiling UI frame rates using DevTools or React Native DevTools *(Flipper was removed as the default RN debugger in 0.74/0.75)*.
 7. **Store Deployment:** Building production release binaries (APK/AAB for Google Play, IPA for Apple App Store).
 
 ### Interview Timing Calibration (45–60 Mins)
@@ -206,7 +206,7 @@ export const useCounterStore = create<CounterState>((set) => ({
 
 ### Q11. How do you store offline data in Flutter vs React Native?
 - **Flutter:**
-  - **Hive / Isar:** Ultra-fast, lightweight NoSQL key-value stores written in pure Dart.
+  - **Hive / Isar:** Lightweight NoSQL stores (Hive is pure Dart, now community-maintained via `hive_ce`; Isar uses a Rust storage engine over Dart FFI).
   - **Drift (Moor) / Sqflite:** Type-safe relational SQLite databases.
 - **React Native:**
   - **MMKV:** Fast, direct key-value storage written in C++ via JSI (30x faster than `AsyncStorage`).
@@ -244,18 +244,16 @@ class CartItem {
 }
 
 List<String> getInStockProductSummary(List<CartItem> items) {
-  return items
-      .where((item) => item.inStock)
-      .toList()
-    ..sort((a, b) => a.price.compareTo(b.price))
-    ..map((item) => '${item.name} - \$${item.price}').toList();
+  final filtered = items.where((item) => item.inStock).toList()
+    ..sort((a, b) => a.price.compareTo(b.price));
+  return filtered.map((item) => '${item.name} - \$${item.price}').toList();
 }
 ```
 
 #### TypeScript Solution (React Native):
 ```typescript
 interface CartItem {
-  name: String;
+  name: string;
   price: number;
   inStock: boolean;
 }
@@ -274,13 +272,19 @@ function getInStockProductSummary(items: CartItem[]): string[] {
 
 #### Dart:
 ```dart
+bool _isAlphanumeric(int codeUnit) =>
+    (codeUnit >= 48 && codeUnit <= 57) || // 0-9
+    (codeUnit >= 65 && codeUnit <= 90) || // A-Z
+    (codeUnit >= 97 && codeUnit <= 122);  // a-z
+
 bool isPalindrome(String s) {
-  final clean = s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
   int left = 0;
-  int right = clean.length - 1;
+  int right = s.length - 1;
 
   while (left < right) {
-    if (clean[left] != clean[right]) return false;
+    while (left < right && !_isAlphanumeric(s.codeUnitAt(left))) left++;
+    while (left < right && !_isAlphanumeric(s.codeUnitAt(right))) right--;
+    if (s[left].toLowerCase() != s[right].toLowerCase()) return false;
     left++;
     right--;
   }
@@ -290,13 +294,23 @@ bool isPalindrome(String s) {
 
 #### TypeScript:
 ```typescript
+function isAlphanumeric(c: string): boolean {
+  const code = c.charCodeAt(0);
+  return (
+    (code >= 48 && code <= 57) ||
+    (code >= 65 && code <= 90) ||
+    (code >= 97 && code <= 122)
+  );
+}
+
 function isPalindrome(s: string): boolean {
-  const clean = s.toLowerCase().replace(/[^a-z0-9]/g, '');
   let left = 0;
-  let right = clean.length - 1;
+  let right = s.length - 1;
 
   while (left < right) {
-    if (clean[left] !== clean[right]) return false;
+    while (left < right && !isAlphanumeric(s[left])) left++;
+    while (left < right && !isAlphanumeric(s[right])) right--;
+    if (s[left].toLowerCase() !== s[right].toLowerCase()) return false;
     left++;
     right--;
   }

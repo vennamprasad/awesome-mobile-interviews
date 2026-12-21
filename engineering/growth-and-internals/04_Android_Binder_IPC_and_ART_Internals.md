@@ -139,7 +139,7 @@ graph TD
         Eden["Eden Space: TLAB allocations"]
         Survivor["Survivor Spaces: Promoted Objects"]
         OldGen["Old Generation Space: Long-Lived Objects"]
-        LargeObj["Large Object Space: Bitmaps & Arrays >= 12KB"]
+        LargeObj["Large Object Space: Primitive Arrays & Strings >= 12KB (Bitmaps moved to Native Heap on API 26+)"]
     end
 
     Eden -->|"Survives Minor GC"| Survivor
@@ -171,4 +171,4 @@ graph TD
 > * **`.art` (ART Image File)**: Contains pre-initialized heap structures, class metadata, and string pools. When the app starts, this file is directly `mmap`'ed into the app's address space, bypassing class-loading overhead and speeding up startup.
 
 ### Q3: How does Binder prevent thread priority inversion when an app calls a high-priority system service?
-> **Answer**: The Binder driver implements **Priority Inheritance**. When a high-priority thread (e.g., UI thread with high Linux thread niceness) makes a synchronous Binder call to a remote service, the Binder driver temporarily elevates the priority of the receiving worker thread in the target process to match the caller's priority. Once the transaction completes, the worker thread's original priority is restored.
+> **Answer**: The Binder driver implements **Priority Inheritance**. When a high-priority thread (e.g., UI thread with a low/negative Linux nice value, representing high priority) makes a synchronous Binder call to a remote service, the Binder driver temporarily elevates the priority of the receiving worker thread in the target process to match the caller's priority. Once the transaction completes, the worker thread's original priority is restored.

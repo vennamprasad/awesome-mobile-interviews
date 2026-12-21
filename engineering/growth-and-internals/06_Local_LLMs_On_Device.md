@@ -76,6 +76,7 @@ import java.io.File
 class LocalLlmManager(private val context: Context) {
 
     private var llmInference: LlmInference? = null
+    private var tokenListener: ((partialResult: String?, done: Boolean) -> Unit)? = null
 
     fun initializeModel(modelFile: File) {
         val options = LlmInference.LlmInferenceOptions.builder()
@@ -85,6 +86,9 @@ class LocalLlmManager(private val context: Context) {
             .setTopK(40)
             // Hardware acceleration target (GPU via OpenCL/Vulkan)
             .setPreferredBackend(LlmInference.Backend.GPU)
+            .setResultListener { partialResult, done ->
+                tokenListener?.invoke(partialResult, done)
+            }
             .build()
 
         llmInference = LlmInference.createFromOptions(context, options)
@@ -99,8 +103,7 @@ class LocalLlmManager(private val context: Context) {
             return@callbackFlow
         }
 
-        // Asynchronous streaming callback
-        inference.generateResponseAsync(prompt) { partialResult, done ->
+        tokenListener = { partialResult, done ->
             if (partialResult != null) {
                 trySend(partialResult)
             }
@@ -109,8 +112,10 @@ class LocalLlmManager(private val context: Context) {
             }
         }
 
+        inference.generateResponseAsync(prompt)
+
         awaitClose {
-            // Cancellation logic if flow collection stops
+            tokenListener = null
         }
     }
 
@@ -157,17 +162,24 @@ final class LocalLLMEngine: ObservableObject {
             self.isGenerating = true
 
             do {
-                try inference.generateResponseAsync(prompt: prompt) { partialResult, done in
-                    if let partialResult = partialResult {
-                        continuation.yield(partialResult)
-                    }
-                    if done {
+                try inference.generateResponseAsync(
+                    inputText: prompt,
+                    progress: { partialResult, error in
+                        if let error = error {
+                            continuation.finish(throwing: error)
+                            return
+                        }
+                        if let partialResult = partialResult {
+                            continuation.yield(partialResult)
+                        }
+                    },
+                    completion: {
                         Task { @MainActor in
                             self.isGenerating = false
                         }
                         continuation.finish()
                     }
-                }
+                )
             } catch {
                 continuation.finish(throwing: error)
             }

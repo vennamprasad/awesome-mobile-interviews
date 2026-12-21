@@ -50,9 +50,9 @@ Every Compose UI test follows a 3-step pipeline:
 
 ```text
 composeTestRule
-    .onNode(FinderMatcher)          // 1. FIND (Locate node in Semantics Tree)
-    .perform(Action)                 // 2. ACT (Click, Type, Scroll, Swipe)
-    .check(Assertion)                // 3. ASSERT (Verify displayed, text, enabled state)
+    .onNode(SemanticsMatcher)        // 1. FIND (Locate node in Semantics Tree)
+    .performClick()                  // 2. ACT (performClick, performTextInput, performScrollTo)
+    .assertIsDisplayed()             // 3. ASSERT (assertIsDisplayed, assertTextEquals, assert(...))
 ```
 
 ```kotlin

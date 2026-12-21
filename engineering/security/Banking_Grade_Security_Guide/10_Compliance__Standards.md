@@ -1,77 +1,17 @@
 ## 📊 Compliance & Standards
 
-### OWASP Mobile Top 10 Checklist
+### OWASP Mobile Top 10 (2024) Checklist
 
-```kotlin
-/**
- * OWASP Mobile Top 10 (2024) Implementation Checklist
- */
-
-// M1: Improper Platform Usage
-✓ Use Android Keystore for key storage
-✓ Implement proper permission handling
-✓ Follow Android security best practices
-✓ Use AndroidX Security library
-
-// M2: Insecure Data Storage
-✓ Use EncryptedSharedPreferences
-✓ Implement SQLCipher for database encryption
-✓ Use EncryptedFile for sensitive file storage
-✓ Never store sensitive data in logs
-✓ Clear sensitive data from memory after use
-
-// M3: Insecure Communication
-✓ Enforce TLS 1.3
-✓ Implement certificate pinning
-✓ Use secure network configuration
-✓ Validate SSL certificates
-✓ Implement request signing
-
-// M4: Insecure Authentication
-✓ Implement multi-factor authentication
-✓ Use biometric authentication properly
-✓ Implement session management
-✓ Use secure token storage
-✓ Implement proper logout
-
-// M5: Insufficient Cryptography
-✓ Use AES-256-GCM for encryption
-✓ Use SHA-256 or better for hashing
-✓ Use SecureRandom for random generation
-✓ Implement proper key management
-✓ Never hardcode encryption keys
-
-// M6: Insecure Authorization
-✓ Implement proper access control
-✓ Validate user permissions server-side
-✓ Use principle of least privilege
-✓ Implement session validation
-
-// M7: Client Code Quality
-✓ Use R8/ProGuard
-✓ Implement input validation
-✓ Handle exceptions properly
-✓ Use static analysis tools
-✓ Regular code reviews
-
-// M8: Code Tampering
-✓ Implement signature verification
-✓ Use code obfuscation
-✓ Detect rooted devices
-✓ Implement integrity checks
-
-// M9: Reverse Engineering
-✓ Use ProGuard/R8 obfuscation
-✓ Implement string encryption
-✓ Use native code for sensitive logic
-✓ Implement anti-debug techniques
-
-// M10: Extraneous Functionality
-✓ Remove all debug code
-✓ Disable logging in production
-✓ Remove test endpoints
-✓ Clean up commented code
-```
+- **M1 (Improper Credential Usage):** Never hardcode secrets; protect keys in Android Keystore and obtain short-lived tokens dynamically.
+- **M2 (Inadequate Supply Chain Security):** Vet SDKs, verify Gradle dependency checksums, and protect release signing keys.
+- **M3 (Insecure Authentication/Authorization):** Bind biometrics with per-operation `CryptoObject`, manage session timeouts, and validate authorization server-side.
+- **M4 (Insufficient Input/Output Validation):** Sanitize deep links, WebViews, and Intent extras.
+- **M5 (Insecure Communication):** Enforce TLS 1.2+/1.3, certificate pinning (`network_security_config.xml`), and signed requests.
+- **M6 (Inadequate Privacy Controls):** Minimize permissions and PII in logs, backups, screenshots (`FLAG_SECURE`), and clipboard (`EXTRA_IS_SENSITIVE`).
+- **M7 (Insufficient Binary Protections):** Enable R8 shrinking/obfuscation, integrity checks (`Play Integrity API`), and tamper detection.
+- **M8 (Security Misconfiguration):** Lock `android:exported="false"`, disable debug flags in release, and restrict backup extraction.
+- **M9 (Insecure Data Storage):** Use Jetpack DataStore + Google Tink (`Aead`) and `sqlcipher-android` *(avoid deprecated `EncryptedSharedPreferences`/`EncryptedFile`)*; zeroize transient secrets.
+- **M10 (Insufficient Cryptography):** Use `AES-256-GCM`, `SHA-256+`, `SecureRandom`, and Keystore-backed key rotation.
 
 ### PCI DSS Compliance
 
@@ -91,10 +31,11 @@ object PCIDSSCompliance {
     
     // 3.4: Render PAN unreadable
     fun maskPAN(pan: String): String {
-        if (pan.length < 8) return pan
-        val firstSix = pan.substring(0, 6)
-        val lastFour = pan.substring(pan.length - 4)
-        val masked = "*".repeat(pan.length - 10)
+        val digitsOnly = pan.filter { it.isDigit() }
+        require(digitsOnly.length >= 12) { "Invalid PAN length" }
+        val firstSix = digitsOnly.substring(0, 6)
+        val lastFour = digitsOnly.substring(digitsOnly.length - 4)
+        val masked = "*".repeat(digitsOnly.length - 10)
         return "$firstSix$masked$lastFour"
     }
     

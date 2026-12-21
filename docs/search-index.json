@@ -1519,7 +1519,7 @@
   },
   {
     "title": "💼 Career Strategy, Take-Home Projects & Salary Negotiation",
-    "summary": "💼 Career Strategy, Take-Home Projects & Salary Negotiation Targeted for Mobile Engineers at all levels Core Focus: High-Impact Resumes, Flawless Take-Home Project Architecture, and Top-Tier Salary Negotiation Tactics. Career --- 📖 Available Guides Order Topic Description :---: :--- :--- 01 Resume Guide Structuring senior mobile engineering resumes with quantifiable metrics (XYZ formula), keyword organization, and ATS readability. 02 Take-Home Challenges Complete take-home submissions with clean ",
+    "summary": "💼 Career Strategy, Take-Home Projects & Salary Negotiation Targeted for Mobile Engineers at all levels Core Focus: High-Impact Resumes, Flawless Take-Home Project Architecture, and Top-Tier Salary Negotiation Tactics. Career --- 📖 Available Guides Order Topic Description :---: :--- :--- 01 Resume Guide Structuring senior mobile engineering resumes with impact-driven formulas (`[Action Verb] + [Task] + [Result/Metric]`), keyword organization, and ATS readability. 02 Take-Home Challenges Complete ",
     "path": "career/career-growth/README.md",
     "category": "career"
   },
@@ -1759,7 +1759,7 @@
   },
   {
     "title": "Testing APIs",
-    "summary": "Testing APIs Q17. How do you test API calls in Android? Answer: 1. Unit Tests with MockWebServer: 2. Testing with Fake Repository: 3. Integration Tests: 4. UI Tests with Hilt:",
+    "summary": "Testing APIs Q17. How do you test API calls in Android? Answer: 1. Unit Tests with MockWebServer: 2. Testing with Fake Repository (Assuming a `UserRepository` Interface): 3. Integration Tests: 4. UI Tests with Hilt:",
     "path": "engineering/backend-and-cloud/APIs/APIs_Guide/12_Testing_APIs.md",
     "category": "engineering"
   },
@@ -1831,7 +1831,7 @@
   },
   {
     "title": "🎨 Design Patterns for Mobile Engineering",
-    "summary": "🎨 Design Patterns for Mobile Engineering A master guide to Gang of Four (GoF) design patterns and modern mobile architectural patterns implemented idiomatic Kotlin and Swift. --- 🏛️ Overview & Classification Design patterns provide battle-tested solutions to common software design problems. In mobile development, applying the right design pattern ensures decoupling, testability, and maintainability across large multi-module codebases. --- 📑 Core Chapters in this Guide Chapter Topic Highlights :-",
+    "summary": "🎨 Design Patterns for Mobile Engineering A master guide to Gang of Four (GoF) design patterns and modern Android architectural patterns implemented in idiomatic Kotlin. --- 🏛️ Overview & Classification Design patterns provide battle-tested solutions to common software design problems. In mobile development, applying the right design pattern ensures decoupling, testability, and maintainability across large multi-module codebases. --- 📑 Core Chapters in this Guide Chapter Topic Highlights :--- :--",
     "path": "engineering/design-patterns/Design_Patterns_Guide/00_Intro.md",
     "category": "engineering"
   },
@@ -2071,7 +2071,7 @@
   },
   {
     "title": "🛡 OWASP Mobile Top 10 & Security Essentials",
-    "summary": "🛡 OWASP Mobile Top 10 & Security Essentials Focus: Common Vulnerabilities, Secure Storage, and Networking. Security OWASP --- 📖 Table of Contents - 1. OWASP Mobile Top 10 (Summary) - 2. M1: Improper Platform Usage - 3. M2: Insecure Data Storage - 4. M3: Insecure Communication - 5. M4: Insecure Authentication --- 1. OWASP Mobile Top 10 The Open Web Application Security Project (OWASP) list of top mobile risks (Updated periodically): 1. M1: Improper Platform Usage: Misusing Intents, Keychain, Perm",
+    "summary": "🛡 OWASP Mobile Top 10 & Security Essentials Focus: Common Vulnerabilities, Secure Storage, and Networking. Security OWASP --- 📖 Table of Contents - 1. OWASP Mobile Top 10 (2024 Summary) - 2. M1: Improper Credential Usage & Platform Risks - 3. M9: Insecure Data Storage - 4. M5: Insecure Communication - 5. M3: Insecure Authentication --- 1. OWASP Mobile Top 10 The Open Web Application Security Project ( OWASP Mobile Top 10 — 2024 ) categorizes the top mobile security risks: 1. M1: Improper Credent",
     "path": "engineering/security/01_OWASP_Mobile_Top_10.md",
     "category": "engineering"
   },
@@ -2083,7 +2083,7 @@
   },
   {
     "title": "OWASP Mobile Top 10 (2024) Implementation Checklist",
-    "summary": "OWASP Mobile Top 10 (2024) Implementation Checklist M1: Improper Platform Usage - [ ] Use Android Keystore for key storage - [ ] Implement proper permission handling - [ ] Follow Android security best practices - [ ] Use AndroidX Security library M2: Insecure Data Storage - [ ] Use EncryptedSharedPreferences - [ ] Implement SQLCipher for database encryption - [ ] Use EncryptedFile for sensitive file storage - [ ] Never store sensitive data in logs - [ ] Clear sensitive data from memory after use",
+    "summary": "OWASP Mobile Top 10 (2024) Implementation Checklist M1: Improper Credential Usage - [ ] Never hardcode API secrets, signing keys, or credentials in client source code - [ ] Use short-lived OAuth 2.0 + PKCE tokens issued by the backend - [ ] Protect sensitive keys with Android Keystore / iOS Keychain M2: Inadequate Supply Chain Security - [ ] Vet third-party SDKs and pin dependency versions/checksums (Gradle dependency verification) - [ ] Monitor CVEs (Dependabot, OWASP Dependency-Check) and sign",
     "path": "engineering/security/03_OWASP_Implementation_Checklist.md",
     "category": "engineering"
   },
@@ -2095,7 +2095,7 @@
   },
   {
     "title": "Restrict Screenshot & Screen Recording — Complete Guide",
-    "summary": "Restrict Screenshot & Screen Recording — Complete Guide [!NOTE] Implementation examples, edge cases, Compose support, and interview talking points for Android apps handling sensitive data. Badge Type :--- :--- `FLAG SECURE` Core API `Jetpack Compose` UI Toolkit `PCI DSS` Compliance `OWASP M2` Security Standard `Sensitive Data` Security Context --- 01 — How it works 🔒 FLAG SECURE — The Core API A WindowManager flag that marks a window as containing sensitive content. On supported standard capture",
+    "summary": "Restrict Screenshot & Screen Recording — Complete Guide [!NOTE] Implementation examples, edge cases, Compose support, and interview talking points for Android apps handling sensitive data. Badge Type :--- :--- `FLAG SECURE` Core API `Jetpack Compose` UI Toolkit `PCI DSS` Compliance `OWASP M9 (2024)` Security Standard `Sensitive Data` Security Context --- 01 — How it works 🔒 FLAG SECURE — The Core API A WindowManager flag that marks a window as containing sensitive content. On supported standard ",
     "path": "engineering/security/05_Screen_Record_and_Screenshot_Defense.md",
     "category": "engineering"
   },
@@ -2131,7 +2131,7 @@
   },
   {
     "title": "🔐 Data Security & Encryption",
-    "summary": "🔐 Data Security & Encryption 1. Android Keystore System 2. Encrypted SharedPreferences 3. SQLCipher Database Encryption 4. Secure String Handling 5. Encrypted File Storage",
+    "summary": "🔐 Data Security & Encryption 1. Android Keystore System 2. Encrypted Preferences (Migrating from Deprecated `EncryptedSharedPreferences`) Deprecation Notice: `EncryptedSharedPreferences`, `EncryptedFile`, and `MasterKey` (`androidx.security:security-crypto`) are deprecated . New apps should pair Jetpack DataStore with Google Tink (`Aead`) backed by Android Keystore ; the legacy snippet below is retained for migrating existing codebases. 3. SQLCipher Database Encryption 4. Secure String Handling ",
     "path": "engineering/security/Banking_Grade_Security_Guide/05_Data_Security__Encryption.md",
     "category": "engineering"
   },
@@ -2161,13 +2161,13 @@
   },
   {
     "title": "📊 Compliance & Standards",
-    "summary": "📊 Compliance & Standards OWASP Mobile Top 10 Checklist PCI DSS Compliance",
+    "summary": "📊 Compliance & Standards OWASP Mobile Top 10 (2024) Checklist - M1 (Improper Credential Usage): Never hardcode secrets; protect keys in Android Keystore and obtain short-lived tokens dynamically. - M2 (Inadequate Supply Chain Security): Vet SDKs, verify Gradle dependency checksums, and protect release signing keys. - M3 (Insecure Authentication/Authorization): Bind biometrics with per-operation `CryptoObject`, manage session timeouts, and validate authorization server-side. - M4 (Insufficient In",
     "path": "engineering/security/Banking_Grade_Security_Guide/10_Compliance__Standards.md",
     "category": "engineering"
   },
   {
     "title": "🧪 Security Testing",
-    "summary": "🧪 Security Testing 1. Security Test Cases 2. Penetration Testing Checklist ```markdown Mobile App Penetration Testing Checklist",
+    "summary": "🧪 Security Testing 1. Security Test Cases 2. Penetration Testing Checklist See the full Mobile App Penetration Testing Checklist .",
     "path": "engineering/security/Banking_Grade_Security_Guide/11_Security_Testing.md",
     "category": "engineering"
   },
@@ -2197,7 +2197,7 @@
   },
   {
     "title": "💾 Data Storage Security & At-Rest Encryption",
-    "summary": "💾 Data Storage Security & At-Rest Encryption Safeguarding persistent data on Android using Android KeyStore, EncryptedSharedPreferences, SQLCipher, and memory zeroization techniques. --- 🔒 1. Storage Security Hierarchy --- 💻 2. Production EncryptedSharedPreferences Implementation --- 📋 Data Storage Security Checklist - [ ] No Unencrypted Sensitive Data : No PII, account numbers, JWT tokens, or credit cards in plain `SharedPreferences`, Realm, or default SQLite. - [ ] External Storage Prohibition",
+    "summary": "💾 Data Storage Security & At-Rest Encryption Safeguarding persistent data on Android using Android KeyStore, EncryptedSharedPreferences, SQLCipher, and memory zeroization techniques. --- 🔒 1. Storage Security Hierarchy --- 💻 2. Legacy `EncryptedSharedPreferences` Migration Note (Prefer DataStore + Tink) Deprecation Notice: `EncryptedSharedPreferences` and `MasterKey` (`androidx.security:security-crypto`) are deprecated ; migrate to Jetpack DataStore + Google Tink (`Aead`) backed by Android Keyst",
     "path": "engineering/security/Banking_Grade_Security_Guide/16_Data_Storage.md",
     "category": "engineering"
   },
@@ -2455,7 +2455,7 @@
   },
   {
     "title": "🕵️ Charles Proxy Debugging",
-    "summary": "🕵️ Charles Proxy Debugging Targeted for Mobile Developers Note: Inspecting, throttling, and mocking network traffic. Charles --- 📖 Table of Contents - 1. Setup & SSL Proxying - 2. Breakpoints & Mocking - 3. Network Throttling - 4. Alternatives --- Q1. What is Charles Proxy? Answer: Charles is a web debugging proxy that sits between your mobile device and the internet. It enables you to: - Inspect HTTP/HTTPS traffic (headers, JSON bodies). - Edit requests/responses on the fly. - Throttle network ",
+    "summary": "🕵️ Charles Proxy Debugging Targeted for Mobile Developers Note: Inspecting, throttling, and mocking network traffic. Charles --- 📖 Table of Contents - 1. Setup & SSL Proxying - 2. Breakpoints & Mocking - 3. Network Throttling --- Q1. What is Charles Proxy? Answer: Charles is a web debugging proxy that sits between your mobile device and the internet. It enables you to: - Inspect HTTP/HTTPS traffic (headers, JSON bodies). - Edit requests/responses on the fly. - Throttle network speeds (simulate 3",
     "path": "engineering/tools-and-devops/charles/01_charles_proxy.md",
     "category": "engineering"
   },

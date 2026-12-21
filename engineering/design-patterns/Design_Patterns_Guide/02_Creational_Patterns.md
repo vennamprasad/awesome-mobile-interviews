@@ -9,9 +9,10 @@ Singleton ensures a class has only one instance and provides a global access poi
 ```kotlin
 // Thread-safe Singleton
 object DatabaseManager {
-    private var database: Database? = null
+    @Volatile
+    private var database: AppDatabase? = null
 
-    fun getDatabase(context: Context): Database {
+    fun getDatabase(context: Context): AppDatabase {
         return database ?: synchronized(this) {
             database ?: Room.databaseBuilder(
                 context.applicationContext,
@@ -275,11 +276,13 @@ class UserRepository(
     private val apiService: ApiService,
     private val database: UserDao
 ) {
-    suspend fun getUser(id: Int): User {
+    suspend fun getUser(id: Int): User? {
         return try {
             val user = apiService.getUser(id)
             database.insert(user)
             user
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             database.getUser(id)
         }
@@ -301,6 +304,7 @@ object AppModule {
     fun provideApiService(): ApiService {
         return Retrofit.Builder()
             .baseUrl("https://api.example.com/")
+            .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(ApiService::class.java)
     }

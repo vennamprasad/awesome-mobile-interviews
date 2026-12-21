@@ -41,7 +41,7 @@ last_reviewed: 2026-12-04
 
 ## 🎨 Mobile System Design: Design CRED Reward Roulette & Gamification Engine
 - **Custom Physics Engine:** Implementing spinning wheels and slot machine reel animations using hardware-accelerated Canvas rendering without frame drops.
-- **High-Security Financial Pipeline:** Hardware-backed Keystore/Keychain token storage, SafetyNet/Play Integrity attestation, root/jailbreak detection, and SMS permission alternatives.
+- **High-Security Financial Pipeline:** Hardware-backed Keystore/Keychain token storage, Play Integrity API attestation *(replacing retired SafetyNet)*, root/jailbreak detection, and SMS permission alternatives.
 - **Offline Payment Verification Queue:** Storing pending bill payments locally and syncing with bank payment gateways with idempotent transaction keys.
 
 ---

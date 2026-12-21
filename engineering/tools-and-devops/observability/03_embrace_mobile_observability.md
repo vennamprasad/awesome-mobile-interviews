@@ -101,23 +101,25 @@ class MobileApp : Application() {
     }
 }
 
-// Measuring custom critical user flows (e.g., Add to Cart -> Order Placed)
+// Measuring custom critical user flows via OpenTelemetry Spans & Exceptions (Embrace Android SDK 6+)
 class CheckoutViewModel : ViewModel() {
+    private var checkoutSpan: EmbraceSpan? = null
+
     fun startCheckout() {
-        // Start a tracked moment
-        Embrace.getInstance().startMoment("checkout_latency")
+        checkoutSpan = Embrace.getInstance().startSpan("checkout_latency")
     }
 
     fun onCheckoutSuccess() {
-        // End the tracked moment with custom properties
-        Embrace.getInstance().endMoment("checkout_latency", mapOf("payment_type" to "apple_pay"))
+        checkoutSpan?.addAttribute("payment_type", "google_pay")
+        checkoutSpan?.stop()
     }
 
     fun onCheckoutFailed(error: Throwable) {
-        Embrace.getInstance().recordError(
-            error, 
-            mapOf("step" to "stripe_payment_intent"),
-            true // Allow crash-free session calculation adjustment
+        checkoutSpan?.stop(ErrorCode.FAILURE)
+        Embrace.getInstance().logException(
+            error,
+            Severity.ERROR,
+            mapOf("step" to "stripe_payment_intent")
         )
     }
 }
@@ -135,9 +137,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
-        // Start Embrace immediately
+        // Setup and start Embrace Apple SDK 6+ immediately
         do {
-            try Embrace.client?.start()
+            let options = Embrace.Options(appId: "YOUR_APP_ID", platform: .iOS)
+            try Embrace.setup(options: options).start()
         } catch {
             print("Failed to start Embrace: \(error)")
         }
@@ -150,7 +153,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 class ProductDetailViewController: UIViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        Embrace.client?.addBreadcrumb(name: "ProductDetail_Opened")
+        Embrace.client?.add(event: .breadcrumb("ProductDetail_Opened"))
     }
 }
 ```

@@ -39,6 +39,8 @@ sealed class Result<out T> {
 suspend fun <T> safeApiCall(apiCall: suspend () -> T): Result<T> {
     return try {
         Result.Success(apiCall())
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
     } catch (e: Exception) {
         Result.Error(mapException(e))
     }
@@ -60,9 +62,10 @@ private fun mapException(exception: Exception): ApiError {
                 else -> ApiError.Unknown(exception.message())
             }
         }
-        is IOException -> ApiError.NetworkError()
+        // Specific IOException subclasses must precede general IOException!
         is SocketTimeoutException -> ApiError.NetworkError("Request timeout")
         is UnknownHostException -> ApiError.NetworkError("No internet connection")
+        is IOException -> ApiError.NetworkError()
         else -> ApiError.Unknown(exception.message ?: "Unknown error")
     }
 }
@@ -151,8 +154,7 @@ class UserViewModel @Inject constructor(
     private fun handleError(error: ApiError) {
         when (error) {
             is ApiError.Unauthorized -> {
-                // Redirect to login
-                _navigationEvent.value = NavigationEvent.Login
+                // Trigger one-off login navigation effect via Channel/State
             }
             is ApiError.NetworkError -> {
                 // Show retry option
@@ -171,7 +173,10 @@ class UserViewModel @Inject constructor(
 **5. UI Layer Error Handling:**
 ```kotlin
 @Composable
-fun UserScreen(viewModel: UserViewModel = hiltViewModel()) {
+fun UserScreen(
+    userId: Int,
+    viewModel: UserViewModel = hiltViewModel()
+) {
     val uiState by viewModel.uiState.collectAsState()
 
     when (val state = uiState) {
@@ -256,19 +261,30 @@ class RetryInterceptor(
 ) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        // Only auto-retry idempotent requests unless an Idempotency-Key header is attached
+        if (request.method !in listOf("GET", "HEAD", "PUT", "DELETE") &&
+            request.header("Idempotency-Key") == null
+        ) {
+            return chain.proceed(request)
+        }
+
         var attempt = 0
         var response: Response? = null
         var exception: IOException? = null
 
         while (attempt < maxRetries) {
             try {
-                response = chain.proceed(chain.request())
+                response = chain.proceed(request)
 
                 if (response.isSuccessful || !shouldRetry(response.code)) {
                     return response
                 }
 
-                response.close()
+                // Close only when another retry attempt will follow
+                if (attempt + 1 < maxRetries) {
+                    response.close()
+                }
             } catch (e: IOException) {
                 exception = e
             }

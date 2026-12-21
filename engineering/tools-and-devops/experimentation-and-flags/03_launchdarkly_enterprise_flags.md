@@ -63,6 +63,8 @@ interface FeatureFlagRepository {
 ### 2. LaunchDarkly Production Implementation (Kotlin / Android)
 
 ```kotlin
+import com.launchdarkly.sdk.android.LDConfig.Builder.AutoEnvAttributes
+
 class LaunchDarklyFeatureFlagRepository(
     private val context: Context,
     private val mobileKey: String
@@ -77,7 +79,7 @@ class LaunchDarklyFeatureFlagRepository(
             .set("os_version", Build.VERSION.SDK_INT)
             .build()
 
-        val config = LDConfig.Builder(AutoEnvAttributes.AutoEnvAttributesRule.Disabled)
+        val config = LDConfig.Builder(AutoEnvAttributes.Disabled)
             .mobileKey(mobileKey)
             // Stream in foreground, disconnect in background to preserve battery
             .offline(false)

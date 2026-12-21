@@ -44,7 +44,7 @@ auth.signInWithEmailAndPassword(email, pass)
 ```
 
 ### 3. Cloud Functions
-Serverless backend logic. Runs Node.js, Python, or Go code in response to events (DB write, Auth create, HTTP request).
+Serverless backend logic. Runs Node.js (JavaScript/TypeScript) or Python code via `firebase-functions` in response to events (DB write, Auth create, HTTP request; Google Cloud Run functions also support additional runtimes such as Go).
 - **Triggers**:
     - `onCall`: Directly callable from client SDK.
     - `onRequest`: Standard HTTP endpoint.

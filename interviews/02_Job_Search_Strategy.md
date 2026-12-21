@@ -194,7 +194,7 @@ Instead, **provide a plug-and-play blurb:**
 ### Script 4: A Respectful Value-Add Approach
 Install their app on your phone. Find a reproducible bug, layout glitch, or performance stutter:
 
-> "Hi [Name], I installed [Company App] and noticed that rotating the screen on the checkout page resets the form state (on Android: missing `rememberSaveable` / on iOS: view re-instantiation without `@StateObject` / `@Observable`).  
+> "Hi [Name], I installed [Company App] and noticed that rotating the screen on the checkout page resets the form state (on Android: missing `rememberSaveable` / on iOS: parent SwiftUI view re-evaluation recreating a view model not held in `@StateObject` or `@State` with `@Observable`).
 > I drafted a quick 10-line code snippet showing how to resolve this state preservation issue cleanly.  
 > I love what you are building and would love to bring this level of attention to detail to your mobile team. Are you currently hiring for mobile?"
 

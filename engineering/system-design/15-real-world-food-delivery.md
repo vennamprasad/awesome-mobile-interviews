@@ -353,6 +353,8 @@ class OrderTrackingViewModel @Inject constructor(
 
     private val _driverLocation = MutableStateFlow<LatLng?>(null)
     val driverLocation = _driverLocation.asStateFlow()
+    private var trackedDriverId: String? = null
+    private var driverTrackingJob: Job? = null
 
     init {
         trackOrder()
@@ -368,11 +370,18 @@ class OrderTrackingViewModel @Inject constructor(
                             estimatedTime = update.estimatedTime
                         )
 
-                        // Start tracking driver if picked up
-                        if (update.order.status == OrderStatus.PICKED_UP) {
+                        // Start (or switch) live driver tracking when active in transit
+                        val status = update.order.status
+                        if (status == OrderStatus.PICKED_UP || status == OrderStatus.ON_THE_WAY) {
                             update.order.driverId?.let { driverId ->
-                                trackDriver(driverId)
+                                if (driverId != trackedDriverId) {
+                                    trackDriver(driverId)
+                                }
                             }
+                        } else if (status == OrderStatus.DELIVERED || status == OrderStatus.CANCELLED) {
+                            driverTrackingJob?.cancel()
+                            driverTrackingJob = null
+                            trackedDriverId = null
                         }
                     }
                 }
@@ -381,7 +390,9 @@ class OrderTrackingViewModel @Inject constructor(
     }
 
     private fun trackDriver(driverId: String) {
-        viewModelScope.launch {
+        driverTrackingJob?.cancel()
+        trackedDriverId = driverId
+        driverTrackingJob = viewModelScope.launch {
             orderRepository.observeDriverLocation(driverId).collect { location ->
                 _driverLocation.value = location
             }
@@ -561,7 +572,8 @@ fun OrderStatusTimeline(order: Order) {
                 Spacer(modifier = Modifier.width(12.dp))
 
                 Text(
-                    text = status.name.replace("_", " ").lowercase().capitalize(),
+                    text = status.name.replace("_", " ").lowercase()
+                        .replaceFirstChar { it.uppercase() },
                     style = MaterialTheme.typography.body1,
                     color = if (isCompleted) Color.Black else Color.Gray
                 )
@@ -573,6 +585,7 @@ fun OrderStatusTimeline(order: Order) {
         }
     }
 }
+```
 
 ---
 

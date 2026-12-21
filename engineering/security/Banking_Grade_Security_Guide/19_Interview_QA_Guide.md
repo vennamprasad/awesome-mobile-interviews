@@ -19,7 +19,7 @@ I also ensure pins are stored securely (not hardcoded strings) and have a strate
 "I use a multi-layered approach:
 
 1. **Android Keystore**: Generate hardware-backed encryption keys using KeyStore API, preferring StrongBox when available
-2. **EncryptedSharedPreferences**: Store tokens encrypted using AES-256-GCM
+2. **Jetpack DataStore + Google Tink (`Aead`)**: Store tokens encrypted off the main thread using AES-256-GCM *(replacing deprecated `EncryptedSharedPreferences`)*
 3. **Token Lifecycle**: Implement automatic token refresh, rotation, and secure deletion
 4. **Memory Management**: Clear tokens from memory after use, use char arrays instead of Strings for sensitive data
 5. **Binding**: Bind tokens to device fingerprint to prevent token theft
@@ -52,9 +52,9 @@ For banking apps, I typically show a warning but don't block completely unless t
 **Answer:**
 "I use SQLCipher for database encryption:
 
-1. **Passphrase Generation**: Generate encryption key using Android Keystore (hardware-backed)
-2. **Key Storage**: Store key securely in Keystore, never in code or SharedPreferences
-3. **Implementation**: Use Room with SupportFactory for SQLCipher integration
+1. **Passphrase Generation**: Generate a random CSPRNG database passphrase and wrap/unwrap it with a hardware-backed Android Keystore AES-GCM key (`key.encoded` is `null` for hardware keys)
+2. **Key Storage**: Store only the Keystore alias and wrapped passphrase bytes, never plaintext passphrases in code
+3. **Implementation**: Use Room with `net.zetetic:sqlcipher-android` (`SupportOpenHelperFactory`, replacing EOL `SupportFactory`)
 4. **Key Rotation**: Implement key rotation mechanism for long-term security
 5. **Secure Deletion**: Overwrite data before deletion for sensitive records
 
@@ -65,12 +65,10 @@ For additional security, I encrypt sensitive columns at application level before
 **Answer:**
 "I follow these security practices:
 
-1. **Use BiometricPrompt API** with BIOMETRIC_STRONG authentication
-2. **CryptoObject**: Always use CryptoObject for cryptographically binding authentication
-3. **Key Generation**: Generate key with user authentication required flag
-4. **Timeout**: Set validity period after authentication (typically 30 seconds)
-5. **Fallback**: Provide device credential fallback
-6. **Server Validation**: Never trust client-side biometric auth alone
+1. **Use `BiometricPrompt` API** with `BIOMETRIC_STRONG` authentication
+2. **CryptoObject**: Use `CryptoObject` with a dedicated `AUTH_BIOMETRIC_STRONG` key configured with **validity timeout `0`** (per-operation authentication—timed keys e.g. 30s or `BIOMETRIC_STRONG or DEVICE_CREDENTIAL` on API < 30 are incompatible with `CryptoObject`)
+3. **Fallback**: If allowing PIN/pattern/password fallback (`DEVICE_CREDENTIAL` on API 30+), use non-crypto `BiometricPrompt` authentication or a separate time-bounded key
+4. **Server Validation**: Never trust client-side biometric auth alone
 
 For sensitive transactions, I combine biometric authentication with:
 - Step-up authentication
@@ -141,7 +139,7 @@ I also ensure regular security testing and maintain compliance documentation. Fo
 
 **Session Creation:**
 - Generate secure session tokens (UUID + timestamp + signature)
-- Store tokens encrypted in EncryptedSharedPreferences
+- Store tokens encrypted using Jetpack DataStore + Google Tink (`Aead`) *(replacing deprecated `EncryptedSharedPreferences`)*
 - Implement device binding
 
 **Session Lifecycle:**

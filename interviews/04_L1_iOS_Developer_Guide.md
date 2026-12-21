@@ -393,7 +393,7 @@ final class UserViewModelTests: XCTestCase {
 1. **Forgetting `[weak self]` in Closures:** Escaping closures that capture `self` strongly cause instant retain cycles and memory leaks.
 2. **Forced Unwrapping (`!`):** Using `!` on optional values causes immediate application crashes in production.
 3. **Updating UI on Background Threads:** Calling UI mutations inside background URLSession tasks without `DispatchQueue.main.async` or `@MainActor`.
-4. **Instantiating ViewModel inside SwiftUI Body:** Re-instantiating `let vm = MyViewModel()` inside a SwiftUI struct re-creates the ViewModel on every single view redraw. Use `@StateObject` or `@Observable`.
+4. **Instantiating ViewModel inside SwiftUI Body:** Re-instantiating `let vm = MyViewModel()` inside a SwiftUI struct re-creates the ViewModel on every single view redraw. Use `@StateObject` (for `ObservableObject`) or `@State` (for iOS 17+ `@Observable` classes).
 5. **Ignoring Autoreleasepool in Heavy Loops:** Processing thousands of images or strings in a loop without `autoreleasepool { ... }` causes high memory spikes and watchdog crashes.
 6. **Mutating Collections during Enumeration:** Modifying an `Array` while iterating through it throws a runtime crash.
 7. **Using `unowned` Carelessly:** Assuming an unowned reference will always exist; crashes if the parent is deallocated first.
@@ -432,23 +432,23 @@ func getActiveUserNames(users: [User]) -> [String] {
 
 ```swift
 func isPalindrome(_ s: String) -> Bool {
-    let characters = Array(s.lowercased())
-    var left = 0
-    var right = characters.count - 1
+    if s.isEmpty { return true }
+    var left = s.startIndex
+    var right = s.index(before: s.endIndex)
 
     while left < right {
-        while left < right && !characters[left].isLetter && !characters[left].isNumber {
-            left += 1
+        while left < right && !s[left].isLetter && !s[left].isNumber {
+            left = s.index(after: left)
         }
-        while left < right && !characters[right].isLetter && !characters[right].isNumber {
-            right -= 1
+        while left < right && !s[right].isLetter && !s[right].isNumber {
+            right = s.index(before: right)
         }
 
-        if characters[left] != characters[right] {
+        if s[left].lowercased() != s[right].lowercased() {
             return false
         }
-        left += 1
-        right -= 1
+        left = s.index(after: left)
+        right = s.index(before: right)
     }
     return true
 }
@@ -506,7 +506,7 @@ print(firstUniqueChar("swiss") ?? "-") // "w"
 **Problem:** Write a clean MVVM counter ViewModel with increment/decrement logic.
 
 ```swift
-import Foundation
+import Combine // Prefer `@Observable` (import Observation) on iOS 17+
 
 @MainActor
 class CounterViewModel: ObservableObject {

@@ -81,7 +81,7 @@ For QA testers, product managers, and developers testing on real Android hardwar
 ```kotlin
 // build.gradle.kts
 dependencies {
-    // Include Chucker ONLY in debug and internal builds
+    // Include Chucker ONLY in debug builds (add variantImplementation / library-no-op for extra build types like internal/staging)
     debugImplementation("com.github.chuckerteam.chucker:library:4.0.0")
     
     // In release builds, use the no-op stub library so all code is stripped!

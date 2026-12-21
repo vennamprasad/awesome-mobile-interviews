@@ -43,11 +43,17 @@ class KeystoreManager @Inject constructor(
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setKeySize(256)
             .setUserAuthenticationRequired(true)
-            .setUserAuthenticationParameters(
-                30, // Valid for 30 seconds after authentication
+            .setRandomizedEncryptionRequired(true)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            builder.setUserAuthenticationParameters(
+                30, // Valid for 30 seconds after authentication (requires timeout=0 for per-operation CryptoObject!)
                 KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL
             )
-            .setRandomizedEncryptionRequired(true)
+        } else {
+            @Suppress("DEPRECATION")
+            builder.setUserAuthenticationValidityDurationSeconds(30)
+        }
         
         // Use StrongBox if available (hardware security module)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -97,7 +103,9 @@ data class EncryptedData(
 )
 ```
 
-### 2. Encrypted SharedPreferences
+### 2. Encrypted Preferences (Migrating from Deprecated `EncryptedSharedPreferences`)
+
+> **Deprecation Notice:** `EncryptedSharedPreferences`, `EncryptedFile`, and `MasterKey` (`androidx.security:security-crypto`) are **deprecated**. New apps should pair **Jetpack DataStore** with **Google Tink (`Aead`)** backed by **Android Keystore**; the legacy snippet below is retained for migrating existing codebases.
 
 ```kotlin
 // SecurePreferences.kt
@@ -175,26 +183,34 @@ object DatabaseModule {
         keystoreManager: KeystoreManager
     ): AppDatabase {
         
-        // Get encryption key from Keystore
-        val passphrase = keystoreManager.getDatabasePassphrase()
-        val factory = SupportFactory(passphrase)
+        // Load net.zetetic:sqlcipher-android native library (replaces EOL net.zetetic:android-database-sqlcipher)
+        System.loadLibrary("sqlcipher")
+
+        // Never use key.encoded for AndroidKeyStore hardware keys (it always returns null!).
+        // Generate a random 32-byte DB passphrase once, wrap/encrypt it with your Keystore SecretKey, and unwrap it here.
+        val passphrase = keystoreManager.getOrCreateWrappedDatabasePassphrase()
+        val factory = SupportOpenHelperFactory(passphrase)
         
         return Room.databaseBuilder(
             context,
             AppDatabase::class.java,
             "bank_app_db"
         )
-            .openHelperFactory(factory) // Enable SQLCipher
-            .fallbackToDestructiveMigration() // Remove in production
+            .openHelperFactory(factory) // Enable sqlcipher-android
             .build()
     }
 }
 
-// KeystoreManager addition
-fun KeystoreManager.getDatabasePassphrase(): ByteArray {
-    val key = getOrCreateKey()
-    // Generate passphrase from hardware-backed key
-    return key.encoded
+// Wrap/unwrap a random CSPRNG database passphrase with Android Keystore
+fun KeystoreManager.getOrCreateWrappedDatabasePassphrase(): ByteArray {
+    val wrapped = loadWrappedPassphraseOrNull()
+    if (wrapped != null) {
+        return decrypt(wrapped)
+    }
+    val rawPassphrase = ByteArray(32).also { SecureRandom().nextBytes(it) }
+    val encrypted = encrypt(rawPassphrase)
+    persistWrappedPassphrase(encrypted)
+    return rawPassphrase
 }
 ```
 
@@ -236,7 +252,7 @@ fun processPassword(password: String) {
 }
 ```
 
-### 5. Encrypted File Storage
+### 5. Encrypted File Storage *(Legacy `EncryptedFile` — Prefer DataStore / Tink `StreamingAead`)*
 
 ```kotlin
 // EncryptedFileManager.kt
@@ -285,22 +301,24 @@ class EncryptedFileManager @Inject constructor(
         val file = File(context.filesDir, fileName)
         
         if (file.exists()) {
-            // Overwrite file before deletion
-            file.outputStream().use { output ->
+            // Capture size before opening without truncation (file.outputStream() would truncate to 0 bytes!)
+            val fileLength = file.length()
+            RandomAccessFile(file, "rw").use { raf ->
                 val random = SecureRandom()
                 val buffer = ByteArray(4096)
                 
-                repeat(3) { // Overwrite 3 times
-                    random.nextBytes(buffer)
-                    var remaining = file.length()
+                repeat(3) {
+                    raf.seek(0L)
+                    var remaining = fileLength
                     while (remaining > 0) {
+                        random.nextBytes(buffer)
                         val toWrite = minOf(buffer.size.toLong(), remaining).toInt()
-                        output.write(buffer, 0, toWrite)
+                        raf.write(buffer, 0, toWrite)
                         remaining -= toWrite
                     }
                 }
             }
-            
+            // Note: Encrypting files before writing is essential because NAND flash wear-leveling prevents guaranteed in-place sector erasure.
             file.delete()
         }
     }

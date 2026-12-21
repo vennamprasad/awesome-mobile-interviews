@@ -91,9 +91,11 @@ In the Datadog dashboard, an engineer investigating why a user experienced a 3.5
 ### Step 1: Dependencies (`build.gradle.kts`)
 ```kotlin
 dependencies {
+    implementation("com.datadoghq:dd-sdk-android-core:2.14.0")
     implementation("com.datadoghq:dd-sdk-android-rum:2.14.0")
     implementation("com.datadoghq:dd-sdk-android-okhttp:2.14.0")
     implementation("com.datadoghq:dd-sdk-android-session-replay:2.14.0")
+    implementation("com.datadoghq:dd-sdk-android-session-replay-compose:2.14.0")
 }
 ```
 
@@ -102,7 +104,6 @@ dependencies {
 import android.app.Application
 import com.datadog.android.Datadog
 import com.datadog.android.core.configuration.Configuration
-import com.datadog.android.core.configuration.Credentials
 import com.datadog.android.privacy.TrackingConsent
 import com.datadog.android.rum.Rum
 import com.datadog.android.rum.RumConfiguration
@@ -112,21 +113,18 @@ class MobileApp : Application() {
     override fun onCreate() {
         super.onCreate()
 
-        // 1. Credentials
-        val credentials = Credentials(
+        // 1. Global Core Configuration (Datadog Android SDK v2+)
+        val config = Configuration.Builder(
             clientToken = BuildConfig.DATADOG_CLIENT_TOKEN,
             env = BuildConfig.BUILD_TYPE, // "staging" or "release"
             variant = BuildConfig.FLAVOR
         )
+            .setCrashReportsEnabled(true) // Catches JVM & NDK crashes
+            .build()
 
-        // 2. Global Core Configuration
-        val config = Configuration.Builder(
-            crashReportsEnabled = true // Catches JVM & NDK crashes
-        ).build()
+        Datadog.initialize(this, config, TrackingConsent.GRANTED)
 
-        Datadog.initialize(this, credentials, config, TrackingConsent.GRANTED)
-
-        // 3. Configure RUM
+        // 2. Configure RUM
         val rumConfig = RumConfiguration.Builder(applicationId = BuildConfig.DATADOG_APP_ID)
             .trackUserInteractions() // Auto-captures Button taps & List clicks
             .useViewTrackingStrategy(ActivityViewTrackingStrategy(trackExtras = false))
@@ -141,21 +139,14 @@ class MobileApp : Application() {
 ### Step 3: OkHttp Distributed Tracing Interceptor
 ```kotlin
 import com.datadog.android.okhttp.DatadogInterceptor
-import com.datadog.android.okhttp.trace.TracingInterceptor
 import okhttp3.OkHttpClient
 
+val tracedHosts = listOf("api.example.com", "gateway.example.com")
+
 val okHttpClient = OkHttpClient.Builder()
-    // Injects W3C & Datadog headers only to verified first-party API domains
-    .addInterceptor(
-        DatadogInterceptor(
-            tracedHosts = listOf("api.example.com", "gateway.example.com")
-        )
-    )
-    .addNetworkInterceptor(
-        TracingInterceptor(
-            tracedHosts = listOf("api.example.com", "gateway.example.com")
-        )
-    )
+    // Records RUM resources and injects W3C/Datadog tracing headers for first-party domains
+    // (Use TracingInterceptor.Builder(tracedHosts).build() if using standalone APM without RUM)
+    .addInterceptor(DatadogInterceptor.Builder(tracedHosts).build())
     .build()
 ```
 
@@ -214,7 +205,7 @@ Datadog benchmarks device health against Google Play Console & Apple Store thres
 | Vital | Threshold | Detection Mechanism |
 | :--- | :--- | :--- |
 | **Cold Start (TTID)** | Target: < 2,000ms | Measured from process spawn until first frame presentation (`Activity.onResume()` + draw pass). |
-| **Time to Full Display (TTFD)** | Target: < 3,500ms | Triggered explicitly in code when feed/content renders via `GlobalRumMonitor.get().reportFullyDrawn()`. |
+| **Time to Full Display (TTFD)** | Target: < 3,500ms | Triggered explicitly in code when feed/content renders via `GlobalRumMonitor.get().reportAppFullyDisplayed()`. |
 | **Slow Frame** | Duration > 16.6ms | Frame took longer than one refresh cycle (60 FPS). |
 | **Frozen Frame** | Duration > 700ms | Extreme user-perceptible freeze where the app fails to accept inputs. |
 | **Long Tasks** | Main thread > 100ms | Captured via `Looper.setMessageLogging()` printer inspection on Android. |
@@ -230,12 +221,12 @@ Datadog Session Replay supports three privacy levels:
 2. **`MASK_USER_INPUT` (Default)**: Automatically masks `EditText`, `TextField`, inputs, and sensitive form elements with asterisks (`***`).
 3. **`MASK_ALL`**: Overlays solid gray placeholder blocks over all UI text and images, recording only the geometry and animations.
 
-In Jetpack Compose or SwiftUI, engineers explicitly mask views:
+In Jetpack Compose (with `dd-sdk-android-session-replay-compose` + `ComposeExtensionSupport()`), engineers explicitly hide or mask views:
 ```kotlin
-// Mask sensitive account balance
+// Hide sensitive account balance in Session Replay
 Text(
     text = "$54,230.00",
-    modifier = Modifier.datadogSessionReplayMask()
+    modifier = Modifier.sessionReplayHide(hide = true)
 )
 ```
 
@@ -248,16 +239,13 @@ When uploading release builds to production, stack traces are obfuscated (`com.a
 ### Fastlane Action (`Fastfile`)
 ```ruby
 lane :upload_datadog_mappings do
-  # Upload Android ProGuard/R8 mapping file
-  sh("npx @datadog/datadog-ci sourcemaps upload ./app/build/outputs/mapping/release/mapping.txt \
-      --service com.example.app \
-      --release-version #{get_version_name} \
-      --minified-path ./app/build/outputs/apk/release/")
+  # Upload Android ProGuard/R8 mapping.txt via dd-sdk-android-gradle-plugin
+  gradle(task: "uploadMappingRelease")
 
-  # Upload iOS dSYM symbols
-  datadog_upload_dsym(
+  # Upload iOS dSYM symbols via fastlane-plugin-datadog
+  upload_symbols_to_datadog(
     api_key: ENV["DATADOG_API_KEY"],
-    dsym_path: "./build/MobileApp.app.dSYM.zip"
+    dsym_paths: ["./build/MobileApp.app.dSYM.zip"]
   )
 end
 ```

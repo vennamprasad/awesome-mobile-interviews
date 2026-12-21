@@ -65,15 +65,13 @@ class ExperimentationManager(private val application: Application) {
     }
 
     suspend fun initialize() {
-        Statsig.client.initializeAsync(
-            application,
-            "client-sdk-key-here",
-            user,
-            StatsigOptions(
-                // Cache evaluations locally to prevent white screens on cold boot
-                loadCacheFromDisk = true,
-                initTimeoutMs = 2500 // Cap initial blocking to 2.5 seconds
-            )
+        Statsig.initialize(
+            application = application,
+            sdkKey = "client-sdk-key-here",
+            user = user,
+            options = StatsigOptions().apply {
+                initTimeoutMs = 2500L // Cap initial blocking to 2.5s before falling back to local cache
+            }
         )
     }
 
@@ -185,7 +183,7 @@ If a user gets both variants simultaneously, the statistical results become cont
 
 ### Q1: "How do you evaluate feature flags for anonymous/unauthenticated users during app install, and merge their state once they log in?"
 * **Answer**:
-  1. Generate an ephemeral UUID upon the very first app launch and persist it in EncryptedSharedPreferences (Android) or Keychain (iOS).
+  1. Generate an ephemeral UUID upon the very first app launch and persist it in Jetpack DataStore (encrypted with Tink/Android Keystore if sensitive; legacy `EncryptedSharedPreferences` was deprecated in `security-crypto` 1.1.0+) on Android or Keychain on iOS.
   2. Initialize the experimentation SDK with `StatsigUser(userID = localUuid)`.
   3. When the user successfully signs in or signs up, call `updateUser(StatsigUser(userID = authenticatedAccountId))`.
   4. Ensure the experimentation backend supports **identity stitching** so the anonymous conversion events (e.g., install -> add to cart) are merged with the authenticated user profile.

@@ -158,13 +158,18 @@ class VideoRepository @Inject constructor(
         videoDao.updatePlaybackPosition(videoId, position)
     }
 
-    suspend fun downloadVideo(video: Video): Flow<DownloadProgress> = flow {
+    fun downloadVideo(video: Video): Flow<DownloadProgress> = flow {
         emit(DownloadProgress.Starting)
 
+        // Progressive MP4 URL (for HLS .m3u8 streams, use Media3/ExoPlayer DownloadManager + HlsDownloader)
+        val mp4Url = video.quality720p ?: run {
+            emit(DownloadProgress.Failed("Progressive MP4 URL unavailable; use Media3 HlsDownloader for HLS"))
+            return@flow
+        }
+
         try {
-            // Download video file
             downloadManager.download(
-                url = video.quality720p ?: video.hlsManifestUrl,
+                url = mp4Url,
                 videoId = video.id
             ).collect { progress ->
                 emit(progress)
@@ -174,6 +179,8 @@ class VideoRepository @Inject constructor(
                     videoDao.markAsDownloaded(video.id, progress.filePath)
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             emit(DownloadProgress.Failed(e.message ?: "Download failed"))
         }
@@ -284,11 +291,15 @@ class VideoPlayerViewModel @Inject constructor(
     }
 
     private fun savePlaybackPosition() {
-        viewModelScope.launch {
-            videoRepository.savePlaybackPosition(
-                videoId = videoId,
-                position = playerManager.getCurrentPosition()
-            )
+        val position = playerManager.getCurrentPosition()
+        // Launched on an injected application scope (with NonCancellable) or persisted before onCleared completes
+        appScope.launch {
+            withContext(NonCancellable) {
+                videoRepository.savePlaybackPosition(
+                    videoId = videoId,
+                    position = position
+                )
+            }
         }
     }
 
@@ -303,9 +314,9 @@ class VideoPlayerViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        super.onCleared()
         savePlaybackPosition()
         playerManager.release()
+        super.onCleared()
     }
 }
 
@@ -329,10 +340,18 @@ fun VideoPlayerScreen(
 ) {
     val videoState by viewModel.videoState.collectAsState()
     val playerState by viewModel.playerState.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
 
-    DisposableEffect(Unit) {
+    // Pause on background/stop rather than releasing the ViewModel-owned player on configuration change
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                viewModel.player.pause()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
-            viewModel.player.release()
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 
@@ -476,7 +495,7 @@ fun VideoInfoSection(
     }
 }
 
-// 6. Video Download Manager
+// 6. Video Download Manager (for progressive files; use Media3 DownloadManager for adaptive HLS/DASH)
 class VideoDownloadManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val okHttpClient: OkHttpClient
@@ -485,39 +504,41 @@ class VideoDownloadManager @Inject constructor(
         emit(DownloadProgress.Starting)
 
         val request = Request.Builder().url(url).build()
-        val response = okHttpClient.newCall(request).execute()
+        okHttpClient.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                emit(DownloadProgress.Failed("Download failed: ${response.code}"))
+                return@flow
+            }
 
-        if (!response.isSuccessful) {
-            emit(DownloadProgress.Failed("Download failed: ${response.code}"))
-            return@flow
-        }
+            val body = response.body ?: run {
+                emit(DownloadProgress.Failed("Empty response"))
+                return@flow
+            }
 
-        val body = response.body ?: run {
-            emit(DownloadProgress.Failed("Empty response"))
-            return@flow
-        }
+            val contentLength = body.contentLength()
+            val file = File(context.getExternalFilesDir(null), "$videoId.mp4")
 
-        val contentLength = body.contentLength()
-        val file = File(context.getExternalFilesDir(null), "$videoId.mp4")
+            body.byteStream().use { input ->
+                file.outputStream().use { output ->
+                    val buffer = ByteArray(8192)
+                    var totalBytesRead = 0L
+                    var bytesRead: Int
 
-        body.byteStream().use { input ->
-            file.outputStream().use { output ->
-                val buffer = ByteArray(8192)
-                var totalBytesRead = 0L
-                var bytesRead: Int
+                    while (input.read(buffer).also { bytesRead = it } != -1) {
+                        output.write(buffer, 0, bytesRead)
+                        totalBytesRead += bytesRead
 
-                while (input.read(buffer).also { bytesRead = it } != -1) {
-                    output.write(buffer, 0, bytesRead)
-                    totalBytesRead += bytesRead
-
-                    val progress = ((totalBytesRead * 100) / contentLength).toInt()
-                    emit(DownloadProgress.Downloading(progress))
+                        if (contentLength > 0) {
+                            val progress = ((totalBytesRead * 100) / contentLength).toInt().coerceIn(0, 100)
+                            emit(DownloadProgress.Downloading(progress))
+                        }
+                    }
                 }
             }
-        }
 
-        emit(DownloadProgress.Completed(file.absolutePath))
-    }
+            emit(DownloadProgress.Completed(file.absolutePath))
+        }
+    }.flowOn(Dispatchers.IO)
 }
 ```
 

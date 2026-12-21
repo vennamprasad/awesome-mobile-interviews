@@ -9,19 +9,27 @@ class TransactionSigner @Inject constructor(
 ) {
     
     fun signTransaction(transaction: Transaction): SignedTransaction {
-        val transactionData = serializeTransaction(transaction)
+        val timestamp = System.currentTimeMillis()
+        val nonce = UUID.randomUUID().toString()
+        val transactionData = serializeTransaction(transaction, timestamp, nonce)
         val signature = generateSignature(transactionData)
         
         return SignedTransaction(
             transaction = transaction,
             signature = signature,
-            timestamp = System.currentTimeMillis(),
-            nonce = UUID.randomUUID().toString()
+            timestamp = timestamp,
+            nonce = nonce
         )
     }
     
-    private fun serializeTransaction(transaction: Transaction): String {
+    private fun serializeTransaction(
+        transaction: Transaction,
+        timestamp: Long,
+        nonce: String
+    ): String {
         return buildString {
+            append(transaction.id)
+            append("|")
             append(transaction.fromAccount)
             append("|")
             append(transaction.toAccount)
@@ -31,12 +39,17 @@ class TransactionSigner @Inject constructor(
             append(transaction.currency)
             append("|")
             append(transaction.type)
+            append("|")
+            append(timestamp)
+            append("|")
+            append(nonce)
         }
     }
     
     private fun generateSignature(data: String): String {
-        val privateKey = keystoreManager.getPrivateKey()
-        val signature = Signature.getInstance("SHA256withRSA")
+        // Retrieve asymmetric private key (prefer ECDSA P-256 / SHA256withECDSA or RSA) from KeystoreManager
+        val privateKey = keystoreManager.getSigningPrivateKey()
+        val signature = Signature.getInstance("SHA256withECDSA")
         signature.initSign(privateKey)
         signature.update(data.toByteArray())
         
@@ -45,10 +58,14 @@ class TransactionSigner @Inject constructor(
     }
     
     fun verifyTransaction(signedTransaction: SignedTransaction): Boolean {
-        val publicKey = keystoreManager.getPublicKey()
-        val transactionData = serializeTransaction(signedTransaction.transaction)
+        val publicKey = keystoreManager.getSigningPublicKey()
+        val transactionData = serializeTransaction(
+            signedTransaction.transaction,
+            signedTransaction.timestamp,
+            signedTransaction.nonce
+        )
         
-        val signature = Signature.getInstance("SHA256withRSA")
+        val signature = Signature.getInstance("SHA256withECDSA")
         signature.initVerify(publicKey)
         signature.update(transactionData.toByteArray())
         
@@ -207,15 +224,16 @@ class TransactionValidator @Inject constructor(
             limit = 100
         )
         
-        val avgAmount = userHistory.map { it.amount }.average()
-        
-        // If transaction is 5x the average, flag for review
-        if (transaction.amount > avgAmount * 5) {
-            return ValidationResult(
-                false,
-                "Unusual transaction amount detected. Additional verification required.",
-                requiresStepUpAuth = true
-            )
+        if (userHistory.isNotEmpty()) {
+            val avgAmount = userHistory.map { it.amount }.average()
+            // If transaction is 5x the average (and use BigDecimal for production money math!), flag for review
+            if (transaction.amount > avgAmount * 5) {
+                return ValidationResult(
+                    false,
+                    "Unusual transaction amount detected. Additional verification required.",
+                    requiresStepUpAuth = true
+                )
+            }
         }
         
         return ValidationResult(true, "Pattern check passed")

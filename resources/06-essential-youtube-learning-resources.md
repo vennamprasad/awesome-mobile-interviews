@@ -100,7 +100,7 @@ Watch recordings of talks from the world's premier developer conferences. These 
 | **Droidcon Global** | Android, Jetpack Compose, ART, DevEx | Talks from Droidcon SF, London, Berlin, NYC on build caching, Compose compiler internals, memory leak detection, and SDUI. | [Watch on YouTube](https://www.youtube.com/results?search_query=DroidconGlobal) |
 | **KotlinConf** | Kotlin, KMP, Compiler Architecture | JetBrains' flagship conference. Watch talks on compiler plugins, KMP multi-target memory models, and coroutine scheduling. | [Watch on YouTube](https://www.youtube.com/results?search_query=KotlinConf) |
 | **NSSpain & Swift Heroes** | iOS, Swift, Systems Architecture | Europe's top independent Apple developer conferences covering Swift 6 actors, linker optimizations, Mach-O formats, and UI testing. | [NSSpain](https://www.youtube.com/results?search_query=NSSpain) / [Swift Heroes](https://www.youtube.com/results?search_query=SwiftHeroes) |
-| **React Native EU & React Conf** | React Native, Hermes Engine, Fabric | Core team keynotes on bridgeless mode, static Hermes compilation, memory footprint reduction, and universal tooling. | [Watch on YouTube](https://www.youtube.com/results?search_query=ReactUniverse) |
+| **React Universe Conf (formerly React Native EU) & React Conf** | React Native, Hermes Engine, Fabric | Core team keynotes on bridgeless mode, static Hermes compilation, memory footprint reduction, and universal tooling. | [Watch on YouTube](https://www.youtube.com/results?search_query=ReactUniverse) |
 
 ---
 

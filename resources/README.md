@@ -31,10 +31,10 @@ graph TD
 
 | Module | Scope | Highlights |
 |:---|:---|:---|
-| **[📱 01. Awesome Android Repositories](./01-awesome-android-repos.md)** | Android & Kotlin | Now in Android, Tivi, CatchUp, Seal, LeakCanary, Coil, Arrow-KT, Compose Guard. |
+| **[📱 01. Awesome Android Repositories](./01-awesome-android-repos.md)** | Android & Kotlin | Now in Android, Tivi, CatchUp, Seal, LeakCanary, Coil, Arrow-KT, Circuit. |
 | **[🍎 02. Awesome iOS Repositories](./02-awesome-ios-repos.md)** | iOS & Swift | Point-Free TCA, IceCubesApp, Pulse network logger, Kingfisher, SwiftLint, Nuke. |
 | **[🌉 03. Awesome Cross-Platform Repositories](./03-awesome-cross-platform-repos.md)** | Flutter & React Native | Wonderous, AppFlowy, Bluesky Social, Expensify/App, Mattermost Mobile. |
-| **[📐 04. System Design & Security Repositories](./04-mobile-system-design-and-tooling-repos.md)** | Infrastructure & Tooling | MobSF, OWASP MASTG, Frida-Mobile-Scripts, Emerge Tools, Matrix (Tencent). |
+| **[📐 04. System Design & Security Repositories](./04-mobile-system-design-and-tooling-repos.md)** | Infrastructure & Tooling | MobSF, OWASP MASTG, Frida, Objection, Emerge Tools, Matrix (Tencent). |
 | **[🎙️ 05. Essential Newsletters, Blogs & Podcasts](./05-essential-newsletters-blogs-podcasts.md)** | Continuous Learning | Android Weekly, iOS Dev Weekly, SwiftLee, Uber/DoorDash/Meta Engineering Blogs, Fragmented Podcast. |
 | **[📺 06. YouTube Channels & Video Learning](./06-essential-youtube-learning-resources.md)** | Video Learning & Talks | Android Developers, Apple WWDC, Philipp Lackner, Paul Hudson, Point-Free, ByteByteGo, Droidcon. |
 

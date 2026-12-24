@@ -14,7 +14,7 @@
           },
           {
             "name": "chrisbanes/tivi",
-            "tech_stack": "Compose Multiplatform (KMP), Coroutines, Circuit (Slack), Room, Coin",
+            "tech_stack": "Compose Multiplatform (KMP), Coroutines, Circuit (Slack), Room, `kotlin-inject`",
             "description": "Real-world TV show tracking app showcasing Kotlin Multiplatform (Android, iOS, Desktop) with Slack's Circuit UDF architecture."
           },
           {
@@ -29,8 +29,8 @@
           },
           {
             "name": "Thunder-App/Thunder",
-            "tech_stack": "Jetpack Compose, Room, Hilt, Coil",
-            "description": "High-performance open-source Reddit/Lemmy client with smooth gesture navigation, media caching, and local SQLite state."
+            "tech_stack": "Flutter, Dart (Cross-Platform Lemmy/PieFed client — listed here for reference, see [Cross-Platform guide](./03-awesome-cross-platform-repos.md))",
+            "description": "Open-source cross-platform Lemmy and PieFed client built with Flutter featuring gesture navigation and media caching."
           }
         ]
       },
@@ -82,7 +82,7 @@
           {
             "name": "google/accompanist",
             "tech_stack": "Google",
-            "description": "Google's collection of extension libraries for Jetpack Compose (Permissions, Web, Drawable Painter)."
+            "description": "Collection of extension libraries for Jetpack Compose (note: most historical modules such as Pager and System UI Controller have graduated into AndroidX Compose or been deprecated; mainly `permissions` and `drawablepainter` remain active)."
           },
           {
             "name": "raamcosta/compose-destinations",
@@ -212,8 +212,8 @@
         "repos": [
           {
             "name": "bluesky-social/social-app",
-            "tech_stack": "React Native, Expo, TypeScript, Tamagui",
-            "description": "The official Bluesky social network client (18k+ stars). Demonstrates high-volume timeline feeds, media caching, and AT Protocol sync."
+            "tech_stack": "React Native, Expo, TypeScript, ALF design system",
+            "description": "The official Bluesky social network client. Demonstrates high-volume timeline feeds, media caching, custom ALF design tokens (`src/alf/`), and AT Protocol sync."
           },
           {
             "name": "Expensify/App",
@@ -291,8 +291,8 @@
           },
           {
             "name": "facebook/flipper",
-            "tech_stack": "Meta",
-            "description": "Desktop debugging platform for mobile developers. Inspect network, layout hierarchies, shared preferences, and crash dumps."
+            "tech_stack": "Meta *(deprecated for RN)*",
+            "description": "Legacy desktop debugging platform. Deprecated in React Native 0.73 and removed from default templates in 0.74; prefer React Native DevTools, Reactotron, Proxyman/Charles, and native profilers."
           },
           {
             "name": "EmergeTools/emerge-android",

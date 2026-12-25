@@ -382,6 +382,29 @@ object ServiceLocator {
 - **Analogy:** A furniture store selling matching sets (Modern vs Victorian chair + sofa + table) so you never accidentally mix incompatible pieces.
 - **Note on Simple Factory vs Factory Method:** A *Simple Factory* is a single helper/function that returns one type based on input (as in `Q2`). *Factory Method* lets subclasses decide which class to instantiate. *Abstract Factory* produces a whole **family** of matching objects.
 
+```mermaid
+classDiagram
+    class UiComponentFactory {
+        <<interface>>
+        +createButton() Button
+        +createDialog() Dialog
+    }
+    class MaterialLightFactory {
+        +createButton() Button
+        +createDialog() Dialog
+    }
+    class MaterialDarkFactory {
+        +createButton() Button
+        +createDialog() Dialog
+    }
+    UiComponentFactory <|.. MaterialLightFactory
+    UiComponentFactory <|.. MaterialDarkFactory
+    MaterialLightFactory --> LightButton
+    MaterialLightFactory --> LightDialog
+    MaterialDarkFactory --> DarkButton
+    MaterialDarkFactory --> DarkDialog
+```
+
 ```kotlin
 interface Button { fun render() }
 interface Dialog { fun show() }
@@ -416,6 +439,11 @@ fun renderScreen(factory: UiComponentFactory) {
 #### Prototype
 - **In plain words:** Create new objects by cloning an existing instance instead of building from scratch.
 - **Analogy:** Making a photocopy of a filled-out form and changing only the name, rather than rewriting every field.
+
+```mermaid
+flowchart LR
+    Base["baseConfig<br/>(baseUrl, timeout, Accept)"] -->|".copy(headers = ...)"| Clone["authedConfig<br/>(+ Authorization header)"]
+```
 
 ```kotlin
 data class RequestConfig(

@@ -552,6 +552,16 @@ class CustomViewGroup(context: Context) : FrameLayout(context) {
 - **Analogy:** A phone's volume button behaves differently when unlocked, on a call, or muted — same button, different state.
 - **Android example:** Exhaustive UI, checkout, or media player state machines using Kotlin `sealed interface`.
 
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Buffering : Play clicked
+    Buffering --> Playing : Ready
+    Buffering --> Error : Network failure
+    Playing --> Idle : Pause / Stop
+    Error --> Buffering : Retry
+```
+
 ```kotlin
 sealed interface PlayerState {
     data object Idle : PlayerState
@@ -576,6 +586,15 @@ fun onPlayClicked(state: PlayerState): PlayerState = when (state) {
 - **In plain words:** Save and restore an object's previous state without exposing its internal details.
 - **Analogy:** Game checkpoints or Ctrl+Z snapshots.
 - **Android examples:** `SavedStateHandle`, `Activity.onSaveInstanceState(Bundle)`, Compose `rememberSaveable`.
+
+```mermaid
+sequenceDiagram
+    participant E as TextEditor
+    participant H as History (Caretaker)
+    E->>H: save() -> EditorMemento
+    Note over E: User types more text
+    H->>E: restore(memento)
+```
 
 ```kotlin
 data class EditorMemento(val text: String, val cursorPosition: Int)
@@ -608,6 +627,13 @@ class TextEditor {
 - **Analogy:** An air-traffic control tower — airplanes talk only to the tower, never directly to every other plane.
 - **Android examples:** A shared `ViewModel` or `Coordinator` coordinating sibling fragments/composables.
 
+```mermaid
+flowchart TD
+    Addr["Address Input"] --> Med["CheckoutMediator"]
+    Med --> Ship["Shipping Calculator"]
+    Med --> Total["Order Total UI"]
+```
+
 ```kotlin
 class CheckoutMediator(
     private val validateAddress: () -> Boolean,
@@ -632,6 +658,13 @@ class CheckoutMediator(
 - **In plain words:** Define the fixed skeleton of an algorithm in a base class and let subclasses override specific steps.
 - **Analogy:** A house-building blueprint — foundation, walls, and roof always happen in order, while materials/finishes vary by build.
 - **Android examples:** `Activity` / `Fragment` lifecycle callbacks (`onCreate`, `onStart`, `onResume`), `RecyclerView.Adapter` (`onCreateViewHolder`, `onBindViewHolder`).
+
+```mermaid
+flowchart LR
+    S1["1. hasNetwork()"] --> S2["2. fetchRemote()<br/>(abstract)"]
+    S2 --> S3["3. persistLocal()<br/>(abstract)"]
+    S3 --> S4["4. onSyncCompleted()<br/>(hook)"]
+```
 
 ```kotlin
 abstract class BaseSyncTask {
@@ -659,6 +692,14 @@ abstract class BaseSyncTask {
 - **Analogy:** Stepping through a TV channel list with Next/Previous without knowing how the tuner stores channels.
 - **Kotlin built-in:** `Iterable<T>`, `Iterator<T>`, and lazy `Sequence<T>`.
 
+```mermaid
+flowchart LR
+    Client["for loop / map"] --> It["Iterator"]
+    It --> E1["Intro"]
+    E1 --> E2["Track 1"]
+    E2 --> E3["Outro"]
+```
+
 ```kotlin
 class Playlist(private val tracks: List<String>) : Iterable<String> {
     override fun iterator(): Iterator<String> = tracks.iterator()
@@ -679,6 +720,13 @@ for (track in Playlist(listOf("Intro", "Track 1", "Outro"))) {
 - **In plain words:** Add new operations to a set of object types without modifying the classes themselves.
 - **Analogy:** A health inspector, architect, and photographer visiting the same building — each performs a different operation without changing the building.
 - **Kotlin note:** Classic GoF Visitor uses double dispatch (`accept(visitor)`). With a closed `sealed interface`, Kotlin's exhaustive `when` often achieves the same goal more cleanly and safely.
+
+```mermaid
+flowchart LR
+    Item["FeedItem<br/>(TextPost / ImagePost)"] --> V1["analyticsLabel()"]
+    Item --> V2["shareText()"]
+    Item --> V3["accessibilityLabel()"]
+```
 
 ```kotlin
 sealed interface FeedItem {

@@ -418,6 +418,27 @@ Glide.with(context)
 - **In plain words:** Split a class into two separate hierarchies — *abstraction* and *implementation* — so both can vary independently.
 - **Analogy:** A remote control (abstraction) works with a TV or soundbar (implementation) without creating `SonyTvRemote`, `SamsungTvRemote`, `BoseSoundbarRemote`, etc.
 
+```mermaid
+classDiagram
+    class Shape {
+        <<abstract>>
+        #renderer: Renderer
+        +draw()
+    }
+    class Circle {
+        -radius: Float
+        +draw()
+    }
+    class Renderer {
+        <<interface>>
+        +drawCircle(radius)
+    }
+    Shape <|-- Circle
+    Shape o-- Renderer
+    Renderer <|.. CanvasRenderer
+    Renderer <|.. VectorRenderer
+```
+
 ```kotlin
 interface Renderer {
     fun drawCircle(radius: Float)
@@ -450,6 +471,14 @@ class Circle(renderer: Renderer, private val radius: Float) : Shape(renderer) {
 - **Analogy:** Files and folders in a file manager — both support `size()` and `delete()`.
 - **Android examples:** `View` / `ViewGroup` hierarchy (`draw()`, `measure()`), Jetpack Compose `LayoutNode` tree, nested navigation menus.
 
+```mermaid
+flowchart TD
+    Root["Group (Root Screen)"] --> Header["Leaf (Header)"]
+    Root --> List["Group (List Container)"]
+    List --> Item1["Leaf (Row 1)"]
+    List --> Item2["Leaf (Row 2)"]
+```
+
 ```kotlin
 sealed interface UiNode {
     fun totalVisibilityCount(): Int
@@ -474,6 +503,13 @@ sealed interface UiNode {
 - **In plain words:** Minimize memory usage by sharing immutable common state across many similar objects.
 - **Analogy:** A library lending one shared copy of a book to many readers instead of printing a personal copy for every visit.
 - **Android examples:** `RecyclerView.RecycledViewPool`, `Message.obtain()`, shared `Typeface` / `Drawable` / `Bitmap` caches, JVM `Integer` / `String` pools.
+
+```mermaid
+flowchart LR
+    C1["Label 1"] --> Pool["Shared TypefaceCache<br/>(Roboto.ttf)"]
+    C2["Label 2"] --> Pool
+    C3["Label 3"] --> Pool
+```
 
 ```kotlin
 class TypefaceCache(private val loader: (String) -> Typeface) {

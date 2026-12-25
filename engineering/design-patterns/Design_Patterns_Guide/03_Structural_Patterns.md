@@ -409,3 +409,81 @@ Glide.with(context)
 - Access control
 - Remote proxy for network objects
 - Caching proxy
+
+---
+
+### Additional GoF Structural Patterns
+
+#### Bridge
+- **In plain words:** Split a class into two separate hierarchies — *abstraction* and *implementation* — so both can vary independently.
+- **Analogy:** A remote control (abstraction) works with a TV or soundbar (implementation) without creating `SonyTvRemote`, `SamsungTvRemote`, `BoseSoundbarRemote`, etc.
+
+```kotlin
+interface Renderer {
+    fun drawCircle(radius: Float)
+}
+
+class CanvasRenderer : Renderer {
+    override fun drawCircle(radius: Float) = println("Drawing on Android Canvas: r=$radius")
+}
+
+class VectorRenderer : Renderer {
+    override fun drawCircle(radius: Float) = println("Drawing SVG vector: r=$radius")
+}
+
+abstract class Shape(protected val renderer: Renderer) {
+    abstract fun draw()
+}
+
+class Circle(renderer: Renderer, private val radius: Float) : Shape(renderer) {
+    override fun draw() = renderer.drawCircle(radius)
+}
+```
+
+**When to use:**
+- Avoiding class explosion when combining multiple independent dimensions (e.g., UI widgets × themes, analytics events × providers).
+
+---
+
+#### Composite
+- **In plain words:** Treat individual objects and groups/trees of objects uniformly through a common interface.
+- **Analogy:** Files and folders in a file manager — both support `size()` and `delete()`.
+- **Android examples:** `View` / `ViewGroup` hierarchy (`draw()`, `measure()`), Jetpack Compose `LayoutNode` tree, nested navigation menus.
+
+```kotlin
+sealed interface UiNode {
+    fun totalVisibilityCount(): Int
+
+    data class Leaf(val id: String, val isVisible: Boolean) : UiNode {
+        override fun totalVisibilityCount(): Int = if (isVisible) 1 else 0
+    }
+
+    data class Group(val children: List<UiNode>) : UiNode {
+        override fun totalVisibilityCount(): Int =
+            children.sumOf { it.totalVisibilityCount() }
+    }
+}
+```
+
+**When to use:**
+- Representing recursive part-whole hierarchies (UI trees, nested comments, file trees, menu structures).
+
+---
+
+#### Flyweight
+- **In plain words:** Minimize memory usage by sharing immutable common state across many similar objects.
+- **Analogy:** A library lending one shared copy of a book to many readers instead of printing a personal copy for every visit.
+- **Android examples:** `RecyclerView.RecycledViewPool`, `Message.obtain()`, shared `Typeface` / `Drawable` / `Bitmap` caches, JVM `Integer` / `String` pools.
+
+```kotlin
+class TypefaceCache(private val loader: (String) -> Typeface) {
+    private val cache = mutableMapOf<String, Typeface>()
+
+    fun get(fontAssetPath: String): Typeface {
+        return cache.getOrPut(fontAssetPath) { loader(fontAssetPath) }
+    }
+}
+```
+
+**When to use:**
+- Rendering or storing thousands of objects that share identical immutable assets or metadata (map markers, list items, fonts, icons).

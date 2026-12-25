@@ -372,3 +372,70 @@ object ServiceLocator {
 - Always! It's a best practice
 - Complex dependency graphs
 - Need for testability
+
+---
+
+### Additional GoF Creational Patterns
+
+#### Abstract Factory
+- **In plain words:** A factory of factories — creates families of related objects without specifying their concrete classes.
+- **Analogy:** A furniture store selling matching sets (Modern vs Victorian chair + sofa + table) so you never accidentally mix incompatible pieces.
+- **Note on Simple Factory vs Factory Method:** A *Simple Factory* is a single helper/function that returns one type based on input (as in `Q2`). *Factory Method* lets subclasses decide which class to instantiate. *Abstract Factory* produces a whole **family** of matching objects.
+
+```kotlin
+interface Button { fun render() }
+interface Dialog { fun show() }
+
+interface UiComponentFactory {
+    fun createButton(): Button
+    fun createDialog(): Dialog
+}
+
+class MaterialLightFactory : UiComponentFactory {
+    override fun createButton(): Button = LightButton()
+    override fun createDialog(): Dialog = LightDialog()
+}
+
+class MaterialDarkFactory : UiComponentFactory {
+    override fun createButton(): Button = DarkButton()
+    override fun createDialog(): Dialog = DarkDialog()
+}
+
+// Usage: swap the entire themed family cleanly
+fun renderScreen(factory: UiComponentFactory) {
+    factory.createButton().render()
+    factory.createDialog().show()
+}
+```
+
+**When to use:**
+- Supporting interchangeable families of components (themes, flavors, mock vs real API stacks, KMP platform factories).
+
+---
+
+#### Prototype
+- **In plain words:** Create new objects by cloning an existing instance instead of building from scratch.
+- **Analogy:** Making a photocopy of a filled-out form and changing only the name, rather than rewriting every field.
+
+```kotlin
+data class RequestConfig(
+    val baseUrl: String,
+    val timeoutMs: Long = 30_000L,
+    val headers: Map<String, String> = emptyMap()
+)
+
+val baseConfig = RequestConfig(
+    baseUrl = "https://api.example.com",
+    headers = mapOf("Accept" to "application/json")
+)
+
+// Idiomatic Kotlin Prototype via data class .copy()
+val authedConfig = baseConfig.copy(
+    headers = baseConfig.headers + ("Authorization" to "Bearer token")
+)
+```
+
+> **Caveat:** Kotlin `data class.copy()` performs a **shallow copy**. For nested mutable collections or objects, copy them explicitly (as shown above with `baseConfig.headers + (...)`).
+
+**When to use:**
+- Object creation is expensive or shares most default configuration with slight variations.

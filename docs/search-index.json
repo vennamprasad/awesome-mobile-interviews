@@ -1891,7 +1891,7 @@
   },
   {
     "title": "📐 Software Design Patterns for Mobile Engineers",
-    "summary": "📐 Software Design Patterns for Mobile Engineers Mastery of Classic Gang of Four (GoF) Patterns and Mobile-Specific Architectural Paradigms. Patterns Architecture Kotlin --- 📖 Complete Design Patterns Guide Explore our comprehensive 9-part guide located in Design Patterns Guide : Section Topic & Scope :--- :--- 00. Intro Why design patterns matter in mobile and how to avoid anti-patterns. 01. Table of Contents Full roadmap and catalog of covered patterns. 02. Creational Patterns Singleton, Builde",
+    "summary": "📐 Software Design Patterns for Mobile Engineers Mastery of Classic Gang of Four (GoF) Patterns and Mobile-Specific Architectural Paradigms. Patterns Architecture Kotlin --- 📖 Complete Design Patterns Guide Explore our comprehensive 9-part guide located in Design Patterns Guide : Section Topic & Scope :--- :--- 00. Intro Why design patterns matter in mobile and how to avoid anti-patterns. 01. Table of Contents Full roadmap and catalog of covered patterns. 02. Creational Patterns Singleton, Factor",
     "path": "engineering/design-patterns/README.md",
     "category": "engineering"
   },

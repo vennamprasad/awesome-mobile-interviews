@@ -16,9 +16,9 @@ graph TD
     DP --> A[4. Architectural Patterns]
     DP --> M[5. Android-Specific Patterns]
 
-    C --> C1[Singleton, Factory, Builder, Dependency Injection]
-    S --> S1[Adapter, Decorator, Facade]
-    B --> B1[Observer, Strategy, Command, Chain of Responsibility]
+    C --> C1[Singleton, Factory, Abstract Factory, Builder, Prototype, Dependency Injection]
+    S --> S1[Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy]
+    B --> B1[Observer, Strategy, Command, Chain of Responsibility, State, Memento, Mediator, Template Method, Iterator, Visitor]
     A --> A1[MVC, MVP, MVVM, MVI, Clean Architecture]
     M --> M1[Repository, Builder DSL, ViewHolder, Service Locator]
 ```
@@ -29,9 +29,9 @@ graph TD
 
 | Chapter | Topic | Highlights |
 |:---|:---|:---|
-| **[02. Creational Patterns](./02_Creational_Patterns.md)** | Object Creation | Singleton, Factory Method, Abstract Factory, Builder, Dependency Injection. |
-| **[03. Structural Patterns](./03_Structural_Patterns.md)** | Class & Object Composition | Adapter for `RecyclerView`, Decorator (`ContextWrapper` / OkHttp), Facade for media/SDK wrappers. |
-| **[04. Behavioral Patterns](./04_Behavioral_Patterns.md)** | Communication & Flow | Observer with Kotlin `StateFlow`, Strategy for payment routing, Command, Chain of Responsibility. |
+| **[02. Creational Patterns](./02_Creational_Patterns.md)** | Object Creation | Singleton, Factory Method, Abstract Factory, Builder, Prototype, Dependency Injection. |
+| **[03. Structural Patterns](./03_Structural_Patterns.md)** | Class & Object Composition | Adapter, Bridge, Composite, Decorator, Facade, Flyweight, Proxy. |
+| **[04. Behavioral Patterns](./04_Behavioral_Patterns.md)** | Communication & Flow | Observer, Strategy, Command, Chain of Responsibility, State, Memento, Mediator, Template Method, Iterator, Visitor. |
 | **[05. Architectural Patterns](./05_Architectural_Patterns.md)** | App-Level Structure | MVC, MVP, MVVM vs MVI (Unidirectional Data Flow), Clean Architecture layer separation. |
 | **[06. Android-Specific Patterns](./06_Android-Specific_Patterns.md)** | Platform Idiosyncrasies | Repository pattern with offline caching, Kotlin DSL Builder, `RecyclerView` ViewHolder, Service Locator. |
 | **[07. Best Practices](./07_Best_Practices.md)** | Production Guidelines | Avoiding anti-patterns (God Objects, Over-engineering, Premature Abstraction). |

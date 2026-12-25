@@ -542,3 +542,203 @@ class CustomViewGroup(context: Context) : FrameLayout(context) {
 - Process requests in sequence
 - Decouple sender from receiver
 - Dynamic chain configuration
+
+---
+
+### Additional GoF Behavioral Patterns
+
+#### State
+- **In plain words:** Let an object change its behavior when its internal state changes, replacing fragile `if`/`when` flag soup.
+- **Analogy:** A phone's volume button behaves differently when unlocked, on a call, or muted — same button, different state.
+- **Android example:** Exhaustive UI, checkout, or media player state machines using Kotlin `sealed interface`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Buffering : Play clicked
+    Buffering --> Playing : Ready
+    Buffering --> Error : Network failure
+    Playing --> Idle : Pause / Stop
+    Error --> Buffering : Retry
+```
+
+```kotlin
+sealed interface PlayerState {
+    data object Idle : PlayerState
+    data object Buffering : PlayerState
+    data class Playing(val positionMs: Long) : PlayerState
+    data class Error(val message: String) : PlayerState
+}
+
+fun onPlayClicked(state: PlayerState): PlayerState = when (state) {
+    is PlayerState.Idle, is PlayerState.Error -> PlayerState.Buffering
+    is PlayerState.Buffering -> state
+    is PlayerState.Playing -> PlayerState.Idle
+}
+```
+
+**When to use:**
+- Modeling finite state machines (loading/content/error UI, payment flows, media playback, connectivity states).
+
+---
+
+#### Memento
+- **In plain words:** Save and restore an object's previous state without exposing its internal details.
+- **Analogy:** Game checkpoints or Ctrl+Z snapshots.
+- **Android examples:** `SavedStateHandle`, `Activity.onSaveInstanceState(Bundle)`, Compose `rememberSaveable`.
+
+```mermaid
+sequenceDiagram
+    participant E as TextEditor
+    participant H as History (Caretaker)
+    E->>H: save() -> EditorMemento
+    Note over E: User types more text
+    H->>E: restore(memento)
+```
+
+```kotlin
+data class EditorMemento(val text: String, val cursorPosition: Int)
+
+class TextEditor {
+    private var text: String = ""
+    private var cursorPosition: Int = 0
+
+    fun type(value: String) {
+        text += value
+        cursorPosition = text.length
+    }
+
+    fun save(): EditorMemento = EditorMemento(text, cursorPosition)
+
+    fun restore(memento: EditorMemento) {
+        text = memento.text
+        cursorPosition = memento.cursorPosition
+    }
+}
+```
+
+**When to use:**
+- Undo/redo snapshots, draft recovery, and configuration/process-death state restoration.
+
+---
+
+#### Mediator
+- **In plain words:** Centralize communication between multiple components through one coordinator so they don't reference each other directly.
+- **Analogy:** An air-traffic control tower — airplanes talk only to the tower, never directly to every other plane.
+- **Android examples:** A shared `ViewModel` or `Coordinator` coordinating sibling fragments/composables.
+
+```mermaid
+flowchart TD
+    Addr["Address Input"] --> Med["CheckoutMediator"]
+    Med --> Ship["Shipping Calculator"]
+    Med --> Total["Order Total UI"]
+```
+
+```kotlin
+class CheckoutMediator(
+    private val validateAddress: () -> Boolean,
+    private val calculateShipping: () -> Double,
+    private val updateTotal: (Double) -> Unit
+) {
+    fun onAddressChanged() {
+        if (validateAddress()) {
+            val shipping = calculateShipping()
+            updateTotal(shipping)
+        }
+    }
+}
+```
+
+**When to use:**
+- Several sibling components need to stay synchronized without creating a tangle of direct references.
+
+---
+
+#### Template Method
+- **In plain words:** Define the fixed skeleton of an algorithm in a base class and let subclasses override specific steps.
+- **Analogy:** A house-building blueprint — foundation, walls, and roof always happen in order, while materials/finishes vary by build.
+- **Android examples:** `Activity` / `Fragment` lifecycle callbacks (`onCreate`, `onStart`, `onResume`), `RecyclerView.Adapter` (`onCreateViewHolder`, `onBindViewHolder`).
+
+```mermaid
+flowchart LR
+    S1["1. hasNetwork()"] --> S2["2. fetchRemote()<br/>(abstract)"]
+    S2 --> S3["3. persistLocal()<br/>(abstract)"]
+    S3 --> S4["4. onSyncCompleted()<br/>(hook)"]
+```
+
+```kotlin
+abstract class BaseSyncTask {
+    suspend fun execute() {
+        if (!hasNetwork()) return
+        val remoteData = fetchRemote()
+        persistLocal(remoteData)
+        onSyncCompleted()
+    }
+
+    protected open fun hasNetwork(): Boolean = true
+    protected abstract suspend fun fetchRemote(): List<String>
+    protected abstract suspend fun persistLocal(items: List<String>)
+    protected open fun onSyncCompleted() {}
+}
+```
+
+**When to use:**
+- Multiple workflows share the same invariant sequence of steps with small customizable hooks.
+
+---
+
+#### Iterator
+- **In plain words:** Access elements of a collection sequentially without exposing its internal structure.
+- **Analogy:** Stepping through a TV channel list with Next/Previous without knowing how the tuner stores channels.
+- **Kotlin built-in:** `Iterable<T>`, `Iterator<T>`, and lazy `Sequence<T>`.
+
+```mermaid
+flowchart LR
+    Client["for loop / map"] --> It["Iterator"]
+    It --> E1["Intro"]
+    E1 --> E2["Track 1"]
+    E2 --> E3["Outro"]
+```
+
+```kotlin
+class Playlist(private val tracks: List<String>) : Iterable<String> {
+    override fun iterator(): Iterator<String> = tracks.iterator()
+}
+
+// Usage
+for (track in Playlist(listOf("Intro", "Track 1", "Outro"))) {
+    println(track)
+}
+```
+
+**When to use:**
+- Traversing custom data structures (trees, paged results, graphs) cleanly with `for` loops and collection operators.
+
+---
+
+#### Visitor
+- **In plain words:** Add new operations to a set of object types without modifying the classes themselves.
+- **Analogy:** A health inspector, architect, and photographer visiting the same building — each performs a different operation without changing the building.
+- **Kotlin note:** Classic GoF Visitor uses double dispatch (`accept(visitor)`). With a closed `sealed interface`, Kotlin's exhaustive `when` often achieves the same goal more cleanly and safely.
+
+```mermaid
+flowchart LR
+    Item["FeedItem<br/>(TextPost / ImagePost)"] --> V1["analyticsLabel()"]
+    Item --> V2["shareText()"]
+    Item --> V3["accessibilityLabel()"]
+```
+
+```kotlin
+sealed interface FeedItem {
+    data class TextPost(val body: String) : FeedItem
+    data class ImagePost(val url: String, val caption: String) : FeedItem
+}
+
+fun analyticsLabel(item: FeedItem): String = when (item) {
+    is FeedItem.TextPost -> "post_text"
+    is FeedItem.ImagePost -> "post_image"
+}
+```
+
+**When to use:**
+- Performing many unrelated operations (analytics, validation, serialization, accessibility labels) over a stable hierarchy of node/item types.

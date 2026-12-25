@@ -1518,6 +1518,12 @@
     "category": "career"
   },
   {
+    "title": "🧭 Career Path Selection Guide (Role & Skill Tracks)",
+    "summary": "🧭 Career Path Selection Guide (Role & Skill Tracks) Choose the right mobile engineering career track using a practical role-based and skill-based matrix — inspired by roadmap.sh and mapped directly to this handbook. Career Path (Note: Personal progress tracking dashboards such as roadmap.sh/dashboard require signing in; this guide links directly to the public role-based roadmaps.) --- 1. Quick Track Selector --- 2. Role-Based Career Path Matrix Pick one primary role track below for the next 6–12",
+    "path": "career/career-growth/06_Career_Path_Selection.md",
+    "category": "career"
+  },
+  {
     "title": "💼 Career Strategy, Take-Home Projects & Salary Negotiation",
     "summary": "💼 Career Strategy, Take-Home Projects & Salary Negotiation Targeted for Mobile Engineers at all levels Core Focus: High-Impact Resumes, Flawless Take-Home Project Architecture, and Top-Tier Salary Negotiation Tactics. Career --- 📖 Available Guides Order Topic Description :---: :--- :--- 01 Resume Guide Structuring senior mobile engineering resumes with impact-driven formulas (`[Action Verb] + [Task] + [Result/Metric]`), keyword organization, and ATS readability. 02 Take-Home Challenges Complete ",
     "path": "career/career-growth/README.md",

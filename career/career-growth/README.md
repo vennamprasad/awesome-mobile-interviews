@@ -15,6 +15,7 @@
 | **03** | **[Salary Negotiation](./03_Salary_Negotiation.md)** | Countering lowball offers, handling multiple offers, negotiating equity (RSUs vs Options), and signing bonuses. |
 | **04** | **[Job Search & Mobile Portfolio](./04_Job_Search_and_Portfolio.md)** | Positioning your profile, choosing target roles, networking, referrals, open-source work, and portfolio projects. |
 | **05** | **[Career Development & Transitions](./05_Career_Development_and_Transitions.md)** | Setting promotion goals, changing platforms or specializations, evaluating roles, and protecting sustainable pace. |
+| **06** | **[Career Path Selection](./06_Career_Path_Selection.md)** | Role-based & skill-based track matrix, self-assessment scorecard, and IC vs Management decision guide. |
 
 ---
 

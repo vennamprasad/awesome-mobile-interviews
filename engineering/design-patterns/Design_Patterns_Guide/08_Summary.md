@@ -33,11 +33,12 @@
 7. Be ready to compare patterns
 
 **Resources:**
-- Android Architecture Components
-- Clean Architecture by Robert C. Martin
-- Design Patterns by Gang of Four
-- Android Developer Guide
-- Refactoring.Guru
+- [Android Architecture Components](https://developer.android.com/topic/architecture)
+- [Clean Architecture by Robert C. Martin](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)
+- [Design Patterns by Gang of Four](https://www.informit.com/store/design-patterns-elements-of-reusable-object-oriented-9780201633610)
+- [Android Developer Guide](https://developer.android.com/guide)
+- [Refactoring.Guru](https://refactoring.guru/design-patterns)
+- [Design Patterns for Humans](https://github.com/nilbuild/design-patterns-for-humans)
 
 ---
 
